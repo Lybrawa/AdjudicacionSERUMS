@@ -1,0 +1,6 @@
+# Archivos temporales de Office
+~$*
+*.tmp
+
+# Configuración local del agente (puede contener datos privados)
+.claude/settings.local.json
