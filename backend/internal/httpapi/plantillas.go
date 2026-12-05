@@ -84,6 +84,6 @@ func (s *Servidor) registrarPlantillas() {
 		}
 		w.Header().Set("Content-Type", tipoXLSX)
 		w.Header().Set("Content-Disposition", `attachment; filename="plantilla-`+tipo+`.xlsx"`)
-		_, _ = w.Write(contenido)
+		_, _ = w.Write(contenido) // #nosec G705 -- descarga attachment de XLSX generado por el servidor; nosniff y CSP default-src 'none' globales
 	})
 }

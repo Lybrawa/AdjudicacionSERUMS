@@ -20,7 +20,9 @@ export function ResultadoCarga({ resultado }: { resultado: Resultado }) {
             <Estado valor={resultado.estado} /> No se incorporó ninguna fila.{' '}
             {resultado.estado === 'CON_ERRORES'
               ? `${resultado.filas_con_error} de ${resultado.filas_totales} filas tienen errores; corríjalas y vuelva a cargar el archivo completo.`
-              : 'El archivo no se pudo leer.'}
+              : errores.some((e) => e.codigo_motivo === 'ARCHIVO_INFECTADO')
+                ? 'El antivirus encontró software malicioso; el archivo no se procesó ni se puede descargar.'
+                : 'El archivo no se pudo leer.'}
           </p>
         </div>
       )}

@@ -28,10 +28,10 @@ func main() {
 
 // versionado indica si ruta está en un repositorio Git y no la ignora .gitignore.
 func versionado(ruta string) bool {
-	if err := exec.Command("git", "-C", filepath.Dir(ruta), "rev-parse", "--is-inside-work-tree").Run(); err != nil {
+	if err := exec.Command("git", "-C", filepath.Dir(ruta), "rev-parse", "--is-inside-work-tree").Run(); err != nil { // #nosec G204 -- ejecutable fijo (git); la ruta la elige el operador que ejecuta el comando
 		return false
 	}
-	return exec.Command("git", "-C", filepath.Dir(ruta), "check-ignore", "-q", ruta).Run() != nil
+	return exec.Command("git", "-C", filepath.Dir(ruta), "check-ignore", "-q", ruta).Run() != nil // #nosec G204 -- ejecutable fijo (git); la ruta la elige el operador que ejecuta el comando
 }
 
 func generar(salida string) error {
@@ -56,7 +56,7 @@ func generar(salida string) error {
 	if err := os.WriteFile(privada, pem, 0o600); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(salida, "clave-publica.pem"), pub, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(salida, "clave-publica.pem"), pub, 0o600); err != nil {
 		return err
 	}
 	fmt.Println("Claves generadas en", salida)

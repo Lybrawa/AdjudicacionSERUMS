@@ -71,7 +71,7 @@ func (c ClamAV) Analizar(ctx context.Context, contenido []byte) (Resultado, erro
 	var largo [4]byte
 	for i := 0; i < len(contenido); i += tamanoBloque {
 		bloque := contenido[i:min(i+tamanoBloque, len(contenido))]
-		binary.BigEndian.PutUint32(largo[:], uint32(len(bloque)))
+		binary.BigEndian.PutUint32(largo[:], uint32(len(bloque))) // #nosec G115 -- len(bloque) <= tamanoBloque (64 KiB), cabe en uint32
 		if _, err := w.Write(largo[:]); err != nil {
 			return Resultado{}, fmt.Errorf("%w: %v", ErrNoDisponible, err)
 		}

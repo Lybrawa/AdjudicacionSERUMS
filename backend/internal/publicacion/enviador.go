@@ -121,7 +121,7 @@ func (e *Enviador) enviar(ctx context.Context, p pendiente) error {
 	}
 	if !e.sitioEnviado && e.Plantilla != "" {
 		for _, nombre := range ArchivosPlantilla {
-			b, err := os.ReadFile(filepath.Join(e.Plantilla, nombre))
+			b, err := os.ReadFile(filepath.Join(e.Plantilla, nombre)) // #nosec G304 -- directorio de plantilla de la configuración y nombres fijos de ArchivosPlantilla
 			if err != nil {
 				return fmt.Errorf("plantilla del sitio público: %w", err)
 			}

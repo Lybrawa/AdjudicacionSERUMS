@@ -100,6 +100,6 @@ func (s *Servidor) registrarCargas() {
 		w.Header().Set("Content-Disposition", `attachment; filename="`+nombre+`"`)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(archivo.Contenido)
+		_, _ = w.Write(archivo.Contenido) // #nosec G705 -- descarga attachment octet-stream con nosniff
 	})
 }

@@ -35,7 +35,7 @@ func Generados(t testing.TB, oferta, erroresOferta, padron, erroresPadron int) (
 // Leer devuelve el contenido de un archivo.
 func Leer(t testing.TB, ruta string) []byte {
 	t.Helper()
-	b, err := os.ReadFile(ruta)
+	b, err := os.ReadFile(ruta) // #nosec G304 -- utilidad de pruebas que lee testdata
 	if err != nil {
 		t.Fatal(err)
 	}

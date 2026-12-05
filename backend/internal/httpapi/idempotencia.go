@@ -79,7 +79,7 @@ func Idempotencia(almacen AlmacenIdempotencia, usuarioDe func(*http.Request) str
 				}
 				w.Header().Set("Idempotency-Replayed", "true")
 				w.WriteHeader(previa.Estado)
-				_, _ = w.Write(previa.Cuerpo)
+				_, _ = w.Write(previa.Cuerpo) // #nosec G705 -- repite la respuesta JSON ya emitida por la API, con sus cabeceras originales
 				return
 			}
 			g := &grabadora{ResponseWriter: w}

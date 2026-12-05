@@ -65,8 +65,13 @@ jobs:
           set -o pipefail
           npm run test:cobertura 2>&1 | tee ../reporte-vitest.txt
       - run: npm audit --audit-level=high | tee ../reporte-npm-audit.txt
+      # Playwright levanta la API real (backend/tests/e2e) sobre PostgreSQL con testcontainers.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
       - run: npx playwright install --with-deps chromium
-      - name: Playwright con axe
+      - name: Playwright con axe (escenarios 1-20, 24-37, 39 y 40 del quickstart)
         run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: always()
@@ -75,3 +80,51 @@ jobs:
           path: |
             reporte-*.txt
             frontend/playwright-report
+
+  # T166: OWASP ZAP en modo básico (solo análisis pasivo) contra el entorno local del runner: la API
+  # real de pruebas (backend/tests/e2e) y Vite, ambos solo en localhost. Falla con un hallazgo alto.
+  zap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: Levantar la API de pruebas y Vite en localhost
+        run: |
+          (cd backend && E2E_SERVIDOR=1 E2E_DATOS="$PWD/testdata/generados/e2e" \
+            go test ./tests/e2e -run TestServidorE2E -count=1 -timeout 0 > ../api-e2e.log 2>&1 &)
+          (cd frontend && npm run dev -- --strictPort > ../vite.log 2>&1 &)
+          for url in http://127.0.0.1:8080/api/v1/me http://localhost:5173; do
+            timeout 300 bash -c "until curl -s -o /dev/null $url; do sleep 2; done" \
+              || { echo "No arrancó $url"; tail -50 api-e2e.log vite.log; exit 1; }
+          done
+      - name: OWASP ZAP en modo básico
+        run: |
+          mkdir -p zap && chmod 777 zap
+          # Imagen fijada por su digest (ghcr.io/zaproxy/zaproxy:stable al 2026-12-05); el contenedor no
+          # recibe ningún token.
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-baseline.py -t http://localhost:5173 -j -I \
+              -r zap-baseline.html -J zap-baseline.json -w zap-baseline.md
+          altos=$(jq '[.site[].alerts[] | select(.riskcode == "3")] | length' zap/zap-baseline.json)
+          echo "Hallazgos altos: $altos"
+          jq -r '.site[].alerts[] | "\(.riskdesc)\t\(.alert)"' zap/zap-baseline.json | sort -r
+          test "$altos" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reporte-zap
+          path: |
+            zap/
+            api-e2e.log
+            vite.log

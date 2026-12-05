@@ -99,7 +99,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "uso: go run ./scripts <perfil de cobertura>")
 		os.Exit(2)
 	}
-	f, err := os.Open(os.Args[1])
+	f, err := os.Open(os.Args[1]) // #nosec G703 -- herramienta local: abre el perfil que pasa quien la ejecuta
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)

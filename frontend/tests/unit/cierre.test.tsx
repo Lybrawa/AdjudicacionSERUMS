@@ -70,7 +70,7 @@ describe('Huellas', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('lista las huellas por cierre y muestra el resultado de verificarlas', async () => {
-    simularApi({
+    const llamadas = simularApi({
       'GET /procesos/p1/huellas': { status: 200, cuerpo: [huella('CONFIGURACION', 'aa'.repeat(32)), huella('PADRON', 'bb'.repeat(32))] },
       'POST /procesos/p1/huellas/verificar': {
         status: 200,
@@ -89,5 +89,7 @@ describe('Huellas', () => {
     const resultado = await screen.findByRole('status');
     expect(resultado).toHaveTextContent('Configuración: coincide');
     expect(resultado).toHaveTextContent('Padrón: NO coincide');
+    // Tras verificar se vuelven a pedir las huellas del proceso (y con ellas su estado e incidentes).
+    await waitFor(() => expect(llamadas.filter((l) => l.metodo === 'GET' && l.url === '/procesos/p1/huellas')).toHaveLength(2));
   });
 });

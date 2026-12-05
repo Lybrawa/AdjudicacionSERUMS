@@ -88,6 +88,23 @@ describe('ConfiguracionForm', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Versión 1 guardada');
   });
 
+  it('una lista vacía con su norma se envía como lista vacía, no como valor ausente (RN-005)', async () => {
+    const llamadas = simularApi({
+      'GET /claves-regla': {
+        status: 200,
+        cuerpo: [...claves, { clave: 'bonificaciones', tipo_valor: 'lista', obligatoria: true, descripcion: 'Bonificaciones' }],
+      },
+      'GET /hitos-cronograma': { status: 200, cuerpo: hitos },
+      'PUT /procesos/p1/configuracion': { status: 201, cuerpo: { ...vigente } },
+    });
+    conConsultas(<ConfiguracionForm procesoId="p1" editable />);
+    await userEvent.type(await screen.findByLabelText(/Norma de bonificaciones/), 'Instructivo, numeral 3');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar versión 1' }));
+    await waitFor(() => expect(llamadas.some((l) => l.metodo === 'PUT')).toBe(true));
+    const cuerpo = JSON.parse(llamadas.find((l) => l.metodo === 'PUT')!.init?.body as string);
+    expect(cuerpo.reglas).toEqual([{ clave: 'bonificaciones', valor: [], norma: 'Instructivo, numeral 3' }]);
+  });
+
   it('desde la versión 2 exige motivo y envía la versión vista', async () => {
     const llamadas = simularApi({
       'GET /claves-regla': { status: 200, cuerpo: claves },

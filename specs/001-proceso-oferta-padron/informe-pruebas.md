@@ -9,7 +9,9 @@
 | Capa | Pruebas | Resultado | Cobertura de sentencias |
 |------|---------|-----------|-------------------------|
 | Backend — unitarias + integración + contrato + trazabilidad | 119 unitarias, 54 de integración, 12 de contrato (incluye rutas contra el contrato, T160), 1 de trazabilidad | Todas pasan; 2 omitidas a propósito | **92,1 %**; los 15 paquetes ≥ 90 % |
-| Frontend — Vitest | 98 pruebas en 13 archivos | Todas pasan | **95,4 %** (ramas 85,1 %; funciones 97,2 %; líneas 98,6 %); las 10 carpetas ≥ 90 % |
+| Frontend — Vitest | 100 pruebas en 13 archivos | Todas pasan | **95,6 %** (ramas 85,9 %; funciones 97,2 %; líneas 98,6 %); las 10 carpetas ≥ 90 % |
+| Extremo a extremo — Playwright + axe (T161) | 36 escenarios del quickstart (1–20, 24–37, 39 y 40) | Todos pasan en 1,4 min; 0 violaciones WCAG 2.2 AA | No aplica (prueban flujos) |
+| Seguridad (T166) | govulncheck, gosec, gitleaks, npm audit | 0 altos o críticos, 0 secretos | ZAP pendiente (ver `evidencia/README.md`) |
 | Puerta de cobertura | `go run ./scripts total.cover.out` y `npm run test:cobertura` | Pasan | Mínimo 90 % (constitución VI) |
 | Trazabilidad de reglas (T159) | RN-001 a RN-058 | 57 con prueba en la 001; RN-011 se prueba en la 003 | Pasa |
 
@@ -34,6 +36,7 @@ generado (`api/schema.d.ts`). El CI falla si el total o cualquier paquete o carp
 | Contrato | `backend/tests/contract/` | Cada respuesta cumple `contracts/api.openapi.yaml` (código, cabeceras, esquema) | `go test` + kin-openapi |
 | Trazabilidad | `backend/tests/trazabilidad_test.go` | Cada regla RN de `spec.md` es citada por al menos una prueba | `go test` |
 | Unitaria (frontend) | `frontend/tests/unit/` | Pantallas y cliente HTTP: formularios, estados, errores, CSRF, sesión | Vitest + Testing Library |
+| Extremo a extremo | `frontend/tests/e2e/` y el arnés `backend/tests/e2e/servidor_test.go` | Escenarios del quickstart en el navegador, contra la API real y PostgreSQL real, con axe en cada pantalla | Playwright + `@axe-core/playwright` |
 
 ## 3. Pruebas por historia
 
@@ -170,10 +173,32 @@ Las pruebas de fallas de la base encontraron defectos reales, ya corregidos:
 - La prueba de contrato de US7 encontró un **error real** en el disparador `resolucion_inmutable`
   (migración 00013): editar una resolución respondía 500. Se corrigió.
 - La prueba de RN-054 encontró que una entrada de auditoría podía quedar sin elemento (sección 6).
-- `npm audit` reporta 2 vulnerabilidades en **herramientas de desarrollo** (`cross-spawn`, `minimatch`)
-  que no llegan al código desplegado. Se corrigen con `npm audit fix`.
+- `npm audit` reportaba 2 vulnerabilidades en **herramientas de desarrollo** (`cross-spawn`, `minimatch`)
+  que no llegan al código desplegado. Se corrigieron con `npm audit fix` en T166.
 - El flujo de integración continua (`.github/workflows/ci.yml`) ejecuta estas mismas pruebas y la
   puerta de cobertura, pero aún no ha corrido porque el repositorio no se ha subido.
+
+### Pruebas de extremo a extremo (T161)
+
+El arnés `TestServidorE2E` levanta la API real con PostgreSQL 17 (testcontainers) y los datos de
+`gendatos`. Solo reemplaza el inicio de sesión con Keycloak por una ruta de apoyo que entrega la cookie
+de sesión, y añade rutas `/api/v1/e2e/*` para preparar procesos, alterar una nota o simular 16 minutos
+sin actividad. Corre solo con `E2E_SERVIDOR=1`, así que `go test ./...` lo omite. Playwright lo
+arranca junto con Vite. Las pruebas encontraron tres defectos reales de la web, ya corregidos con su
+prueba unitaria:
+
+| Defecto | Dónde | Efecto | Corrección |
+|---------|-------|--------|------------|
+| Una lista vacía se enviaba como `null` | `ConfiguracionForm.tsx` (`aValor`) | Guardar una configuración sin bonificaciones respondía 422 | Una lista vacía se envía como `[]` |
+| Verificar las huellas no refrescaba la pantalla | `Huellas.tsx` | Tras detectar una alteración, el encabezado seguía diciendo «Listo para convocar» | La verificación actualiza el proceso y los avisos |
+| Un archivo infectado se informaba como «no se pudo leer» | `ResultadoCarga.tsx` | Quien subía el archivo no sabía que lo había rechazado el antivirus | El mensaje dice que el antivirus encontró software malicioso |
+
+### Análisis de seguridad (T166)
+
+Los reportes y el detalle de cada decisión están en `evidencia/README.md`. gosec encontró 20
+hallazgos; se corrigieron los reales (permisos de archivos, `Close` sin revisar, cookie de prueba) y
+los falsos positivos quedaron marcados con `#nosec` y su motivo. OWASP ZAP sigue pendiente: en este
+equipo el contenedor no alcanza los servidores locales.
 
 ## 9. Cómo reproducir
 
@@ -199,6 +224,13 @@ npm run test:cobertura
 Vitest falla si el total o una carpeta de `src/` baja de 90 % de sentencias o de líneas. El reporte
 HTML queda en `frontend/coverage/index.html`. Los reportes de cobertura no se versionan
 (`.gitignore`).
+
+Extremo a extremo (Docker Desktop abierto y Go instalado; Playwright arranca la API de prueba y Vite):
+
+```powershell
+cd frontend
+npx playwright test
+```
 
 ## Historia 6 — decisiones tomadas
 

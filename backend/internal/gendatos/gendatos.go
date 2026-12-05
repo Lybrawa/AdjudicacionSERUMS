@@ -105,7 +105,7 @@ func Generar(o Opciones, fsys fs.FS) (*Esperado, error) {
 	if err := os.MkdirAll(o.Salida, 0o750); err != nil {
 		return nil, err
 	}
-	r := rand.New(rand.NewPCG(o.Semilla, o.Semilla^0x5e12))
+	r := rand.New(rand.NewPCG(o.Semilla, o.Semilla^0x5e12)) // #nosec G404 -- datos sintéticos reproducibles por semilla; no es material criptográfico
 	ubis := map[string]ubigeo{}
 	filasU, err := leerCSV(fsys, "ubigeo.csv")
 	if err != nil {
@@ -141,7 +141,7 @@ func Generar(o Opciones, fsys fs.FS) (*Esperado, error) {
 }
 
 func escribirCSV(ruta string, columnas []string, filas [][]string) error {
-	f, err := os.Create(ruta)
+	f, err := os.Create(ruta) // #nosec G304 -- ruta bajo el directorio de salida que elige quien ejecuta gendatos
 	if err != nil {
 		return err
 	}

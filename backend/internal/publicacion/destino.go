@@ -51,10 +51,10 @@ func (d DirectorioLocal) Publicar(ctx context.Context, archivos map[string][]byt
 		if err != nil {
 			return "", err
 		}
-		if err := os.MkdirAll(filepath.Dir(destino), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(destino), 0o750); err != nil {
 			return "", err
 		}
-		if err := os.WriteFile(destino, archivos[r], 0o644); err != nil {
+		if err := os.WriteFile(destino, archivos[r], 0o600); err != nil {
 			return "", err
 		}
 	}
@@ -62,7 +62,7 @@ func (d DirectorioLocal) Publicar(ctx context.Context, archivos map[string][]byt
 		return "", nil
 	}
 	git := func(args ...string) ([]byte, error) {
-		cmd := exec.CommandContext(ctx, "git", append([]string{"-C", d.Dir}, args...)...)
+		cmd := exec.CommandContext(ctx, "git", append([]string{"-C", d.Dir}, args...)...) // #nosec G204 -- ejecutable fijo (git) con argumentos de la configuración y rutas validadas por rutaSegura
 		return cmd.CombinedOutput()
 	}
 	if out, err := git(append([]string{"add", "--"}, rutas...)...); err != nil {
@@ -81,7 +81,7 @@ func (d DirectorioLocal) Leer(_ context.Context, ruta string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return os.ReadFile(origen)
+	return os.ReadFile(origen) // #nosec G304 -- ruta validada por rutaSegura dentro de d.Dir
 }
 
 // GitHub publica con la API de contenidos en un repositorio público, con un token limitado a ese
@@ -158,7 +158,7 @@ func (g GitHub) Publicar(ctx context.Context, archivos map[string][]byte, mensaj
 		if resp.StatusCode == http.StatusOK {
 			_ = json.NewDecoder(resp.Body).Decode(&actual)
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		cuerpo := map[string]any{"message": mensaje, "content": base64.StdEncoding.EncodeToString(archivos[ruta]), "branch": g.rama()}
 		if actual.SHA != "" {
 			cuerpo["sha"] = actual.SHA
@@ -173,7 +173,7 @@ func (g GitHub) Publicar(ctx context.Context, archivos map[string][]byte, mensaj
 			} `json:"commit"`
 		}
 		err = json.NewDecoder(resp.Body).Decode(&res)
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 			return "", fmt.Errorf("GitHub respondió %d al publicar %s", resp.StatusCode, ruta)
 		}

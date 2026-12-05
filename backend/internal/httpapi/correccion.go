@@ -179,7 +179,7 @@ func (s *Servidor) registrarCorreccion() {
 		w.Header().Set("Content-Type", "application/pdf")
 		w.Header().Set("Content-Disposition", `attachment; filename="`+nombre+`"`)
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(a.Contenido)
+		_, _ = w.Write(a.Contenido) // #nosec G705 -- descarga attachment application/pdf; nosniff y CSP default-src 'none' globales
 	})
 
 	s.Ruta("GET /procesos/{procesoId}/reaperturas", acceso.AccionReaperturaConsultar, func(w http.ResponseWriter, r *http.Request) {

@@ -20,7 +20,8 @@ export function Huellas({ procesoId }: { procesoId: string }) {
   const q = useConsulta<Huella[]>([...claves.proceso(procesoId), 'huellas'], `/procesos/${procesoId}/huellas`);
   const verificar = useOperacion(
     () => peticion<{ resultados: Resultado[] }>(`/procesos/${procesoId}/huellas/verificar`, { metodo: 'POST' }),
-    [],
+    // Si no coincide, el proceso queda comprometido con un incidente y avisos nuevos (RN-044).
+    [claves.proceso(procesoId), ['avisos']],
   );
   if (q.isPending) return <p role="status">Cargando huellas…</p>;
   if (q.error) return <MensajeProblema error={q.error} />;

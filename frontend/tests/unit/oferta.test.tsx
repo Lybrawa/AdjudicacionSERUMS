@@ -84,6 +84,33 @@ describe('CargarOferta', () => {
     expect(within(fila).getByRole('cell', { name: '4' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Descargar el reporte/ })).toHaveAttribute('href', '/api/v1/cargas/c2/reporte');
   });
+
+  it('rechazada por el antivirus lo dice en vez de "no se pudo leer"; ilegible, lo contrario', async () => {
+    const rechazo = (codigo: string) => ({
+      status: 422,
+      cuerpo: {
+        carga_id: 'c3',
+        estado: 'RECHAZADA',
+        filas_totales: 0,
+        filas_con_error: 0,
+        errores: [{ fila: null, columna: null, valor: null, codigo_motivo: codigo, motivo: 'motivo' }],
+      },
+    });
+    for (const [codigo, texto, otro] of [
+      ['ARCHIVO_INFECTADO', 'El antivirus encontró software malicioso', 'no se pudo leer'],
+      ['ARCHIVO_ILEGIBLE', 'El archivo no se pudo leer', 'antivirus'],
+    ]) {
+      simularApi({ 'POST /procesos/p1/oferta/cargas': rechazo(codigo) });
+      const { unmount } = conConsultas(<CargarOferta procesoId="p1" versionProceso={3} />);
+      await userEvent.upload(screen.getByLabelText('Archivo de oferta'), new File(['x'], 'oferta.csv'));
+      await userEvent.click(screen.getByRole('button', { name: 'Cargar oferta' }));
+      const alerta = await screen.findByRole('alert');
+      expect(alerta).toHaveTextContent(texto);
+      expect(alerta).not.toHaveTextContent(otro);
+      unmount();
+      vi.restoreAllMocks();
+    }
+  });
 });
 
 describe('OfertaVigente e historial', () => {

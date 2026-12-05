@@ -1,0 +1,21 @@
+== backend
+3:15PM INF scanned ~11031495 bytes (11.03 MB) in 765ms
+3:15PM INF no leaks found
+== frontend/src
+3:15PM INF scanned ~230840 bytes (230.84 KB) in 69.4ms
+3:15PM INF no leaks found
+== frontend/tests
+3:15PM INF scanned ~137832 bytes (137.83 KB) in 38.6ms
+3:15PM INF no leaks found
+== frontend/playwright.config.ts
+3:15PM INF scanned ~1524 bytes (1.52 KB) in 2.31ms
+3:15PM INF no leaks found
+== specs
+3:15PM INF scanned ~340451 bytes (340.45 KB) in 128ms
+3:15PM INF no leaks found
+== deploy
+3:15PM INF scanned ~16972 bytes (16.97 KB) in 10.1ms
+3:15PM INF no leaks found
+== .github
+3:15PM INF scanned ~2617 bytes (2.62 KB) in 3.21ms
+3:15PM INF no leaks found

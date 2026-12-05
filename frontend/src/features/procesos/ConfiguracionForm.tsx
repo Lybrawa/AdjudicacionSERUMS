@@ -33,8 +33,10 @@ function aTexto(valor: unknown): string {
  *  responde qué está mal. */
 function aValor(texto: string, tipo: ClaveRegla['tipo_valor']): unknown {
   const t = texto.trim();
-  if (t === '') return null;
-  if (tipo === 'lista' || tipo === 'lista_ordenada') {
+  const lista = tipo === 'lista' || tipo === 'lista_ordenada';
+  // Una lista vacía es un valor válido (p. ej. sin bonificaciones, RN-005), no un valor ausente.
+  if (t === '') return lista ? [] : null;
+  if (lista) {
     return t
       .split(',')
       .map((x) => x.trim())

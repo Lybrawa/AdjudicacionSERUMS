@@ -75,7 +75,7 @@ func Sesion(t testing.TB, pool *pgxpool.Pool, usuario string) SesionPrueba {
 	}
 	return SesionPrueba{
 		Usuario: usuario,
-		Cookie:  &http.Cookie{Name: acceso.NombreCookie, Value: id},
+		Cookie:  &http.Cookie{Name: acceso.NombreCookie, Value: id, Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode},
 		CSRF:    s.CSRF,
 	}
 }
