@@ -14,8 +14,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -34,7 +34,7 @@ jobs:
           go run golang.org/x/vuln/cmd/govulncheck@latest ./... | tee ../reporte-govulncheck.txt
       - name: gosec
         run: go run github.com/securego/gosec/v2/cmd/gosec@latest -fmt text -out ../reporte-gosec.txt ./...
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: reportes-backend
@@ -43,11 +43,11 @@ jobs:
   secretos:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # Sin excepciones: el reino de desarrollo solo contiene marcadores ${...} (RNF-20).
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -57,8 +57,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -70,14 +70,14 @@ jobs:
           npm run test:cobertura 2>&1 | tee ../reporte-vitest.txt
       - run: npm audit --audit-level=high | tee ../reporte-npm-audit.txt
       # Playwright levanta la API real (backend/tests/e2e) sobre PostgreSQL con testcontainers.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
       - run: npx playwright install --with-deps chromium
       - name: Playwright con axe (escenarios 1-20, 24-37, 39 y 40 del quickstart)
         run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: reportes-frontend
@@ -90,12 +90,12 @@ jobs:
   zap:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -124,7 +124,7 @@ jobs:
           echo "Hallazgos altos: $altos"
           jq -r '.site[].alerts[] | "\(.riskdesc)\t\(.alert)"' zap/zap-baseline.json | sort -r
           test "$altos" -eq 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: reporte-zap
