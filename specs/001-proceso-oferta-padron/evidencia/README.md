@@ -64,5 +64,7 @@ to MaxBytesReader header race in net/http*, corregida en Go 1.26.11), y el códi
 `pipefail` ocultaba el código de salida.
 
 Corrección: `go.mod` exige ahora `go 1.26.11`, y el paso de govulncheck del CI usa `pipefail` para
-fallar si encuentra una vulnerabilidad que el código llama. Queda por confirmarlo en la siguiente
-ejecución del CI.
+fallar si encuentra una vulnerabilidad que el código llama. Confirmado en la ejecución
+[47574508571](https://github.com/Lybrawa/AdjudicacionSERUMS/actions/runs/47574508571) (commit
+`da84474`): los cuatro jobs pasan, govulncheck termina limpio con Go 1.26.11 y no quedan anotaciones de
+error.
