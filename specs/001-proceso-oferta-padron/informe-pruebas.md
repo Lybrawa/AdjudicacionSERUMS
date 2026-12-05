@@ -11,7 +11,7 @@
 | Backend — unitarias + integración + contrato + trazabilidad | 119 unitarias, 54 de integración, 12 de contrato (incluye rutas contra el contrato, T160), 1 de trazabilidad | Todas pasan; 2 omitidas a propósito | **92,1 %**; los 15 paquetes ≥ 90 % |
 | Frontend — Vitest | 100 pruebas en 13 archivos | Todas pasan | **95,6 %** (ramas 85,9 %; funciones 97,2 %; líneas 98,6 %); las 10 carpetas ≥ 90 % |
 | Extremo a extremo — Playwright + axe (T161) | 36 escenarios del quickstart (1–20, 24–37, 39 y 40) | Todos pasan en 1,4 min; 0 violaciones WCAG 2.2 AA | No aplica (prueban flujos) |
-| Seguridad (T166) | govulncheck, gosec, gitleaks, npm audit | 0 altos o críticos, 0 secretos | ZAP pendiente (ver `evidencia/README.md`) |
+| Seguridad (T166) | govulncheck, gosec, gitleaks, npm audit y OWASP ZAP (en el CI) | 0 altos o críticos y 0 secretos; GO-2026-6859 corregida al exigir Go 1.26.11 | Ver `evidencia/README.md` |
 | Puerta de cobertura | `go run ./scripts total.cover.out` y `npm run test:cobertura` | Pasan | Mínimo 90 % (constitución VI) |
 | Trazabilidad de reglas (T159) | RN-001 a RN-058 | 57 con prueba en la 001; RN-011 se prueba en la 003 | Pasa |
 
@@ -197,8 +197,10 @@ prueba unitaria:
 
 Los reportes y el detalle de cada decisión están en `evidencia/README.md`. gosec encontró 20
 hallazgos; se corrigieron los reales (permisos de archivos, `Close` sin revisar, cookie de prueba) y
-los falsos positivos quedaron marcados con `#nosec` y su motivo. OWASP ZAP sigue pendiente: en este
-equipo el contenedor no alcanza los servidores locales.
+los falsos positivos quedaron marcados con `#nosec` y su motivo. OWASP ZAP corre en el CI (job `zap`)
+y dio 0 hallazgos altos; los medios son cabeceras del servidor que entrega el HTML del SPA. El
+govulncheck del CI, que usaba Go 1.26.0, encontró GO-2026-6859 en `net/http`; `go.mod` exige ahora
+Go 1.26.11.
 
 ## 9. Cómo reproducir
 

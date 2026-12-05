@@ -9,7 +9,7 @@
 | `gitleaks` (historial Git) | `gitleaks.txt`, `gitleaks.json` | 0 secretos en los 3 commits. Git no pudo extraer texto de los `.docx` (falta `docx2txt`), así que esos archivos no se revisaron por dentro |
 | `gitleaks` (archivos de trabajo) | `gitleaks-directorio.txt` | 0 secretos en `backend`, `frontend/src`, `frontend/tests`, `specs`, `deploy` y `.github`, incluidos los archivos aún sin commit |
 | `npm audit` (web) | `npm-audit.txt` | **0 vulnerabilidades** después de `npm audit fix`. Antes había 1 crítica (`cross-spawn`) y 1 baja (`minimatch`), ambas en herramientas de desarrollo; `npm audit --omit=dev` ya daba 0 |
-| OWASP ZAP (modo básico) | — | **Pendiente**; ver la última sección |
+| OWASP ZAP (modo básico, en el CI) | `zap/` | **0 hallazgos altos**; 2 medios y 6 bajos, todos de cabeceras del servidor que entrega el HTML del SPA (ver abajo) |
 
 ## gosec: correcciones
 
@@ -31,14 +31,38 @@
 | G204: lanzar un subproceso | `destino.go`, `claves-publicacion` | El ejecutable es fijo (`git`) y las rutas se validan con `rutaSegura` o las elige el operador |
 | G304: ruta variable | `destino.go:84`, `enviador.go`, `gendatos.go`, `testutil/datos.go` | Rutas validadas con `rutaSegura`, nombres fijos de plantilla o archivos de pruebas |
 
-## OWASP ZAP: pendiente
+## OWASP ZAP (modo básico, en el CI)
 
-Se descargó la imagen `ghcr.io/zaproxy/zaproxy:stable` (3,49 GB). En este equipo (Windows con Docker
-Desktop) el contenedor no puede llegar al entorno local: ni por `host.docker.internal` ni con
-`--network host` alcanza servicios que escuchan solo en `127.0.0.1`. Habría que exponer Vite en todas
-las interfaces, lo que lo deja visible en la red local, y eso queda a decisión del usuario.
+Ejecución [47573107760](https://github.com/Lybrawa/AdjudicacionSERUMS/actions/runs/47573107760), job
+`zap`, 2026-12-05. Reportes en `zap/` (HTML, JSON y Markdown). Objetivo: `http://localhost:5173` del
+runner (Vite más la API de pruebas), sin sesión iniciada.
 
-**Decisión (2026-12-05):** ZAP corre en el CI, en el job `zap` de `.github/workflows/ci.yml`. Lo hace en
-un runner de Linux donde la API de pruebas, Vite y ZAP se comunican solo por `localhost`, sin exponer
-nada. El job sube `reporte-zap` como artefacto y falla con cualquier hallazgo alto. T166 se marcará
-cuando la primera ejecución en GitHub dé 0 altos y su reporte quede guardado en esta carpeta.
+En este equipo no se pudo correr: con Docker Desktop en Windows, el contenedor no alcanza servicios
+que escuchan solo en `127.0.0.1`, y exponer Vite a la red local quedó descartado. Por eso ZAP corre en
+un runner de Linux, donde todo se comunica por `localhost`.
+
+| Riesgo | Hallazgo | Dónde | Evaluación |
+|--------|----------|-------|------------|
+| **Alto** | — | — | **0 hallazgos** |
+| Medio | CSP no definida | HTML del SPA que sirve Vite | Las respuestas de la API sí la llevan (`default-src 'none'`). El servidor que publique el SPA en producción aún no está definido y deberá enviarla |
+| Medio | Falta protección contra *clickjacking* | HTML del SPA | Igual: la API envía `X-Frame-Options: DENY` y `frame-ancestors 'none'`; falta en el servidor de producción del SPA |
+| Bajo | Faltan COEP, COOP, CORP, Permissions-Policy y `nosniff` | Archivos que sirve Vite | Cabeceras del servidor de desarrollo; las mismas que el servidor de producción del SPA |
+| Bajo | Marca de tiempo Unix | `react-dom` empaquetado por Vite | Falso positivo: es un número del código de React |
+| Informativo | `token` en la URL | `/?token=…` | Es el token del recarga en caliente de Vite, solo en desarrollo; no es una credencial de la aplicación |
+| Informativo | Comentarios sospechosos y contenido almacenable | Archivos de Vite y dependencias | Propios del servidor de desarrollo |
+
+Los hallazgos medios no son de la API, que ya envía todas esas cabeceras (`router.go`). Son del
+servidor que entrega el HTML del SPA, y quedan como requisito para cuando se defina su publicación en
+producción.
+
+## govulncheck en el CI: GO-2026-6859 (corregido)
+
+La primera ejecución del CI usó Go 1.26.0, la versión mínima que fijaba `go.mod`. Las mediciones
+locales se habían hecho con Go 1.27.4. govulncheck encontró **GO-2026-6859** (*HTTP/1 server crash due
+to MaxBytesReader header race in net/http*, corregida en Go 1.26.11), y el código la llama: la API usa
+`http.MaxBytesReader` para limitar cada cuerpo. El paso no falló porque `govulncheck | tee` sin
+`pipefail` ocultaba el código de salida.
+
+Corrección: `go.mod` exige ahora `go 1.26.11`, y el paso de govulncheck del CI usa `pipefail` para
+fallar si encuentra una vulnerabilidad que el código llama. Queda por confirmarlo en la siguiente
+ejecución del CI.

@@ -7,7 +7,7 @@ ejecutar y qué resultado esperar.
 ## Requisitos previos
 
 - Docker Desktop (o Docker Engine con Compose).
-- Go 1.26 y Node.js 24 LTS.
+- Go 1.26.11 o superior y Node.js 24 LTS.
 - OpenSSL 3 (para verificar firmas de la página pública).
 - Puertos libres: 5432 (PostgreSQL), 8081 (Keycloak), 8080 (API), 5173 (web), 8090 (página
   pública local).

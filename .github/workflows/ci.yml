@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
       - name: Pruebas (PostgreSQL real con testcontainers)
         run: |
           set -o pipefail
@@ -27,7 +28,10 @@ jobs:
           set -o pipefail
           go run ./scripts total.cover.out | tee ../reporte-cobertura-backend.txt
       - name: govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./... | tee ../reporte-govulncheck.txt
+        # Falla con una vulnerabilidad que el código llama (pipefail: tee no oculta el código de salida).
+        run: |
+          set -o pipefail
+          go run golang.org/x/vuln/cmd/govulncheck@latest ./... | tee ../reporte-govulncheck.txt
       - name: gosec
         run: go run github.com/securego/gosec/v2/cmd/gosec@latest -fmt text -out ../reporte-gosec.txt ./...
       - uses: actions/upload-artifact@v4

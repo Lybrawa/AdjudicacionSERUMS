@@ -11,7 +11,7 @@ Todos los datos de prueba son sintéticos.
 
 ## Requisitos
 
-- Go 1.26 o superior (ver `go.mod`).
+- Go 1.26.11 o superior (ver `go.mod`; las versiones anteriores de 1.26 tienen la vulnerabilidad GO-2026-6859 en `net/http`).
 - Docker, para el entorno local (PostgreSQL 17, Keycloak, ClamAV, nginx) y para las pruebas
   (testcontainers levanta su propio PostgreSQL).
 
