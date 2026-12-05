@@ -1,0 +1,227 @@
+{
+  "realm": "serums-dev",
+  "enabled": true,
+  "sslRequired": "external",
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "permanentLockout": false,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "roles": {
+    "realm": [
+      {
+        "name": "administrador_funcional",
+        "description": "Administrador funcional del proceso SERUMS"
+      },
+      {
+        "name": "aprobador_digep",
+        "description": "Aprobador de la DIGEP"
+      },
+      {
+        "name": "institucion_ofertante",
+        "description": "Institución que oferta plazas"
+      },
+      {
+        "name": "auditor",
+        "description": "Auditor de solo lectura"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "serums-bff",
+      "name": "API SERUMS (BFF)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_BFF_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/api/v1/auth/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "institucion_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "institucion_id",
+            "claim.name": "institucion_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "admin1",
+      "lastName": "Prueba",
+      "email": "admin1@ejemplo.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_DEV_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "administrador_funcional"
+      ]
+    },
+    {
+      "username": "admin2",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "admin2",
+      "lastName": "Prueba",
+      "email": "admin2@ejemplo.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_DEV_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "administrador_funcional"
+      ]
+    },
+    {
+      "username": "aprobador1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "aprobador1",
+      "lastName": "Prueba",
+      "email": "aprobador1@ejemplo.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_DEV_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "aprobador_digep"
+      ]
+    },
+    {
+      "username": "aprobador2",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "aprobador2",
+      "lastName": "Prueba",
+      "email": "aprobador2@ejemplo.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_DEV_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "aprobador_digep"
+      ]
+    },
+    {
+      "username": "inst-diresa-aya",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "inst-diresa-aya",
+      "lastName": "Prueba",
+      "email": "inst-diresa-aya@ejemplo.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_DEV_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "institucion_ofertante"
+      ],
+      "attributes": {
+        "institucion_id": [
+          "DIRESA-AYACUCHO"
+        ]
+      }
+    },
+    {
+      "username": "inst-essalud",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "inst-essalud",
+      "lastName": "Prueba",
+      "email": "inst-essalud@ejemplo.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_DEV_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "institucion_ofertante"
+      ],
+      "attributes": {
+        "institucion_id": [
+          "ESSALUD"
+        ]
+      }
+    },
+    {
+      "username": "auditor1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "auditor1",
+      "lastName": "Prueba",
+      "email": "auditor1@ejemplo.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_DEV_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "auditor"
+      ]
+    }
+  ]
+}

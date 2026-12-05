@@ -1,122 +1,160 @@
-<!--
-Sync Impact Report (borrador para revisión; eliminar antes de confirmar la constitución)
-- Cambio de versión: plantilla sin ratificar → 1.0.0 (adopción inicial)
-- Principios modificados: ninguno (primera versión)
-- Secciones añadidas: Core Principles (I–VI), Restricciones técnicas y de alcance,
-  Flujo de desarrollo y puertas de calidad, Governance
-- Secciones eliminadas: ninguna
-- Pendientes: ninguno
--->
-
 # Constitución del Sistema de Adjudicación de Plazas SERUMS
 
 ## Core Principles
 
 ### I. Integridad de la adjudicación (NO NEGOCIABLE)
 
-- El sistema MUST garantizar 0 adjudicaciones duplicadas, 0 adjudicaciones fuera de turno y
+- El sistema MUST garantizar 0 plazas adjudicadas dos veces, 0 adjudicaciones fuera de turno y
   0 confirmaciones perdidas.
-- El turno y la disponibilidad de la plaza MUST validarse en el servidor, dentro de la misma
-  transacción que registra la adjudicación. El cliente nunca es fuente de verdad.
-- Las restricciones de la base de datos MUST impedir duplicados aunque el código tenga un error.
-- Toda operación que cambia estado MUST ser idempotente ante reintentos.
+- El turno y la disponibilidad de la plaza MUST validarse en el servidor en el mismo paso que
+  registra la adjudicación. El dispositivo del postulante nunca es fuente de verdad.
+- Toda operación que cambia estado MUST dar el mismo resultado si se repite por un reintento.
 - Toda funcionalidad que toque la adjudicación MUST incluir una prueba de integridad verificable
-  con una auditoría de datos al final de la prueba.
+  con una auditoría de los datos al final de la prueba.
 
 Razón: una sola plaza adjudicada dos veces invalida el proceso completo y la confianza en él.
 
 ### II. Alta disponibilidad demostrable
 
 - La ruta crítica de la adjudicación MUST NOT tener puntos únicos de falla.
-- Ante la caída de un servidor o de una cuenta de nube completa, el sistema MUST continuar sin
-  pérdida de datos (RPO = 0) y recuperarse en 30 segundos o menos.
-- Ningún sistema externo (identidad del Estado, RENIEC, SUNEDU, colegios, correo) MUST participar
-  en la ruta crítica; la elegibilidad se valida antes y se congela.
+- Ningún sistema externo MUST participar en la ruta crítica; la elegibilidad se valida antes y se
+  congela.
 - Cada componente nuevo MUST declarar qué pasa cuando falla y cómo se recupera.
-- La disponibilidad MUST demostrarse con pruebas de caos durante una prueba de carga, no con el
+- La disponibilidad MUST demostrarse con pruebas de falla durante una prueba de carga, no con un
   diagrama.
 
 Razón: la alta disponibilidad es un requisito explícito del encargo y solo vale si se evidencia.
 
 ### III. Cumplimiento normativo trazable
 
-- Toda regla de negocio (fórmula del puntaje, pesos, bonificaciones, desempate, llamados, intentos,
-  tiempos, fases, causales) MUST ser configuración versionada por proceso y trazable a la norma que
-  la sustenta. Ninguna regla normativa se fija en el código.
-- Los roles del sistema MUST derivarse de la normativa SERUMS; el rol mínimo es el Administrador
+- Toda regla de negocio que proviene de una norma MUST citar esa norma en la especificación.
+- Las reglas que cambian de un proceso a otro (pesos del puntaje, bonificaciones, desempate,
+  llamados, intentos, tiempos, fases, causales) MUST ser parámetros del proceso, no valores fijos.
+- Los roles del sistema MUST derivarse de la normativa SERUMS. El rol mínimo es el Administrador
   funcional, que carga la oferta de plazas y el padrón de postulantes.
-- Toda especificación MUST contrastarse con `Cumplimiento-normativo-SERUMS.md` y declarar como
-  supuesto lo que la normativa vigente no contempla (por ejemplo, la autoadjudicación).
+- Toda especificación MUST declarar como supuesto lo que la normativa vigente no contempla.
 - El acto de adjudicación lo conducen personas; el sistema es su soporte tecnológico.
 
-Razón: la normativa cambia de un proceso a otro y el sistema imita un procedimiento público regulado.
+Razón: la normativa cambia en cada proceso y el sistema imita un procedimiento público regulado.
 
-### IV. Protección de datos y seguridad por diseño
+### IV. Protección de datos personales
 
 - El sistema MUST usar solo datos sintéticos; ningún dato personal real entra al prototipo.
-- El sistema MUST NOT recoger datos de salud ni de discapacidad.
-- Lo publicado MUST mostrar el DNI enmascarado y MUST NOT incluir datos de contacto.
-- Los registros de observabilidad MUST NOT contener DNI ni nombres.
-- El acceso MUST aplicar mínimo privilegio con separación de funciones: quien carga no aprueba, y el
-  administrador técnico no toma decisiones funcionales.
-- El personal interno MUST autenticarse con doble factor.
-- Toda acción sensible MUST quedar en una auditoría de solo inserción.
+- El sistema MUST recoger solo los datos que la norma exige y MUST NOT recoger datos de salud ni de
+  discapacidad.
+- Lo publicado MUST mostrar el documento de identidad enmascarado y MUST NOT incluir datos de
+  contacto.
 - El sistema MUST NOT usar la marca ni la apariencia de servicios del Estado.
 
-Razón: el diseño debe poder pasar a producción sin rehacer su modelo de seguridad ni de privacidad.
+Razón: el diseño debe poder pasar a producción sin rehacer su modelo de privacidad.
 
-### V. Costo USD 0 y simplicidad operativa
+### V. Costo USD 0 y simplicidad
 
-- La infraestructura MUST usar solo capas gratuitas permanentes. El dominio ya está adquirido y no
-  cuenta como gasto nuevo.
-- Antes de añadir un componente, MUST justificarse por qué no basta con lo que ya existe
-  (PostgreSQL primero).
-- El diseño MUST ser operable por un equipo de 3 personas; la complejidad no justificada se rechaza.
-- El alcance demostrado es de 3 000 a 4 000 usuarios concurrentes; no se construye para cargas
-  mayores hasta que se necesite.
+- La infraestructura MUST usar solo servicios gratuitos permanentes. El dominio ya está adquirido y
+  no cuenta como gasto nuevo.
+- Antes de añadir un componente, MUST justificarse por qué no basta con lo que ya existe.
+- El sistema MUST ser operable por un equipo de 3 personas; la complejidad no justificada se
+  rechaza.
+- No se construye para cargas mayores que las de los requisitos no funcionales hasta que se
+  necesite.
 
 Razón: el presupuesto es cero y el tiempo del equipo es el recurso más escaso.
 
 ### VI. Pruebas primero y evidencia medible
 
 - Las reglas de negocio MUST tener su prueba escrita antes de implementarse.
-- Todo requisito no funcional MUST tener un criterio medible y una forma de verificarlo.
-- Ninguna tarea se declara terminada sin la evidencia de su verificación (salida de pruebas,
-  mediciones de la prueba de carga o resultado de la auditoría de datos).
-- Las interfaces de postulantes y personal MUST cumplir WCAG 2.2 nivel AA.
+- Todo requisito MUST tener un criterio medible y una forma de verificarlo.
+- Ninguna tarea se declara terminada sin la evidencia de su verificación.
+- La cobertura de sentencias MUST ser de al menos 90 % en cada funcionalidad, medida con todas sus
+  pruebas automáticas (unitarias, de integración y de contrato en el servidor; unitarias en la web).
+  El mínimo se exige al total y a cada paquete del servidor y cada carpeta de la web por separado.
+  Solo se excluyen los programas de arranque (por ejemplo `cmd/` y `main.tsx`) y el código generado.
+- Las pruebas que tocan la base de datos MUST usar PostgreSQL real, no simulaciones.
 
-Razón: el proyecto debe demostrar con pruebas que la arquitectura cumple lo que afirma.
+Razón: el proyecto debe demostrar con pruebas que el sistema cumple lo que afirma.
 
-## Restricciones técnicas y de alcance
+### VII. Seguridad informática por diseño
 
-- **Naturaleza**: proyecto académico (UNSCH, Arquitectura de Software) que imita el sistema real.
-- **Arquitectura de referencia**: `arquitectura.docx` y `Arquitectura-SERUMS-HA-4k.drawio`.
-- **Plataforma**: Cloudflare Free en el borde; tres cuentas Oracle Cloud Always Free como origen.
-- **Aplicación**: API en Go; eventos al cliente por Server-Sent Events y adjudicación por POST.
-- **Datos**: PostgreSQL 16 con réplicas síncronas y failover automático (Patroni y etcd).
-  PostgreSQL cubre también eventos, sesiones y cola.
-- **Identidad**: OpenID Connect; Keycloak duplicado en el prototipo.
-- **Infraestructura como código**: Terraform y Ansible.
-- **Idioma**: interfaz y documentación en español.
-- **Sistemas del Estado**: se simulan; no hay convenios.
+- El sistema MUST proteger la confidencialidad, la integridad y la disponibilidad de la información
+  en cada funcionalidad, no como un añadido posterior.
+- El acceso MUST aplicar mínimo privilegio con separación de funciones: quien carga no aprueba, y
+  quien administra la infraestructura no toma decisiones del proceso.
+- Toda petición MUST autenticarse y autorizarse en el servidor; ningún control de seguridad depende
+  solo del dispositivo del usuario.
+- Todo dato que entra al sistema (formularios, archivos, parámetros) MUST validarse en el servidor
+  antes de usarse.
+- Toda comunicación MUST viajar cifrada, y los datos sensibles y las copias de respaldo MUST
+  guardarse cifrados.
+- Las contraseñas, llaves y demás secretos MUST NOT estar en el código ni en el repositorio.
+- El sistema MUST defenderse del abuso automatizado: intentos masivos de inicio de sesión, robots
+  y exceso de peticiones.
+- Toda acción sensible MUST quedar en un registro de auditoría que no admite cambios ni borrados.
+- Cada especificación MUST identificar sus riesgos de seguridad, y cada plan MUST indicar cómo los
+  mitiga.
+- Ninguna entrega MUST salir con vulnerabilidades conocidas de severidad alta o crítica, ni en el
+  código propio ni en sus dependencias.
+
+Razón: el sistema decide plazas de un proceso público; una intrusión o una manipulación lo invalida
+igual que una falla técnica.
+
+## Requisitos no funcionales
+
+Aplican a todo el sistema. Cada especificación los hereda y cada plan MUST explicar cómo los
+cumple. Los valores son los umbrales de aceptación.
+
+| ID | Atributo | Requisito y criterio medible |
+|---|---|---|
+| RNF-01 | Integridad | 0 adjudicaciones duplicadas, 0 fuera de turno y 0 confirmaciones perdidas, comprobado con una auditoría de datos al terminar cada prueba |
+| RNF-02 | Concurrencia | 4 000 usuarios conectados a la vez viendo la adjudicación en vivo; al menos el 99,9 % mantiene su conexión durante la prueba |
+| RNF-03 | Rendimiento | El postulante recibe la confirmación de su adjudicación en menos de 200 ms en el 95 % de los casos y en menos de 500 ms en el 99 %, medido desde Perú |
+| RNF-04 | Tiempo real | Un cambio de plaza o de turno llega a todos los participantes de la sala en 1 segundo o menos en el 95 % de los casos; en modo de respaldo, en 7 segundos o menos |
+| RNF-05 | Alta disponibilidad | Ante la caída de un servidor o de una cuenta de nube completa: sin pérdida de datos y con recuperación en 30 segundos o menos |
+| RNF-06 | Recuperación ante desastres | Ante la caída de toda la región: pérdida máxima de 1 minuto de datos y restauración en horas; lo ya publicado sigue visible |
+| RNF-07 | Confiabilidad | Menos del 0,1 % de respuestas con error durante la prueba de carga |
+| RNF-08 | Aislamiento | La caída de un sistema externo no afecta una adjudicación en curso; las consultas pendientes se reintentan solas |
+| RNF-09 | Seguridad de acceso | Doble factor para el personal interno y para entrar a la sala; una sola sesión activa por postulante; 4 000 inicios de sesión en 30 minutos con menos del 0,1 % de errores |
+| RNF-10 | Seguridad de archivos | El 100 % de los documentos se valida (tipo, tamaño, contenido y antivirus) antes de que alguien pueda verlos |
+| RNF-11 | Protección de datos | Sin datos de salud; documento de identidad enmascarado en todo lo público; registros técnicos sin datos personales |
+| RNF-12 | Auditabilidad | El 100 % de las acciones sensibles queda registrado con quién, qué y cuándo; el registro permite demostrar que no fue alterado |
+| RNF-13 | Configurabilidad | Un proceso nuevo, con reglas distintas, se pone en marcha sin modificar el sistema |
+| RNF-14 | Accesibilidad | Conformidad WCAG 2.2 nivel AA; el tiempo del turno se anuncia a lectores de pantalla y puede ampliarse |
+| RNF-15 | Usabilidad | Interfaz en español; un postulante completa su adjudicación sin capacitación previa |
+| RNF-16 | Costo | USD 0 de infraestructura |
+| RNF-17 | Cifrado | El 100 % de las comunicaciones viaja cifrado; los datos sensibles y las copias de respaldo se guardan cifrados |
+| RNF-18 | Seguridad de la aplicación | 0 vulnerabilidades de severidad alta o crítica frente al OWASP Top 10, comprobado con un análisis de seguridad antes de cada entrega |
+| RNF-19 | Protección contra abuso | La cuenta se bloquea temporalmente tras 5 intentos fallidos de inicio de sesión; las peticiones por usuario y por origen tienen un límite, y superarlo no afecta a los demás usuarios |
+| RNF-20 | Gestión de secretos | 0 contraseñas, llaves o secretos en el código o en el repositorio, comprobado con un análisis automático en cada cambio |
+| RNF-21 | Dependencias seguras | 0 dependencias con vulnerabilidades conocidas de severidad alta o crítica al momento de cada entrega |
+| RNF-22 | Control de sesión | La sesión se cierra sola tras 15 minutos de inactividad, salvo dentro de la sala de adjudicación mientras está abierta |
+
+Restricciones del proyecto:
+
+- Proyecto académico (UNSCH, Arquitectura de Software) que imita el sistema real.
+- Los sistemas del Estado se simulan; no hay convenios.
+- La tecnología y la arquitectura se deciden en la etapa de plan, no en las especificaciones.
 
 ## Flujo de desarrollo y puertas de calidad
 
-- Cada funcionalidad sigue el flujo Spec Kit: especificar → aclarar → planificar → tareas →
-  implementar, en su propia rama.
-- La especificación describe qué y por qué; las decisiones técnicas van en el plan.
+- Línea de artefactos, en este orden:
+  1. Constitución (este documento), una sola vez para todo el proyecto.
+  2. Por cada funcionalidad: especificación (`spec.md`) → plan (`plan.md`, con `research.md`,
+     `data-model.md`, `contracts/` y `quickstart.md`) → tareas (`tasks.md`) → implementación.
+- Cada artefacto MUST ser revisado y aprobado por el responsable del proyecto antes de generar el
+  siguiente.
+- La especificación describe qué y por qué, sin tecnología; las decisiones técnicas van en el plan.
 - El plan MUST incluir una verificación contra esta constitución antes de generar tareas.
-- Todo cambio lo revisa al menos otro integrante del equipo antes de integrarse.
-- Una funcionalidad se integra solo si sus pruebas pasan y su evidencia está registrada.
+- Una funcionalidad se integra solo si sus pruebas pasan, cumple el mínimo de cobertura del
+  principio VI y su evidencia está registrada. La integración continua MUST fallar si no lo cumple.
 
 ## Governance
 
 - Esta constitución prevalece sobre cualquier otra práctica del proyecto.
-- Una enmienda requiere el acuerdo de los tres integrantes, quedar documentada en este archivo y,
-  si cambia un principio, revisar las especificaciones afectadas.
-- Versionado semántico: MAJOR si se elimina o redefine un principio; MINOR si se añade un principio
-  o sección; PATCH para aclaraciones.
+- Una enmienda requiere la aprobación del responsable del proyecto, queda documentada en este
+  archivo y, si cambia un principio o un requisito no funcional, obliga a revisar las
+  especificaciones afectadas.
+- Versionado semántico: MAJOR si se elimina o redefine un principio; MINOR si se añade un principio,
+  una sección o un requisito no funcional; PATCH para aclaraciones.
 - Cada plan y cada revisión MUST comprobar el cumplimiento de los principios; toda excepción se
   justifica por escrito en el plan.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-15 | **Last Amended**: 2026-11-15
+**Version**: 1.1.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-12-05

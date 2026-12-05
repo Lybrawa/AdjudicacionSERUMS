@@ -1,0 +1,95 @@
+/* Estilos base. Contraste mínimo 4.5:1 (WCAG 2.2 AA) y foco siempre visible. */
+:root {
+  --texto: #1b1f24;
+  --texto-suave: #4a5159;
+  --fondo: #ffffff;
+  --fondo-suave: #f3f5f7;
+  --borde: #8a939c;
+  --primario: #0b5cad;
+  --primario-texto: #ffffff;
+  --error: #a4161a;
+  --exito: #1e6b33;
+  --aviso: #7a4b00;
+  --foco: #ffbf47;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { padding: 1.5rem; max-width: 72rem; margin: 0 auto; }
+main:focus { outline: none; }
+h1 { font-size: 1.6rem; margin-top: 0; }
+h2 { font-size: 1.25rem; }
+
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+.saltar { position: absolute; left: -9999px; top: 0; background: var(--fondo); padding: 0.5rem 1rem; z-index: 10; }
+.saltar:focus { left: 0.5rem; }
+
+.cabecera { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;
+  padding: 0.75rem 1.5rem; background: var(--fondo-suave); border-bottom: 1px solid var(--borde); }
+.cabecera nav ul { display: flex; gap: 1rem; list-style: none; margin: 0; padding: 0; }
+.cabecera nav a { color: var(--primario); font-weight: 600; }
+.cabecera nav a.active { text-decoration: underline; text-underline-offset: 4px; }
+.marca { font-weight: 700; margin: 0; }
+.usuario { display: flex; gap: 0.75rem; align-items: center; color: var(--texto-suave); }
+
+.pagina-centrada { max-width: 32rem; margin: 4rem auto; text-align: center; }
+
+.boton { display: inline-block; padding: 0.45rem 1rem; border: 1px solid var(--borde); border-radius: 4px;
+  background: var(--fondo); color: var(--texto); font: inherit; cursor: pointer; text-decoration: none; }
+.boton-primario { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+.boton:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.campo { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 1rem; }
+.campo label { font-weight: 600; }
+.campo input, .campo select, .campo textarea { font: inherit; padding: 0.4rem; border: 1px solid var(--borde); border-radius: 4px; }
+.campo .ayuda { color: var(--texto-suave); font-size: 0.9rem; }
+.campo .error-campo { color: var(--error); font-size: 0.9rem; }
+
+.tabla { border-collapse: collapse; width: 100%; }
+.tabla th, .tabla td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--borde); }
+.tabla caption { text-align: left; font-weight: 600; padding-bottom: 0.5rem; }
+.paginacion { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+
+.problema { border-left: 4px solid var(--error); background: #fdecec; padding: 0.75rem 1rem; margin: 1rem 0; }
+.exito { border-left: 4px solid var(--exito); background: #e9f5ec; padding: 0.75rem 1rem; margin: 1rem 0; }
+
+.estado { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid currentColor; font-size: 0.9rem; }
+.estado-ok { color: var(--exito); }
+.estado-error { color: var(--error); }
+.estado-aviso { color: var(--aviso); }
+.estado-neutro { color: var(--texto-suave); }
+
+dialog { border: 1px solid var(--borde); border-radius: 6px; max-width: 32rem; }
+dialog::backdrop { background: rgb(0 0 0 / 40%); }
+.acciones { display: flex; gap: 0.75rem; margin-top: 1rem; }
+
+/* Procesos y configuración (US1) */
+fieldset { border: 1px solid var(--borde); border-radius: 6px; padding: 1rem; margin: 0 0 1.5rem; }
+legend { font-weight: 700; padding: 0 0.25rem; }
+.grupo-regla { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 1rem; }
+.formulario-linea fieldset { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+.formulario-linea .campo { margin-bottom: 0; }
+.aviso { border-left: 4px solid var(--aviso); padding: 0.5rem 1rem; margin-bottom: 1rem; }
+.lista-reglas div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.lista-reglas dt { font-weight: 600; }
+.lista-reglas dd { margin: 0; }
+
+/* Oferta (US2) */
+.grupo-totales { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+.tabla-compacta { width: auto; min-width: 14rem; }
+.resultado-carga { margin-top: 1rem; }
+
+/* Padrón, registro de archivos y auditoría (US3) */
+.lista-simple { margin: 0; padding-left: 1rem; }
+.huella, .detalle { font-size: 0.85rem; word-break: break-all; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.decision { border-top: 1px solid var(--borde); margin-top: 1rem; padding-top: 1rem; }
+
+/* Integridad (US8) */
+.bandeja-avisos { margin-bottom: 1.5rem; }
+.bandeja-avisos ul { list-style: none; padding: 0; }

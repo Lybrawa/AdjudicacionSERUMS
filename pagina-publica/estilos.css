@@ -1,0 +1,10 @@
+:root { color-scheme: light dark; --borde: #8a939c; --aviso: #7a4b00; --error: #a4141f; }
+body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 72rem; padding: 1rem; line-height: 1.5; }
+.saltar { position: absolute; left: -9999px; }
+.saltar:focus { left: 1rem; top: 1rem; }
+table { border-collapse: collapse; width: 100%; margin-bottom: 2rem; }
+caption { text-align: left; font-weight: 700; padding: 0.5rem 0; }
+th, td { border: 1px solid var(--borde); padding: 0.4rem; vertical-align: top; text-align: left; }
+.huella { font-family: ui-monospace, monospace; font-size: 0.8rem; word-break: break-all; }
+.incidente { border-left: 4px solid var(--error); }
+.resuelto { border-left: 4px solid var(--aviso); }

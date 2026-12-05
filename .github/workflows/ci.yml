@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+      - name: Pruebas (PostgreSQL real con testcontainers)
+        run: |
+          set -o pipefail
+          go test ./... -count=1 -p 1 -coverpkg=./internal/... -coverprofile=total.cover.out 2>&1 | tee ../reporte-go-test.txt
+      - name: Cobertura mínima de 90 % por paquete (constitución VI)
+        run: |
+          set -o pipefail
+          go run ./scripts total.cover.out | tee ../reporte-cobertura-backend.txt
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./... | tee ../reporte-govulncheck.txt
+      - name: gosec
+        run: go run github.com/securego/gosec/v2/cmd/gosec@latest -fmt text -out ../reporte-gosec.txt ./...
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reportes-backend
+          path: reporte-*.txt
+
+  secretos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Sin excepciones: el reino de desarrollo solo contiene marcadores ${...} (RNF-20).
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Pruebas y cobertura mínima de 90 % por carpeta (constitución VI)
+        run: |
+          set -o pipefail
+          npm run test:cobertura 2>&1 | tee ../reporte-vitest.txt
+      - run: npm audit --audit-level=high | tee ../reporte-npm-audit.txt
+      - run: npx playwright install --with-deps chromium
+      - name: Playwright con axe
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reportes-frontend
+          path: |
+            reporte-*.txt
+            frontend/playwright-report

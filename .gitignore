@@ -4,3 +4,22 @@
 
 # Configuración local del agente (puede contener datos privados)
 .claude/settings.local.json
+
+# Secretos y datos locales
+deploy/.env
+deploy/publicacion-dev/
+backend/.env
+backend/testdata/generados/
+*.pem
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+*.exe
+*.test
+*.out
+
+# Reportes de cobertura
+coverage/
+*.cover.out
+*.tsbuildinfo

@@ -1,0 +1,126 @@
+// Package acceso maneja la sesión BFF, los roles, la solo lectura del auditor y el alcance por
+// institución (R-02, R-11).
+package acceso
+
+// Roles del reino (data-model.md, "Roles y permisos").
+const (
+	RolAdministrador = "administrador_funcional"
+	RolAprobador     = "aprobador_digep"
+	RolInstitucion   = "institucion_ofertante"
+	RolAuditor       = "auditor"
+)
+
+// RolesConocidos son los únicos roles que se aceptan del proveedor de identidad.
+var RolesConocidos = []string{RolAdministrador, RolAprobador, RolInstitucion, RolAuditor}
+
+// Accion es el permiso que declara cada ruta.
+type Accion string
+
+// Acciones de la funcionalidad 001.
+const (
+	AccionSesion               Accion = "SESION"
+	AccionProcesoConsultar     Accion = "PROCESO_CONSULTAR"
+	AccionProcesoCrear         Accion = "PROCESO_CREAR"
+	AccionConfiguracionGuardar Accion = "CONFIGURACION_GUARDAR"
+	AccionOfertaConsultar      Accion = "OFERTA_CONSULTAR"
+	AccionOfertaCargar         Accion = "OFERTA_CARGAR"
+	AccionOfertaAvance         Accion = "OFERTA_AVANCE"
+	AccionOfertaDecidir        Accion = "OFERTA_DECIDIR"
+	AccionOfertaConsolidar     Accion = "OFERTA_CONSOLIDAR"
+	AccionPadronConsultar      Accion = "PADRON_CONSULTAR"
+	AccionPadronCargar         Accion = "PADRON_CARGAR"
+	AccionPadronDecidir        Accion = "PADRON_DECIDIR"
+	AccionCargasConsultar      Accion = "CARGAS_CONSULTAR"
+	AccionReporteConsultar     Accion = "REPORTE_CONSULTAR"
+	AccionArchivoDescargar     Accion = "ARCHIVO_DESCARGAR"
+	AccionMarcarListo          Accion = "MARCAR_LISTO"
+	AccionHuellasConsultar     Accion = "HUELLAS_CONSULTAR"
+	AccionHuellasVerificar     Accion = "HUELLAS_VERIFICAR"
+	AccionResolucionRegistrar  Accion = "RESOLUCION_REGISTRAR"
+	AccionResolucionConsultar  Accion = "RESOLUCION_CONSULTAR"
+	AccionReaperturaSolicitar  Accion = "REAPERTURA_SOLICITAR"
+	AccionReaperturaDecidir    Accion = "REAPERTURA_DECIDIR"
+	AccionReaperturaConsultar  Accion = "REAPERTURA_CONSULTAR"
+	AccionIncidenteConsultar   Accion = "INCIDENTE_CONSULTAR"
+	AccionIncidenteRestaurar   Accion = "INCIDENTE_RESTAURAR"
+	AccionIncidenteResolver    Accion = "INCIDENTE_RESOLVER"
+	AccionAvisosConsultar      Accion = "AVISOS_CONSULTAR"
+	AccionAuditoriaConsultar   Accion = "AUDITORIA_CONSULTAR"
+	AccionAvisosLeer           Accion = "AVISOS_LEER"
+)
+
+var (
+	todos       = []string{RolAdministrador, RolAprobador, RolInstitucion, RolAuditor}
+	internos    = []string{RolAdministrador, RolAprobador, RolAuditor}
+	soloAdmin   = []string{RolAdministrador}
+	soloAprob   = []string{RolAprobador}
+	supervision = []string{RolAprobador, RolAuditor}
+)
+
+// Permisos es la matriz "Roles y permisos" de data-model.md: acción → roles que pueden ejecutarla.
+// Las reglas que dependen del dato (autor ≠ aprobador, institución propia, tipo de archivo) las
+// comprueba cada servicio.
+var Permisos = map[Accion][]string{
+	AccionSesion:               todos,
+	AccionProcesoConsultar:     todos,
+	AccionProcesoCrear:         soloAdmin,
+	AccionConfiguracionGuardar: soloAdmin,
+	AccionOfertaConsultar:      todos,
+	AccionOfertaCargar:         {RolAdministrador, RolInstitucion}, // la institución, solo sus plazas (historia 6)
+	AccionOfertaAvance:         soloAdmin,
+	AccionOfertaDecidir:        soloAprob,
+	AccionOfertaConsolidar:     soloAdmin,
+	AccionPadronConsultar:      internos,
+	AccionPadronCargar:         soloAdmin,
+	AccionPadronDecidir:        soloAprob,
+	AccionCargasConsultar:      todos, // la institución ve solo sus cargas, filtradas en el SQL (R-11)
+	AccionReporteConsultar:     todos,
+	AccionArchivoDescargar:     todos,
+	AccionMarcarListo:          soloAdmin,
+	AccionHuellasConsultar:     internos,
+	AccionHuellasVerificar:     internos,
+	AccionResolucionRegistrar:  soloAdmin,
+	AccionResolucionConsultar:  internos,
+	AccionReaperturaSolicitar:  soloAdmin,
+	AccionReaperturaDecidir:    soloAprob,
+	AccionReaperturaConsultar:  internos,
+	AccionIncidenteConsultar:   internos,
+	AccionIncidenteRestaurar:   soloAprob,
+	AccionIncidenteResolver:    soloAprob,
+	AccionAvisosConsultar:      supervision,
+	AccionAvisosLeer:           supervision,
+	AccionAuditoriaConsultar:   internos,
+}
+
+// Permite indica si alguno de los roles puede ejecutar la acción.
+func Permite(accion Accion, roles []string) bool {
+	permitidos, ok := Permisos[accion]
+	if !ok {
+		return false
+	}
+	for _, r := range roles {
+		for _, p := range permitidos {
+			if r == p {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// AcotadoAInstitucion indica si la persona actúa solo como institución ofertante: tiene ese rol y
+// ninguno interno. Sus consultas se filtran por su institución (R-11, FR-033).
+func AcotadoAInstitucion(roles []string) bool {
+	return TieneRol(roles, RolInstitucion) && !TieneRol(roles, RolAdministrador) &&
+		!TieneRol(roles, RolAprobador) && !TieneRol(roles, RolAuditor)
+}
+
+// TieneRol indica si la lista contiene el rol.
+func TieneRol(roles []string, rol string) bool {
+	for _, r := range roles {
+		if r == rol {
+			return true
+		}
+	}
+	return false
+}

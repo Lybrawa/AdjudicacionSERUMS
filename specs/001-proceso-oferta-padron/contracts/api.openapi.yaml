@@ -1,0 +1,1519 @@
+openapi: 3.1.0
+info:
+  title: API SERUMS — 001 Proceso, oferta y padrón
+  version: 0.3.0
+  description: |
+    Contrato HTTP de la funcionalidad 001. Todas las rutas exigen sesión (cookie `sesion`,
+    emitida por el inicio de sesión BFF) salvo `/auth/*`. Las operaciones que cambian estado
+    exigen la cabecera `X-CSRF-Token` y aceptan `Idempotency-Key`.
+    Errores en formato RFC 9457 (`application/problem+json`).
+    El rol `auditor` solo puede usar `GET`, salvo `POST /procesos/{procesoId}/huellas/verificar`
+    y `POST /avisos/{avisoId}/leer` (cualquier otro método responde 403 SOLO_LECTURA). Esa verificación no cambia datos: si
+    detecta una alteración, el incidente y el cambio de estado los registra el usuario `sistema`.
+    En las rutas de carga, un archivo de más de 20 MB responde 413 ARCHIVO_DEMASIADO_GRANDE y
+    queda en el registro de archivos como RECHAZADA, solo con sus metadatos.
+    Con el proceso en INTEGRIDAD_COMPROMETIDA, toda operación que lo cambie responde 409, salvo
+    las de `/incidentes/*`. La página pública de huellas no es parte de esta API: su formato está
+    en `pagina-publica-huellas.md`.
+    Toda operación puede responder 429 LIMITE_EXCEDIDO con `Retry-After` al superar el límite de
+    peticiones por usuario o por origen (R-25).
+servers:
+  - url: /api/v1
+
+tags:
+  - name: Sesión
+  - name: Procesos
+  - name: Configuración
+  - name: Oferta
+  - name: Padrón
+  - name: Cargas
+  - name: Cierre
+  - name: Corrección
+  - name: Integridad
+  - name: Auditoría
+
+security:
+  - sesion: []
+
+paths:
+  /auth/login:
+    get:
+      tags: [Sesión]
+      summary: Inicia el inicio de sesión con el proveedor de identidad
+      security: []
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '302': { description: Redirige al proveedor de identidad }
+  /auth/callback:
+    get:
+      tags: [Sesión]
+      summary: Recibe la respuesta del proveedor y crea la sesión
+      security: []
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string } }
+        - { name: state, in: query, required: true, schema: { type: string } }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '302': { description: Sesión creada; cookie `sesion` emitida }
+        '400': { $ref: '#/components/responses/Problema' }
+  /auth/logout:
+    post:
+      tags: [Sesión]
+      summary: Cierra la sesión
+      parameters: [ { $ref: '#/components/parameters/Csrf' } ]
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '204': { description: Sesión cerrada }
+  /me:
+    get:
+      tags: [Sesión]
+      summary: Usuario actual, roles e institución
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/Problema' }
+
+  /procesos:
+    get:
+      tags: [Procesos]
+      summary: Lista los procesos
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Proceso' } }
+    post:
+      tags: [Procesos]
+      summary: Crea un proceso (FR-001). Rol administrador_funcional
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [anio, periodo]
+              properties:
+                anio: { type: integer, minimum: 2020, maximum: 2100 }
+                periodo: { type: string, enum: [I, II] }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '201':
+          description: Creado en estado EN_PREPARACION
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proceso' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Procesos]
+      summary: Detalle del proceso
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proceso' }
+        '404': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/preparacion:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Cierre]
+      summary: Qué falta para marcar el proceso como listo (RN-016)
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [puede_cerrarse, faltantes]
+                properties:
+                  puede_cerrarse: { type: boolean }
+                  faltantes: { type: array, items: { type: string } }
+        '404': { $ref: '#/components/responses/Problema' }
+
+  /claves-regla:
+    get:
+      tags: [Configuración]
+      summary: Catálogo de reglas configurables con su tipo y obligatoriedad
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ClaveRegla' } }
+  /hitos-cronograma:
+    get:
+      tags: [Configuración]
+      summary: Catálogo de hitos del cronograma, en orden (RN-048)
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/HitoCatalogo' } }
+  /procesos/{procesoId}/configuracion:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Configuración]
+      summary: Configuración vigente
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Configuracion' }
+        '404': { $ref: '#/components/responses/Problema' }
+    put:
+      tags: [Configuración]
+      summary: Guarda una versión nueva de la configuración (FR-002 a FR-006)
+      parameters:
+        - { $ref: '#/components/parameters/Csrf' }
+        - { $ref: '#/components/parameters/Idempotencia' }
+        - name: If-Match
+          in: header
+          required: true
+          description: Número de la versión que el usuario estaba viendo (0 si no hay ninguna)
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfiguracionEntrada' }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '201':
+          description: Versión creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Configuracion' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '412': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/configuracion/versiones:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Configuración]
+      summary: Historial de versiones de la configuración (FR-007)
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Configuracion' } }
+        '404': { $ref: '#/components/responses/Problema' }
+
+  /plantillas/{tipo}:
+    get:
+      tags: [Cargas]
+      summary: Descarga la plantilla de oferta o de padrón (FR-008, FR-018)
+      parameters:
+        - { name: tipo, in: path, required: true, schema: { type: string, enum: [oferta, padron] } }
+        - { name: formato, in: query, schema: { type: string, enum: [xlsx, csv], default: xlsx } }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Archivo de plantilla
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {}
+            text/csv: {}
+
+  /procesos/{procesoId}/oferta/cargas:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    post:
+      tags: [Oferta]
+      summary: Carga la oferta desde un archivo (FR-009 a FR-011, FR-032, FR-035, FR-036)
+      description: |
+        Administrador funcional: carga la oferta nacional y reemplaza la versión vigente.
+        Institución ofertante: carga solo sus plazas (carga parcial); filas de otra institución
+        se rechazan con INSTITUCION_AJENA.
+        En corrección, 409 ELEMENTO_NO_AUTORIZADO si el alcance no incluye la oferta.
+      parameters:
+        - { $ref: '#/components/parameters/Csrf' }
+        - { $ref: '#/components/parameters/Idempotencia' }
+        - name: If-Match
+          in: header
+          required: true
+          description: Versión del proceso que el usuario estaba viendo
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo]
+              properties:
+                archivo: { type: string, format: binary, description: '.xlsx o .csv, máximo 20 MB' }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '201':
+          description: Carga aceptada; se creó una versión en BORRADOR
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoCarga' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '412': { $ref: '#/components/responses/Problema' }
+        '413': { $ref: '#/components/responses/Problema' }
+        '422':
+          description: Carga rechazada completa; no se incorporó ninguna fila
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoCarga' }
+  /procesos/{procesoId}/oferta:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Oferta]
+      summary: Oferta nacional vigente con sus totales (FR-013)
+      description: |
+        Una institución ofertante recibe en su lugar su propia carga parcial vigente (ámbito = su
+        institución); nunca la oferta nacional ni las plazas de otra (FR-033).
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfertaVersion' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '404': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/oferta/versiones:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Oferta]
+      summary: Historial de versiones de la oferta (FR-017)
+      description: |
+        Una institución ofertante solo consulta su propio ámbito (por defecto, su institución);
+        pedir otro ámbito responde 403 (FR-033).
+      parameters:
+        - { name: ambito, in: query, schema: { type: string, default: NACIONAL } }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/OfertaVersion' } }
+        '403': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/oferta/versiones/{versionId}/plazas:
+    parameters:
+      - { $ref: '#/components/parameters/ProcesoId' }
+      - { name: versionId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Oferta]
+      summary: Detalle paginado de plazas de una versión
+      description: |
+        Una institución ofertante solo ve las versiones de su ámbito; las demás responden 404
+        (FR-033).
+      parameters:
+        - { $ref: '#/components/parameters/Pagina' }
+        - { $ref: '#/components/parameters/Tamano' }
+        - { name: profesion, in: query, schema: { type: string } }
+        - { name: institucion, in: query, schema: { type: string } }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, elementos]
+                properties:
+                  total: { type: integer }
+                  elementos: { type: array, items: { $ref: '#/components/schemas/Plaza' } }
+  /procesos/{procesoId}/oferta/versiones/{versionId}/aprobar:
+    parameters:
+      - { $ref: '#/components/parameters/ProcesoId' }
+      - { name: versionId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [Oferta]
+      summary: Aprueba la oferta (FR-014, FR-016). Rol aprobador_digep; no puede ser su autor
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolucion]
+              properties:
+                resolucion: { type: string, minLength: 3, maxLength: 80, examples: ['RD N.º 123-2026-DIGEP/MINSA'] }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Oferta APROBADA
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfertaVersion' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/oferta/versiones/{versionId}/devolver:
+    parameters:
+      - { $ref: '#/components/parameters/ProcesoId' }
+      - { name: versionId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [Oferta]
+      summary: Devuelve la oferta con observaciones (FR-015). Rol aprobador_digep
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [observaciones]
+              properties:
+                observaciones: { type: string, minLength: 5, maxLength: 4000 }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Oferta DEVUELTA
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfertaVersion' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/oferta/instituciones:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Oferta]
+      summary: Avance de carga por institución (historia 6). Rol administrador_funcional
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [institucion_id, nombre, cargo]
+                  properties:
+                    institucion_id: { type: string }
+                    nombre: { type: string }
+                    cargo: { type: boolean }
+                    version_id: { type: [string, 'null'], format: uuid }
+                    total_plazas: { type: integer }
+        '403': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/oferta/consolidar:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    post:
+      tags: [Oferta]
+      summary: Consolida las cargas de las instituciones en una oferta nacional en BORRADOR (FR-034)
+      description: |
+        Suma las plazas de la carga parcial vigente de cada institución en una versión NACIONAL nueva
+        (sin carga de origen) y reemplaza la nacional anterior. Las cargas parciales siguen vigentes.
+        409 SIN_CARGAS_INSTITUCION si ninguna institución cargó plazas.
+      parameters:
+        - { $ref: '#/components/parameters/Csrf' }
+        - { $ref: '#/components/parameters/Idempotencia' }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '201':
+          description: Oferta nacional consolidada, con las instituciones que aún no cargaron
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/OfertaVersion' }
+                  - type: object
+                    required: [instituciones_sin_carga]
+                    properties:
+                      instituciones_sin_carga: { type: array, items: { type: string } }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '412': { $ref: '#/components/responses/Problema' }
+
+  /procesos/{procesoId}/padron/cargas:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    post:
+      tags: [Padrón]
+      summary: Carga una de las dos copias del padrón (FR-019 a FR-022, FR-035 a FR-039)
+      description: |
+        Primera carga aceptada: crea una versión en ESPERANDO_SEGUNDA_CARGA.
+        Segunda carga aceptada (de otra persona): la versión pasa a PENDIENTE_APROBACION con el
+        resultado de la comparación. Una carga con errores no cuenta como una de las dos.
+        409 MISMA_PERSONA_DOBLE_CARGA si la segunda la sube el autor de la primera;
+        409 PADRON_EN_REVISION si ya hay una versión pendiente de aprobación;
+        409 ELEMENTO_NO_AUTORIZADO si el proceso está en corrección y el alcance no incluye el padrón.
+      parameters:
+        - { $ref: '#/components/parameters/Csrf' }
+        - { $ref: '#/components/parameters/Idempotencia' }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo]
+              properties:
+                archivo: { type: string, format: binary }
+                sha256_declarado: { type: string, pattern: '^[0-9a-fA-F]{64}$' }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '201':
+          description: Carga aceptada; ver `padron_version` en la respuesta para el estado de la versión
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoCarga' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '412': { $ref: '#/components/responses/Problema' }
+        '413': { $ref: '#/components/responses/Problema' }
+        '422':
+          description: Carga rechazada completa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoCarga' }
+  /procesos/{procesoId}/padron:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Padrón]
+      summary: Padrón aprobado vigente con totales por profesión (FR-023)
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PadronVersion' }
+        '404': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/padron/versiones:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Padrón]
+      summary: Historial de versiones del padrón (FR-025)
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PadronVersion' } }
+  /procesos/{procesoId}/padron/versiones/{versionId}/comparacion:
+    parameters:
+      - { $ref: '#/components/parameters/ProcesoId' }
+      - { $ref: '#/components/parameters/VersionId' }
+    get:
+      tags: [Padrón]
+      summary: Registros que difieren entre las dos cargas (FR-039, FR-040)
+      description: Administrador funcional ve el documento enmascarado; Aprobador y Auditor, completo.
+      parameters:
+        - { $ref: '#/components/parameters/Pagina' }
+        - { $ref: '#/components/parameters/Tamano' }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [coinciden, total, elementos]
+                properties:
+                  coinciden: { type: boolean }
+                  huella_carga_a: { type: string }
+                  huella_carga_b: { type: string }
+                  total: { type: integer }
+                  elementos: { type: array, items: { $ref: '#/components/schemas/DiferenciaPadron' } }
+        '404': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/padron/versiones/{versionId}/aprobar:
+    parameters:
+      - { $ref: '#/components/parameters/ProcesoId' }
+      - { $ref: '#/components/parameters/VersionId' }
+    post:
+      tags: [Padrón]
+      summary: Aprueba el padrón (FR-041 a FR-043). Rol aprobador_digep; no autor de ninguna carga
+      description: 409 CARGAS_NO_COINCIDEN si la comparación encontró diferencias; 403 AUTOR_NO_PUEDE_APROBAR.
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Padrón APROBADO
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PadronVersion' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/padron/versiones/{versionId}/rechazar:
+    parameters:
+      - { $ref: '#/components/parameters/ProcesoId' }
+      - { $ref: '#/components/parameters/VersionId' }
+    post:
+      tags: [Padrón]
+      summary: Rechaza el padrón con un motivo; ambas cargas quedan NO_APROBADA (FR-044)
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 5, maxLength: 4000 }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Padrón NO_APROBADO
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PadronVersion' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+
+  /procesos/{procesoId}/cargas:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Cargas]
+      summary: Registro de archivos subidos con su estado (FR-045, FR-046). Admin, Aprobador y Auditor
+      description: |
+        Una institución ofertante ve solo sus propias cargas de oferta (FR-033, RN-039), filtradas en
+        la consulta; así encuentra los archivos que puede descargar.
+      parameters:
+        - { $ref: '#/components/parameters/Pagina' }
+        - { $ref: '#/components/parameters/Tamano' }
+        - { name: tipo, in: query, schema: { type: string, enum: [OFERTA, PADRON] } }
+        - { name: estado, in: query, schema: { $ref: '#/components/schemas/EstadoCarga' } }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, elementos]
+                properties:
+                  total: { type: integer }
+                  elementos: { type: array, items: { $ref: '#/components/schemas/Carga' } }
+        '403': { $ref: '#/components/responses/Problema' }
+  /cargas/{cargaId}/archivo:
+    parameters: [ { $ref: '#/components/parameters/CargaId' } ]
+    get:
+      tags: [Cargas]
+      summary: Descarga el archivo original según el rol (FR-047, FR-066); cada intento se audita
+      description: |
+        Padrón: aprobador_digep y auditor. Oferta: además administrador_funcional; una institución
+        solo las suyas. Respuesta con Content-Disposition attachment y X-Content-Type-Options nosniff.
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Archivo original
+          content:
+            application/octet-stream: {}
+        '403': { $ref: '#/components/responses/Problema' }
+        '404': { $ref: '#/components/responses/Problema' }
+        '409':
+          description: ARCHIVO_SIN_ANALIZAR (el antivirus aún no lo analizó) o ARCHIVO_INFECTADO (FR-083)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+
+  /cargas/{cargaId}/reporte:
+    get:
+      tags: [Cargas]
+      summary: Reporte de errores de una carga en CSV (FR-012, FR-037)
+      parameters:
+        - { name: cargaId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: CSV UTF-8 con columnas fila, columna, valor, motivo
+          content:
+            text/csv: {}
+        '403': { $ref: '#/components/responses/Problema' }
+        '404': { $ref: '#/components/responses/Problema' }
+
+  /procesos/{procesoId}/listo-para-convocar:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    post:
+      tags: [Cierre]
+      summary: Marca el proceso listo, lo congela, calcula sus huellas y encola su publicación (FR-026 a FR-028, FR-067)
+      description: |
+        Desde EN_PREPARACION: cierre inicial (fila pública CIERRE).
+        Desde EN_CORRECCION: verifica las huellas vigentes (FR-072), compara lo congelado con lo
+        corregido y exige que los cambios coincidan con el alcance (FR-060, FR-061). Si no
+        coinciden responde 422 CAMBIO_FUERA_DE_ALCANCE o CAMBIO_DECLARADO_FALTANTE con el informe
+        en `informe`. Si coinciden: reapertura CERRADA, huellas nuevas ligadas a ella y fila
+        pública CORRECCION (FR-056, FR-062).
+      parameters:
+        - { $ref: '#/components/parameters/Csrf' }
+        - { $ref: '#/components/parameters/Idempotencia' }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Proceso LISTO_PARA_CONVOCAR
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [proceso, huellas]
+                properties:
+                  proceso: { $ref: '#/components/schemas/Proceso' }
+                  huellas: { type: array, items: { $ref: '#/components/schemas/Huella' } }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '412': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/huellas:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Cierre]
+      summary: Huellas de todos los cierres, incluidas las anteriores a cada corrección (RN-035)
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Huella' } }
+  /procesos/{procesoId}/huellas/verificar:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    post:
+      tags: [Cierre]
+      summary: Recalcula las huellas y las compara con las guardadas y las publicadas (FR-029)
+      description: |
+        Disponible para los roles internos, incluido el auditor (junto con marcar avisos como leídos,
+        una de las dos operaciones POST permitidas al auditor, porque no cambian el proceso). Si alguna no coincide, abre un incidente (FR-073).
+      parameters: [ { $ref: '#/components/parameters/Csrf' } ]
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Resultado de la verificación
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resultados]
+                properties:
+                  incidente_id: { type: [string, 'null'], format: uuid }
+                  resultados:
+                    type: array
+                    items:
+                      type: object
+                      required: [elemento, guardada, recalculada, coincide]
+                      properties:
+                        elemento: { $ref: '#/components/schemas/Elemento' }
+                        guardada: { type: string }
+                        publicada: { type: [string, 'null'], description: 'null si la copia pública no respondió' }
+                        recalculada: { type: string }
+                        coincide: { type: boolean }
+        '409': { $ref: '#/components/responses/Problema' }
+  /procesos/{procesoId}/publicaciones:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Integridad]
+      summary: Filas públicas del proceso y su estado de envío (FR-067 a FR-069)
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Publicacion' } }
+
+  /procesos/{procesoId}/resoluciones:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Corrección]
+      summary: Resoluciones de corrección del proceso
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Resolucion' } }
+    post:
+      tags: [Corrección]
+      summary: Registra una resolución con su documento y su alcance (FR-048, FR-049, FR-058). Rol administrador_funcional
+      description: |
+        409 RESOLUCION_DUPLICADA si el número ya está registrado; 422 DOCUMENTO_INVALIDO si el
+        documento no es un PDF, ARCHIVO_INFECTADO si el antivirus lo rechaza (FR-083) o
+        DATOS_INVALIDOS con un mensaje por cambio inválido del alcance en `faltantes`.
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [datos, documento]
+              properties:
+                datos: { $ref: '#/components/schemas/ResolucionEntrada' }
+                documento: { type: string, format: binary, description: 'PDF, máximo 10 MB' }
+            encoding:
+              datos: { contentType: application/json }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '201':
+          description: Resolución registrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resolucion' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '413': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+  /resoluciones/{resolucionId}:
+    parameters: [ { $ref: '#/components/parameters/ResolucionId' } ]
+    get:
+      tags: [Corrección]
+      summary: Detalle de la resolución con su alcance
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resolucion' }
+        '404': { $ref: '#/components/responses/Problema' }
+    put:
+      tags: [Corrección]
+      summary: Corrige datos, documento o alcance antes de que la reapertura se confirme (RN-038)
+      description: 409 RESOLUCION_INMUTABLE si ya tiene una reapertura CONFIRMADA o CERRADA.
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [datos]
+              properties:
+                datos: { $ref: '#/components/schemas/ResolucionEntrada' }
+                documento: { type: string, format: binary }
+            encoding:
+              datos: { contentType: application/json }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Resolución actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resolucion' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '404': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '413': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+  /resoluciones/{resolucionId}/documento:
+    parameters: [ { $ref: '#/components/parameters/ResolucionId' } ]
+    get:
+      tags: [Corrección]
+      summary: Descarga el documento de la resolución (se audita)
+      description: 409 ARCHIVO_INFECTADO o ARCHIVO_SIN_ANALIZAR si el antivirus no lo dio por limpio (FR-083).
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: PDF
+          content:
+            application/pdf: {}
+        '403': { $ref: '#/components/responses/Problema' }
+        '404': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+
+  /procesos/{procesoId}/reaperturas:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Corrección]
+      summary: Historial de reaperturas con sus resoluciones (FR-057)
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Reapertura' } }
+    post:
+      tags: [Corrección]
+      summary: Solicita la reapertura con una resolución (FR-050). Rol administrador_funcional
+      description: |
+        422 RESOLUCION_REQUERIDA sin una resolución registrada del proceso (RN-030);
+        409 RESOLUCION_YA_USADA (FR-055); 409 REAPERTURA_PENDIENTE si ya hay una solicitada o en curso
+        (RN-050); 409 PROCESO_NO_REABRIBLE si el proceso no está en LISTO_PARA_CONVOCAR (FR-054).
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolucion_id]
+              properties:
+                resolucion_id: { type: string, format: uuid }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '201':
+          description: Reapertura SOLICITADA
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reapertura' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '404': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+  /reaperturas/{reaperturaId}/confirmar:
+    parameters: [ { $ref: '#/components/parameters/ReaperturaId' } ]
+    post:
+      tags: [Corrección]
+      summary: Confirma la reapertura (FR-051, FR-052, FR-059). Rol aprobador_digep; no quien la solicitó
+      description: Verifica antes las huellas (FR-072). El proceso pasa a EN_CORRECCION.
+      parameters:
+        - { $ref: '#/components/parameters/Csrf' }
+        - { $ref: '#/components/parameters/Idempotencia' }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Reapertura CONFIRMADA
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reapertura' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '404': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '412': { $ref: '#/components/responses/Problema' }
+  /reaperturas/{reaperturaId}/rechazar:
+    parameters: [ { $ref: '#/components/parameters/ReaperturaId' } ]
+    post:
+      tags: [Corrección]
+      summary: Rechaza la solicitud de reapertura con un motivo. Rol aprobador_digep
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 5, maxLength: 4000 }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Reapertura RECHAZADA
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reapertura' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '404': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+  /reaperturas/{reaperturaId}/cancelar:
+    parameters: [ { $ref: '#/components/parameters/ReaperturaId' } ]
+    post:
+      tags: [Corrección]
+      summary: Cancela una corrección en curso (RN-051, FR-079). Rol aprobador_digep
+      description: |
+        Descarta las versiones creadas en la corrección y devuelve el proceso a LISTO_PARA_CONVOCAR
+        con sus huellas vigentes. La resolución queda usada.
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [motivo, documento]
+              properties:
+                motivo: { type: string, minLength: 5, maxLength: 4000 }
+                documento: { type: string, format: binary, description: 'PDF que sustenta la cancelación, máximo 10 MB' }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Reapertura CANCELADA
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reapertura' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+  /reaperturas/{reaperturaId}/informe-cambios:
+    parameters: [ { $ref: '#/components/parameters/ReaperturaId' } ]
+    get:
+      tags: [Corrección]
+      summary: Cambios entre lo congelado y lo corregido frente al alcance (FR-060, FR-062)
+      description: |
+        Vista previa mientras la reapertura está CONFIRMADA; informe guardado cuando está CERRADA;
+        409 ESTADO_NO_PERMITIDO en otro estado. Para el Administrador funcional el número de
+        documento de los postulantes va enmascarado (tres últimos caracteres).
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InformeCambios' }
+        '404': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+
+  /procesos/{procesoId}/incidentes:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Integridad]
+      summary: Incidentes de integridad del proceso
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Incidente' } }
+  /incidentes/{incidenteId}:
+    parameters: [ { $ref: '#/components/parameters/IncidenteId' } ]
+    get:
+      tags: [Integridad]
+      summary: Detalle del incidente con su informe de impacto (FR-076)
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incidente' }
+        '404': { $ref: '#/components/responses/Problema' }
+  /incidentes/{incidenteId}/restaurar:
+    parameters: [ { $ref: '#/components/parameters/IncidenteId' } ]
+    post:
+      tags: [Integridad]
+      summary: Restaura la última versión cuya huella coincide con la publicada (FR-075). Rol aprobador_digep
+      description: |
+        409 HAY_ADJUDICACIONES (FR-077); 409 SIN_FUENTE_VALIDA si ninguna fuente da la huella
+        publicada (el incidente pasa a ESPERANDO_RESOLUCION).
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Incidente RESTAURADO; el proceso vuelve a su estado previo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incidente' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+  /incidentes/{incidenteId}/resolver:
+    parameters: [ { $ref: '#/components/parameters/IncidenteId' } ]
+    post:
+      tags: [Integridad]
+      summary: Registra la resolución de la DIGEP que cierra el incidente (RN-047). Rol aprobador_digep
+      description: Encola la fila pública INCIDENTE_RESUELTO (FR-078).
+      parameters: [ { $ref: '#/components/parameters/Csrf' }, { $ref: '#/components/parameters/Idempotencia' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolucion_numero, descripcion]
+              properties:
+                resolucion_numero: { type: string, minLength: 3, maxLength: 80 }
+                descripcion: { type: string, minLength: 5, maxLength: 4000 }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: Incidente RESUELTO
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Incidente' }
+        '403': { $ref: '#/components/responses/Problema' }
+        '409': { $ref: '#/components/responses/Problema' }
+        '422': { $ref: '#/components/responses/Problema' }
+  /avisos:
+    get:
+      tags: [Integridad]
+      summary: Avisos de incidentes para el usuario actual (FR-074). Aprobador y Auditor
+      parameters:
+        - { name: no_leidos, in: query, schema: { type: boolean, default: true } }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Aviso' } }
+  /avisos/{avisoId}/leer:
+    parameters:
+      - { name: avisoId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [Integridad]
+      summary: Marca un aviso como leído por el usuario actual. Aprobador y Auditor
+      description: |
+        Solo cambia el estado de lectura del propio usuario, no el proceso; por eso también lo
+        puede usar el auditor (excepción a SOLO_LECTURA, como la verificación de huellas).
+      parameters: [ { $ref: '#/components/parameters/Csrf' } ]
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '204': { description: Aviso marcado como leído }
+        '404': { $ref: '#/components/responses/Problema' }
+
+  /procesos/{procesoId}/auditoria:
+    parameters: [ { $ref: '#/components/parameters/ProcesoId' } ]
+    get:
+      tags: [Auditoría]
+      summary: Consulta paginada de la auditoría del proceso (FR-030, FR-064). Admin, Aprobador y Auditor
+      parameters:
+        - { $ref: '#/components/parameters/Pagina' }
+        - { $ref: '#/components/parameters/Tamano' }
+        - { name: accion, in: query, schema: { type: string } }
+        - { name: resultado, in: query, schema: { type: string, enum: [PERMITIDO, RECHAZADO] } }
+      responses:
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, elementos, cadena_integra]
+                properties:
+                  total: { type: integer }
+                  cadena_integra: { type: boolean, description: 'La cadena de hashes cuadra' }
+                  elementos: { type: array, items: { $ref: '#/components/schemas/EntradaAuditoria' } }
+
+components:
+  securitySchemes:
+    sesion:
+      type: apiKey
+      in: cookie
+      name: sesion
+  parameters:
+    ProcesoId: { name: procesoId, in: path, required: true, schema: { type: string, format: uuid } }
+    VersionId: { name: versionId, in: path, required: true, schema: { type: string, format: uuid } }
+    CargaId: { name: cargaId, in: path, required: true, schema: { type: string, format: uuid } }
+    ResolucionId: { name: resolucionId, in: path, required: true, schema: { type: string, format: uuid } }
+    ReaperturaId: { name: reaperturaId, in: path, required: true, schema: { type: string, format: uuid } }
+    IncidenteId: { name: incidenteId, in: path, required: true, schema: { type: string, format: uuid } }
+    Csrf: { name: X-CSRF-Token, in: header, required: true, schema: { type: string } }
+    Idempotencia:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, format: uuid }
+    Pagina: { name: pagina, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Tamano: { name: tamano, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+  responses:
+    Problema:
+      description: Error (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    LimiteExcedido:
+      description: Límite de peticiones superado (R-25); codigo LIMITE_EXCEDIDO
+      headers:
+        Retry-After:
+          description: Segundos que deben pasar antes de reintentar
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+  schemas:
+    Problema:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        codigo:
+          type: string
+          examples:
+            - VERSION_DESACTUALIZADA
+            - AUTOR_NO_PUEDE_APROBAR
+            - PROCESO_CONGELADO
+            - PROCESO_DUPLICADO
+            - CONFIGURACION_INVALIDA
+            - PRECONDICION_FALLIDA
+            - CONFIGURACION_INCOMPLETA
+            - REAPERTURA_PENDIENTE
+            - PERSONA_INCONSISTENTE
+            - PROCESO_INCOMPLETO
+            - SIN_HUELLAS
+            - HASH_NO_COINCIDE
+            - ARCHIVO_INFECTADO
+            - ARCHIVO_SIN_ANALIZAR
+            - SESION_EXPIRADA
+            - INCOHERENTE_CON_CONFIGURACION
+            - MISMA_PERSONA_DOBLE_CARGA
+            - PADRON_EN_REVISION
+            - CARGAS_NO_COINCIDEN
+            - ELEMENTO_NO_AUTORIZADO
+            - PROCESO_NO_REABRIBLE
+            - RESOLUCION_YA_USADA
+            - RESOLUCION_INMUTABLE
+            - SOLICITANTE_NO_PUEDE_CONFIRMAR
+            - CAMBIO_FUERA_DE_ALCANCE
+            - CAMBIO_DECLARADO_FALTANTE
+            - INTEGRIDAD_COMPROMETIDA
+            - HAY_ADJUDICACIONES
+            - SIN_FUENTE_VALIDA
+            - SOLO_LECTURA
+            - LIMITE_EXCEDIDO
+            - ARCHIVO_DEMASIADO_GRANDE
+            - RESOLUCION_REQUERIDA
+            - RESOLUCION_DUPLICADA
+            - DOCUMENTO_INVALIDO
+        faltantes: { type: array, items: { type: string } }
+        informe: { $ref: '#/components/schemas/InformeCambios' }
+    Usuario:
+      type: object
+      required: [usuario, roles]
+      properties:
+        usuario: { type: string }
+        nombre: { type: string }
+        roles:
+          type: array
+          items: { type: string, enum: [administrador_funcional, aprobador_digep, institucion_ofertante, auditor] }
+        institucion_id: { type: [string, 'null'] }
+    Proceso:
+      type: object
+      required: [id, anio, periodo, estado, version]
+      properties:
+        id: { type: string, format: uuid }
+        anio: { type: integer }
+        periodo: { type: string, enum: [I, II] }
+        nombre: { type: string, examples: ['2026-II'] }
+        estado: { type: string, enum: [EN_PREPARACION, LISTO_PARA_CONVOCAR, EN_CORRECCION, INTEGRIDAD_COMPROMETIDA] }
+        reapertura_activa_id: { type: [string, 'null'], format: uuid }
+        elementos_desbloqueados: { type: array, items: { $ref: '#/components/schemas/Elemento' } }
+        version: { type: integer }
+        creado_por: { type: string }
+        creado_en: { type: string, format: date-time }
+    ClaveRegla:
+      type: object
+      required: [clave, tipo_valor, obligatoria]
+      properties:
+        clave: { type: string }
+        tipo_valor: { type: string, enum: [decimal, entero, lista, lista_ordenada] }
+        obligatoria: { type: boolean }
+        descripcion: { type: string }
+    Regla:
+      type: object
+      required: [clave, valor, norma]
+      properties:
+        clave: { type: string }
+        valor: {}
+        norma: { type: string, minLength: 3 }
+    HitoCatalogo:
+      type: object
+      required: [codigo, nombre, etapa, orden, obligatorio]
+      properties:
+        codigo: { type: string, examples: [INSCRIPCION] }
+        nombre: { type: string }
+        etapa:
+          type: string
+          enum: [CONVOCATORIA, INSCRIPCION, ADJUDICACION_REMUNERADA, ADJUDICACION_EQUIVALENTE, INICIO_E_INDUCCION]
+        orden: { type: integer }
+        obligatorio:
+          type: boolean
+          description: En las etapas de adjudicación, solo si la fase está en la regla `fases`
+    Hito:
+      type: object
+      required: [hito, inicio, fin]
+      properties:
+        hito: { type: string, description: Código de `GET /hitos-cronograma` }
+        inicio: { type: string, format: date-time }
+        fin: { type: string, format: date-time }
+    ConfiguracionEntrada:
+      type: object
+      required: [reglas, cronograma]
+      properties:
+        motivo: { type: string, description: Obligatorio desde la versión 2 }
+        reglas: { type: array, items: { $ref: '#/components/schemas/Regla' } }
+        cronograma: { type: array, items: { $ref: '#/components/schemas/Hito' } }
+    Configuracion:
+      allOf:
+        - $ref: '#/components/schemas/ConfiguracionEntrada'
+        - type: object
+          required: [numero, completa, creado_por, creado_en]
+          properties:
+            numero: { type: integer }
+            completa: { type: boolean }
+            faltantes: { type: array, items: { type: string } }
+            creado_por: { type: string }
+            creado_en: { type: string, format: date-time }
+    ErrorCarga:
+      type: object
+      required: [codigo_motivo, motivo]
+      properties:
+        fila: { type: [integer, 'null'] }
+        columna: { type: [string, 'null'] }
+        valor: { type: [string, 'null'] }
+        codigo_motivo: { type: string }
+        motivo: { type: string }
+    ResultadoCarga:
+      type: object
+      required: [carga_id, estado, filas_totales, filas_con_error]
+      properties:
+        carga_id: { type: string, format: uuid }
+        estado: { type: string, enum: [ACEPTADA, CON_ERRORES, RECHAZADA] }
+        padron_version: { $ref: '#/components/schemas/PadronVersion' }
+        filas_totales: { type: integer }
+        filas_con_error: { type: integer }
+        sha256_archivo: { type: string }
+        version_id: { type: [string, 'null'], format: uuid }
+        totales: { $ref: '#/components/schemas/Totales' }
+        errores:
+          type: array
+          description: Primeros 100 errores; el reporte CSV los trae todos
+          maxItems: 100
+          items: { $ref: '#/components/schemas/ErrorCarga' }
+        url_reporte: { type: [string, 'null'] }
+    Totales:
+      type: object
+      properties:
+        total: { type: integer }
+        por_profesion: { type: object, additionalProperties: { type: integer } }
+        por_modalidad: { type: object, additionalProperties: { type: integer } }
+        por_institucion: { type: object, additionalProperties: { type: integer } }
+    OfertaVersion:
+      type: object
+      required: [id, numero, ambito, estado, creado_por, creado_en, totales]
+      properties:
+        id: { type: string, format: uuid }
+        numero: { type: integer }
+        ambito: { type: string }
+        estado: { type: string, enum: [BORRADOR, APROBADA, DEVUELTA, REEMPLAZADA] }
+        creado_por: { type: string }
+        creado_en: { type: string, format: date-time }
+        aprobado_por: { type: [string, 'null'] }
+        aprobado_en: { type: [string, 'null'], format: date-time }
+        resolucion: { type: [string, 'null'] }
+        observaciones: { type: [string, 'null'] }
+        totales: { $ref: '#/components/schemas/Totales' }
+    Plaza:
+      type: object
+      required: [institucion_id, codigo_renipress, establecimiento, ubigeo, profesion, modalidad, grado_dificultad, cantidad]
+      properties:
+        institucion_id: { type: string }
+        codigo_renipress: { type: string }
+        establecimiento: { type: string }
+        ubigeo: { type: string }
+        departamento: { type: string }
+        provincia: { type: string }
+        distrito: { type: string }
+        profesion: { type: string }
+        modalidad: { type: string, enum: [REMUNERADA, EQUIVALENTE] }
+        grado_dificultad: { type: string }
+        cantidad: { type: integer, minimum: 1 }
+    PadronVersion:
+      type: object
+      required: [id, numero, estado, carga_a]
+      properties:
+        id: { type: string, format: uuid }
+        numero: { type: integer }
+        estado: { type: string, enum: [ESPERANDO_SEGUNDA_CARGA, PENDIENTE_APROBACION, APROBADO, NO_APROBADO, REEMPLAZADO] }
+        origen: { type: string, enum: [NORMAL, CORRECCION, RESTAURACION] }
+        carga_a: { $ref: '#/components/schemas/Carga' }
+        carga_b: { oneOf: [ { $ref: '#/components/schemas/Carga' }, { type: 'null' } ] }
+        coinciden: { type: [boolean, 'null'] }
+        diferencias: { type: integer, description: Número de registros que difieren }
+        decidido_por: { type: [string, 'null'] }
+        decidido_en: { type: [string, 'null'], format: date-time }
+        motivo_rechazo: { type: [string, 'null'] }
+        totales: { $ref: '#/components/schemas/Totales' }
+    DiferenciaPadron:
+      type: object
+      required: [numero_documento, profesion, tipo]
+      properties:
+        numero_documento: { type: string, description: Enmascarado para el administrador funcional }
+        profesion: { type: string }
+        tipo: { type: string, enum: [SOLO_EN_A, SOLO_EN_B, VALORES_DISTINTOS] }
+        campos: { type: array, items: { type: string } }
+        valores_a:
+          type: object
+          description: Valor de cada campo distinto en la carga A (solo VALORES_DISTINTOS; FR-040)
+          additionalProperties: { type: string }
+        valores_b:
+          type: object
+          description: Valor de cada campo distinto en la carga B
+          additionalProperties: { type: string }
+    EstadoCarga:
+      type: string
+      enum: [RECHAZADA, CON_ERRORES, ACEPTADA, APROBADA, NO_APROBADA]
+    Carga:
+      type: object
+      required: [id, tipo, nombre_archivo, sha256_archivo, estado, subido_por, subido_en]
+      properties:
+        id: { type: string, format: uuid }
+        tipo: { type: string, enum: [OFERTA, PADRON] }
+        institucion_id: { type: [string, 'null'] }
+        reapertura_id: { type: [string, 'null'], format: uuid }
+        nombre_archivo: { type: string }
+        tamano_bytes: { type: integer }
+        sha256_archivo: { type: [string, 'null'], description: Nulo si el archivo superó los 20 MB y no se leyó entero }
+        estado: { $ref: '#/components/schemas/EstadoCarga' }
+        motivo_estado: { type: [string, 'null'] }
+        filas_totales: { type: integer }
+        filas_con_error: { type: integer }
+        subido_por: { type: string }
+        subido_en: { type: string, format: date-time }
+        puede_descargar: { type: boolean, description: Según el rol de quien consulta (RN-039) }
+        analisis_antivirus: { type: string, enum: [LIMPIO, INFECTADO, PENDIENTE], description: 'Solo LIMPIO se descarga (FR-083)' }
+    Elemento:
+      type: string
+      enum: [CONFIGURACION, OFERTA, PADRON]
+    CambioAlcance:
+      type: object
+      required: [elemento, clave, accion]
+      properties:
+        elemento: { $ref: '#/components/schemas/Elemento' }
+        clave: { type: string, examples: ['00003372|MEDICINA|REMUNERADA', '90000001|MEDICINA', 'regla:tiempo_turno_segundos'] }
+        accion: { type: string, enum: [AGREGAR, MODIFICAR, RETIRAR] }
+    ResolucionEntrada:
+      type: object
+      required: [numero, fecha, tipo, motivo, alcance]
+      properties:
+        numero: { type: string, minLength: 3, maxLength: 80 }
+        fecha: { type: string, format: date }
+        tipo: { type: string, enum: [RECTIFICACION, MODIFICACION] }
+        motivo: { type: string, minLength: 5, maxLength: 4000 }
+        alcance: { type: array, minItems: 1, maxItems: 5000, items: { $ref: '#/components/schemas/CambioAlcance' } }
+    Resolucion:
+      allOf:
+        - $ref: '#/components/schemas/ResolucionEntrada'
+        - type: object
+          required: [id, documento_sha256, registrada_por, registrada_en, inmutable]
+          properties:
+            id: { type: string, format: uuid }
+            proceso_id: { type: string, format: uuid }
+            documento_nombre: { type: string }
+            documento_sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+            documento_analisis: { type: string, enum: [LIMPIO, INFECTADO, PENDIENTE], description: 'Análisis antivirus del PDF (FR-083)' }
+            registrada_por: { type: string }
+            registrada_en: { type: string, format: date-time }
+            inmutable: { type: boolean }
+    Reapertura:
+      type: object
+      required: [id, resolucion_id, estado, solicitada_por, solicitada_en]
+      properties:
+        id: { type: string, format: uuid }
+        proceso_id: { type: string, format: uuid }
+        resolucion_id: { type: string, format: uuid }
+        resolucion_numero: { type: string }
+        estado: { type: string, enum: [SOLICITADA, CONFIRMADA, RECHAZADA, CANCELADA, CERRADA] }
+        elementos_desbloqueados: { type: array, items: { $ref: '#/components/schemas/Elemento' } }
+        solicitada_por: { type: string }
+        solicitada_en: { type: string, format: date-time }
+        decidida_por: { type: [string, 'null'] }
+        decidida_en: { type: [string, 'null'], format: date-time }
+        motivo_rechazo: { type: [string, 'null'] }
+        cerrada_en: { type: [string, 'null'], format: date-time }
+        cancelada_por: { type: [string, 'null'] }
+        cancelada_en: { type: [string, 'null'], format: date-time }
+        motivo_cancelacion: { type: [string, 'null'] }
+        huellas_anteriores: { type: array, items: { $ref: '#/components/schemas/Huella' } }
+        huellas_nuevas: { type: array, items: { $ref: '#/components/schemas/Huella' } }
+    InformeCambios:
+      type: object
+      required: [coincide_con_alcance, cambios, faltantes]
+      properties:
+        coincide_con_alcance: { type: boolean }
+        cambios:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/CambioAlcance'
+              - type: object
+                properties:
+                  campos: { type: array, items: { type: string } }
+                  valor_anterior: { type: [object, 'null'], additionalProperties: { type: string } }
+                  valor_nuevo: { type: [object, 'null'], additionalProperties: { type: string } }
+                  en_alcance: { type: boolean }
+        faltantes:
+          type: array
+          description: Cambios declarados en el alcance que no se hicieron
+          items: { $ref: '#/components/schemas/CambioAlcance' }
+    Incidente:
+      type: object
+      required: [id, detectado_en, origen, elementos, estado]
+      properties:
+        id: { type: string, format: uuid }
+        detectado_en: { type: string, format: date-time }
+        origen: { type: string, examples: [PERIODICA, 'PASO:CONFIRMAR_REAPERTURA', MANUAL] }
+        elementos: { type: array, items: { $ref: '#/components/schemas/Elemento' } }
+        estado: { type: string, enum: [ABIERTO, RESTAURADO, ESPERANDO_RESOLUCION, RESUELTO] }
+        hay_adjudicaciones: { type: boolean }
+        informe_impacto:
+          type: object
+          properties:
+            registros_alterados: { type: array, items: { $ref: '#/components/schemas/CambioAlcance' } }
+            adjudicaciones_afectadas: { type: array, items: { type: string } }
+        fuente_restauracion: { type: [string, 'null'], enum: [SNAPSHOT, ARCHIVO_ORIGINAL, null] }
+        resolucion_numero: { type: [string, 'null'] }
+        resuelto_por: { type: [string, 'null'] }
+        resuelto_en: { type: [string, 'null'], format: date-time }
+    Aviso:
+      type: object
+      required: [id, proceso_id, texto, creado_en, leido]
+      properties:
+        id: { type: string, format: uuid }
+        proceso_id: { type: string, format: uuid }
+        incidente_id: { type: [string, 'null'], format: uuid }
+        texto: { type: string }
+        creado_en: { type: string, format: date-time }
+        leido: { type: boolean }
+    Publicacion:
+      type: object
+      required: [secuencia, tipo, contenido, hash, firma, publicada]
+      properties:
+        secuencia: { type: integer }
+        tipo: { type: string, enum: [CIERRE, CORRECCION, INCIDENTE, INCIDENTE_RESUELTO] }
+        contenido: { type: object, description: Fila pública exacta (pagina-publica-huellas.md) }
+        hash_anterior: { type: [string, 'null'] }
+        hash: { type: string }
+        firma: { type: string }
+        publicada: { type: boolean }
+        commit_sha: { type: [string, 'null'] }
+    Huella:
+      type: object
+      required: [cierre, elemento, version_id, algoritmo, valor, calculada_en]
+      properties:
+        cierre: { type: integer }
+        reapertura_id: { type: [string, 'null'], format: uuid }
+        elemento: { $ref: '#/components/schemas/Elemento' }
+        version_id: { type: string, format: uuid }
+        algoritmo: { type: string, const: SHA-256 }
+        valor: { type: string, pattern: '^[0-9a-f]{64}$' }
+        calculada_en: { type: string, format: date-time }
+        calculada_por: { type: string }
+    EntradaAuditoria:
+      type: object
+      required: [id, ocurrido_en, usuario, accion, resultado, hash]
+      properties:
+        id: { type: integer }
+        ocurrido_en: { type: string, format: date-time }
+        usuario: { type: string }
+        rol: { type: string }
+        accion: { type: string }
+        elemento_tipo: { type: string }
+        elemento_id: { type: string }
+        resultado: { type: string, enum: [PERMITIDO, RECHAZADO] }
+        detalle: { type: object }
+        hash: { type: string }

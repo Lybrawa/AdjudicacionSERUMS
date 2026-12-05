@@ -1,0 +1,207 @@
+package acceso
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/oauth2"
+
+	"serums/backend/internal/auditoria"
+	"serums/backend/internal/httpapi/problema"
+)
+
+// ConfigBFF configura el intermediario de sesión con el proveedor OIDC (Keycloak).
+type ConfigBFF struct {
+	Emisor         string
+	ClienteID      string
+	Secreto        string
+	URLRetorno     string
+	URLWeb         string
+	DuracionSesion time.Duration
+}
+
+// BFF hace el flujo de código con PKCE contra el proveedor y deja al navegador solo una cookie
+// HttpOnly; los tokens quedan cifrados en PostgreSQL (R-02).
+type BFF struct {
+	cfg     ConfigBFF
+	oauth   oauth2.Config
+	verif   *oidc.IDTokenVerifier
+	almacen *Almacen
+	pool    *pgxpool.Pool
+}
+
+// NuevoBFF descubre la configuración del proveedor.
+func NuevoBFF(ctx context.Context, cfg ConfigBFF, almacen *Almacen, pool *pgxpool.Pool) (*BFF, error) {
+	prov, err := oidc.NewProvider(ctx, cfg.Emisor)
+	if err != nil {
+		return nil, fmt.Errorf("proveedor OIDC no disponible: %w", err)
+	}
+	if cfg.DuracionSesion == 0 {
+		cfg.DuracionSesion = 8 * time.Hour
+	}
+	return &BFF{
+		cfg: cfg,
+		oauth: oauth2.Config{
+			ClientID: cfg.ClienteID, ClientSecret: cfg.Secreto, RedirectURL: cfg.URLRetorno,
+			Endpoint: prov.Endpoint(), Scopes: []string{oidc.ScopeOpenID, "profile"},
+		},
+		verif:   prov.Verifier(&oidc.Config{ClientID: cfg.ClienteID}),
+		almacen: almacen,
+		pool:    pool,
+	}, nil
+}
+
+// Registrar añade /auth/login, /auth/callback, /auth/logout y /me al enrutador.
+func (b *BFF) Registrar(mux *http.ServeMux, g *Guardia, prefijo string) {
+	mux.HandleFunc("GET "+prefijo+"/auth/login", b.login)
+	mux.HandleFunc("GET "+prefijo+"/auth/callback", b.callback)
+	RegistrarSesion(mux, g, b.almacen, prefijo)
+}
+
+func (b *BFF) login(w http.ResponseWriter, r *http.Request) {
+	state, nonce, verificador := aleatorio(32), aleatorio(32), oauth2.GenerateVerifier()
+	if _, err := b.pool.Exec(r.Context(),
+		"INSERT INTO inicio_sesion (state, nonce, verificador) VALUES ($1, $2, $3)", state, nonce, verificador); err != nil {
+		slog.Error("no se pudo iniciar la sesión", "error", err)
+		problema.Simple(w, http.StatusInternalServerError, "ERROR_INTERNO", "No se pudo iniciar la sesión")
+		return
+	}
+	http.Redirect(w, r, b.oauth.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(verificador)), http.StatusFound)
+}
+
+type claimsToken struct {
+	Usuario       string   `json:"preferred_username"`
+	Roles         []string `json:"roles"`
+	InstitucionID string   `json:"institucion_id"`
+}
+
+func (b *BFF) callback(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	fallar := func(motivo string, err error) {
+		slog.Warn("inicio de sesión rechazado", "motivo", motivo, "error", err)
+		_ = auditoria.RegistrarRechazo(ctx, b.pool, auditoria.Entrada{
+			Usuario: "anonimo", Rol: "-", IP: IP(r), Accion: "SESION_INICIAR",
+			ElementoTipo: "sesion", Detalle: map[string]any{"motivo": motivo},
+		})
+		problema.Simple(w, http.StatusBadRequest, "INICIO_SESION_INVALIDO", "No se pudo completar el inicio de sesión; inténtelo de nuevo")
+	}
+	state, code := r.URL.Query().Get("state"), r.URL.Query().Get("code")
+	if state == "" || code == "" {
+		fallar("faltan code o state", nil)
+		return
+	}
+	// El state solo sirve una vez y vence a los 10 minutos.
+	var nonce, verificador string
+	err := b.pool.QueryRow(ctx, `DELETE FROM inicio_sesion WHERE state = $1
+		AND creado_en > now() - interval '10 minutes' RETURNING nonce, verificador`, state).Scan(&nonce, &verificador)
+	if errors.Is(err, pgx.ErrNoRows) {
+		fallar("state desconocido o vencido", nil)
+		return
+	} else if err != nil {
+		fallar("error al leer el state", err)
+		return
+	}
+	tok, err := b.oauth.Exchange(ctx, code, oauth2.VerifierOption(verificador))
+	if err != nil {
+		fallar("intercambio de código rechazado", err)
+		return
+	}
+	crudo, _ := tok.Extra("id_token").(string)
+	idt, err := b.verif.Verify(ctx, crudo)
+	if err != nil {
+		fallar("id_token inválido", err)
+		return
+	}
+	if idt.Nonce == "" || idt.Nonce != nonce {
+		fallar("nonce no coincide", nil)
+		return
+	}
+	var c claimsToken
+	if err := idt.Claims(&c); err != nil || c.Usuario == "" {
+		fallar("id_token sin usuario", err)
+		return
+	}
+	var roles []string
+	for _, rol := range c.Roles {
+		if TieneRol(RolesConocidos, rol) {
+			roles = append(roles, rol)
+		}
+	}
+	if len(roles) == 0 {
+		fallar("usuario sin rol del sistema", nil)
+		return
+	}
+	tokens, _ := json.Marshal(map[string]any{
+		"access_token": tok.AccessToken, "refresh_token": tok.RefreshToken,
+		"id_token": crudo, "expiry": tok.Expiry,
+	})
+	id, s, err := b.almacen.Crear(ctx, Sesion{Usuario: c.Usuario, Roles: roles, InstitucionID: c.InstitucionID}, tokens, b.cfg.DuracionSesion)
+	if err != nil {
+		fallar("no se pudo guardar la sesión", err)
+		return
+	}
+	_ = registrarPermitido(ctx, b.pool, s, IP(r), "SESION_INICIAR")
+	http.SetCookie(w, &http.Cookie{
+		Name: NombreCookie, Value: id, Path: "/", HttpOnly: true, Secure: true,
+		SameSite: http.SameSiteStrictMode, Expires: s.ExpiraEn,
+	})
+	http.Redirect(w, r, b.cfg.URLWeb, http.StatusFound)
+}
+
+func registrarPermitido(ctx context.Context, pool *pgxpool.Pool, s *Sesion, ip, accion string) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := auditoria.Registrar(ctx, tx, auditoria.Entrada{
+		Usuario: s.Usuario, Rol: s.RolesTexto(), IP: ip, Accion: accion, ElementoTipo: "sesion",
+	}); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// UsuarioActual es la respuesta de GET /me.
+type UsuarioActual struct {
+	Usuario       string   `json:"usuario"`
+	Roles         []string `json:"roles"`
+	InstitucionID *string  `json:"institucion_id"`
+}
+
+// RegistrarSesion añade /me y /auth/logout, que no necesitan al proveedor.
+func RegistrarSesion(mux *http.ServeMux, g *Guardia, almacen *Almacen, prefijo string) {
+	mux.Handle("GET "+prefijo+"/me", g.Proteger(AccionSesion, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s := SesionDe(r.Context())
+		u := UsuarioActual{Usuario: s.Usuario, Roles: s.Roles}
+		if s.InstitucionID != "" {
+			u.InstitucionID = &s.InstitucionID
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-CSRF-Token", s.CSRF)
+		_ = json.NewEncoder(w).Encode(u)
+	})))
+	mux.Handle("POST "+prefijo+"/auth/logout", g.Proteger(AccionSesion, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c, err := r.Cookie(NombreCookie); err == nil {
+			if err := almacen.Borrar(r.Context(), c.Value); err != nil {
+				problema.Simple(w, http.StatusInternalServerError, "ERROR_INTERNO", "No se pudo cerrar la sesión")
+				return
+			}
+		}
+		_ = registrarPermitido(r.Context(), almacen.pool, SesionDe(r.Context()), IP(r), "SESION_CERRAR")
+		http.SetCookie(w, &http.Cookie{
+			Name: NombreCookie, Value: "", Path: "/", HttpOnly: true, Secure: true,
+			SameSite: http.SameSiteStrictMode, MaxAge: -1,
+		})
+		w.WriteHeader(http.StatusNoContent)
+	})))
+}

@@ -1,0 +1,32 @@
+id,nombre,tipo
+MINSA,Ministerio de Salud,MINSA
+ESSALUD,Seguro Social de Salud,ESSALUD
+SANIDAD-EP,Sanidad del Ejército,FFAA
+SANIDAD-FAP,Sanidad de la Fuerza Aérea,FFAA
+SANIDAD-MGP,Sanidad de la Marina,FFAA
+SANIDAD-PNP,Sanidad de la Policía,PNP
+DIRESA-AMAZONAS,Dirección Regional de Salud Amazonas,GOBIERNO_REGIONAL
+DIRESA-APURIMAC,Dirección Regional de Salud Apurímac,GOBIERNO_REGIONAL
+DIRESA-AREQUIPA,Dirección Regional de Salud Arequipa,GOBIERNO_REGIONAL
+DIRESA-AYACUCHO,Dirección Regional de Salud Ayacucho,GOBIERNO_REGIONAL
+DIRESA-CAJAMARCA,Dirección Regional de Salud Cajamarca,GOBIERNO_REGIONAL
+DIRESA-CALLAO,Dirección Regional de Salud Callao,GOBIERNO_REGIONAL
+DIRESA-CUSCO,Dirección Regional de Salud Cusco,GOBIERNO_REGIONAL
+DIRESA-HUANCAVELICA,Dirección Regional de Salud Huancavelica,GOBIERNO_REGIONAL
+DIRESA-HUANUCO,Dirección Regional de Salud Huánuco,GOBIERNO_REGIONAL
+DIRESA-ICA,Dirección Regional de Salud Ica,GOBIERNO_REGIONAL
+DIRESA-JUNIN,Dirección Regional de Salud Junín,GOBIERNO_REGIONAL
+DIRESA-LA-LIBERTAD,Dirección Regional de Salud La Libertad,GOBIERNO_REGIONAL
+DIRESA-LAMBAYEQUE,Dirección Regional de Salud Lambayeque,GOBIERNO_REGIONAL
+DIRESA-LIMA,Dirección Regional de Salud Lima,GOBIERNO_REGIONAL
+DIRESA-LORETO,Dirección Regional de Salud Loreto,GOBIERNO_REGIONAL
+DIRESA-MADRE-DE-DIOS,Dirección Regional de Salud Madre De Dios,GOBIERNO_REGIONAL
+DIRESA-MOQUEGUA,Dirección Regional de Salud Moquegua,GOBIERNO_REGIONAL
+DIRESA-PASCO,Dirección Regional de Salud Pasco,GOBIERNO_REGIONAL
+DIRESA-PIURA,Dirección Regional de Salud Piura,GOBIERNO_REGIONAL
+DIRESA-PUNO,Dirección Regional de Salud Puno,GOBIERNO_REGIONAL
+DIRESA-SAN-MARTIN,Dirección Regional de Salud San Martín,GOBIERNO_REGIONAL
+DIRESA-TACNA,Dirección Regional de Salud Tacna,GOBIERNO_REGIONAL
+DIRESA-TUMBES,Dirección Regional de Salud Tumbes,GOBIERNO_REGIONAL
+DIRESA-UCAYALI,Dirección Regional de Salud Ucayali,GOBIERNO_REGIONAL
+DIRESA-ANCASH,Dirección Regional de Salud Áncash,GOBIERNO_REGIONAL

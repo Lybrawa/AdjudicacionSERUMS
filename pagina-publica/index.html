@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Huellas de integridad de los procesos SERUMS</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header>
+    <h1>Huellas de integridad de los procesos SERUMS</h1>
+    <p>
+      Cada vez que un proceso queda listo para convocar, o se corrige por resolución, se agrega una fila con
+      la huella SHA-256 de su configuración, su oferta de plazas y su padrón. Las filas solo se agregan,
+      están encadenadas y firmadas. No hay datos personales.
+    </p>
+    <p>
+      Verifique cualquier fila con la <a href="clave-publica.pem">clave pública</a> y el script
+      <a href="verificar.sh">verificar.sh</a> (requiere <code>jq</code> y <code>openssl</code>).
+    </p>
+  </header>
+  <main id="contenido">
+    <p id="estado" role="status">Cargando procesos…</p>
+    <div id="procesos"></div>
+  </main>
+</body>
+</html>

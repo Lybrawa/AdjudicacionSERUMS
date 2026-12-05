@@ -1,0 +1,13 @@
+clave,tipo_valor,obligatoria,descripcion
+peso_evaluacion,decimal,true,Peso de la evaluación en el puntaje final (0 a 1)
+peso_promedio_ponderado,decimal,true,Peso del promedio ponderado en el puntaje final (0 a 1)
+decimales_puntaje,entero,true,Número de decimales del puntaje
+bonificaciones,lista,true,Bonificaciones aplicables (puede ser vacía)
+criterio_desempate,lista_ordenada,true,Criterios de desempate en orden
+numero_llamados,entero,true,Número de llamados por turno (≥ 1)
+intentos_por_turno,entero,true,Intentos por turno (≥ 1)
+tiempo_turno_segundos,entero,true,Duración del turno en segundos (≥ 10)
+fases,lista_ordenada,true,"Modalidades en orden de adjudicación (REMUNERADA, EQUIVALENTE)"
+nota_minima,decimal,true,Nota mínima del padrón
+nota_maxima,decimal,true,Nota máxima del padrón
+profesiones_admitidas,lista,true,Códigos de las profesiones que admite el proceso

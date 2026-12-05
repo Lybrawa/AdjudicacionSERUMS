@@ -1,0 +1,27 @@
+codigo,nombre,etapa,orden,obligatorio
+CONVOCATORIA,Convocatoria del proceso,CONVOCATORIA,1,true
+PUBLICACION_CRONOGRAMA,Publicación del cronograma,CONVOCATORIA,2,true
+PUBLICACION_INSTRUCTIVO,Publicación del instructivo,CONVOCATORIA,3,true
+PUBLICACION_OFERTA,Publicación de la oferta de plazas remuneradas y equivalentes,CONVOCATORIA,4,true
+INSCRIPCION,Periodo de inscripción,INSCRIPCION,5,true
+REVISION_INSCRIPCIONES,Revisión de las inscripciones,INSCRIPCION,6,true
+PUBLICACION_APTOS_OBSERVADOS,Publicación del listado de postulantes aptos y observados,INSCRIPCION,7,true
+SUBSANACION_OBSERVACIONES,Subsanación de observaciones de los postulantes observados,INSCRIPCION,8,true
+PUBLICACION_APTOS_NO_APTOS,Publicación del listado de postulantes aptos y no aptos,INSCRIPCION,9,true
+PUBLICACION_APTOS_REMUNERADA,Publicación del listado de aptos a la fase remunerada,ADJUDICACION_REMUNERADA,10,true
+PUBLICACION_PROGRAMA_REMUNERADA,Publicación del programa de adjudicación de plazas remuneradas,ADJUDICACION_REMUNERADA,11,true
+ADJUDICACION_REMUNERADA,Adjudicación nacional de plazas remuneradas,ADJUDICACION_REMUNERADA,12,true
+PUBLICACION_ADJUDICADOS_REMUNERADA,Publicación del listado de adjudicados de la modalidad remunerada,ADJUDICACION_REMUNERADA,13,true
+PUBLICACION_APTOS_EQUIVALENTE,Publicación del listado de aptos a la fase equivalente,ADJUDICACION_EQUIVALENTE,14,true
+PUBLICACION_PROGRAMA_EQUIVALENTE,Publicación del programa de adjudicación de plazas equivalentes,ADJUDICACION_EQUIVALENTE,15,true
+ADJUDICACION_EQUIVALENTE,Adjudicación nacional de plazas equivalentes,ADJUDICACION_EQUIVALENTE,16,true
+PUBLICACION_ADJUDICADOS_EQUIVALENTE,Publicación del listado de adjudicados de la modalidad equivalente,ADJUDICACION_EQUIVALENTE,17,true
+INICIO_SERUMS,Inicio del SERUMS remunerado y equivalente,INICIO_E_INDUCCION,18,false
+PRESENTACION_DOCUMENTOS,Presentación de documentos al coordinador regional,INICIO_E_INDUCCION,19,false
+INDUCCION_INSTITUCIONES,Inducción de las instituciones ofertantes,INICIO_E_INDUCCION,20,false
+INDUCCION_SECTOR_EDUCACION,Inducción para adjudicatarios de plazas del sector educación,INICIO_E_INDUCCION,21,false
+INDUCCION_NACIONAL,Inducción nacional para adjudicatarios de plazas del sector salud,INICIO_E_INDUCCION,22,false
+INDUCCION_REGIONAL,Inducción regional para adjudicatarios del sector salud,INICIO_E_INDUCCION,23,false
+DESPLAZAMIENTO,Desplazamiento de los profesionales a sus establecimientos,INICIO_E_INDUCCION,24,false
+INDUCCION_REDES,"Inducción de redes, microrredes y establecimientos",INICIO_E_INDUCCION,25,false
+INICIO_ACTIVIDADES,Inicio de actividades en los establecimientos,INICIO_E_INDUCCION,26,false
