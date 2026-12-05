@@ -17,6 +17,23 @@ describe('SubirArchivo', () => {
     expect(onCambio).toHaveBeenLastCalledWith(null);
   });
 
+  it('acepta un archivo de exactamente 20 MB y quita el error anterior', async () => {
+    const onCambio = vi.fn();
+    render(<SubirArchivo etiqueta="Archivo de oferta" onCambio={onCambio} />);
+    const grande = new File(['x'], 'grande.xlsx');
+    Object.defineProperty(grande, 'size', { value: 20 * 1024 * 1024 + 1 });
+    await userEvent.upload(screen.getByLabelText('Archivo de oferta'), grande);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByLabelText('Archivo de oferta')).toHaveAttribute('aria-invalid', 'true');
+
+    const justo = new File(['x'], 'justo.xlsx');
+    Object.defineProperty(justo, 'size', { value: 20 * 1024 * 1024 });
+    await userEvent.upload(screen.getByLabelText('Archivo de oferta'), justo);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText(/justo\.xlsx · 20\.0 MB/)).toBeInTheDocument();
+    expect(onCambio).toHaveBeenLastCalledWith(justo);
+  });
+
   it('muestra nombre y tamaño del archivo elegido', async () => {
     const onCambio = vi.fn();
     render(<SubirArchivo etiqueta="Archivo de padrón" onCambio={onCambio} />);
@@ -37,5 +54,16 @@ describe('Estado y MensajeProblema', () => {
     const e = new ErrorApi(409, { type: 'about:blank', title: 'Conflict', status: 409, codigo: 'PROCESO_CONGELADO', detail: 'Proceso congelado' });
     render(<MensajeProblema error={e} />);
     expect(screen.getByRole('alert')).toHaveTextContent('PROCESO_CONGELADO: Proceso congelado');
+  });
+
+  it('lista lo que falta cuando el problema lo trae', () => {
+    const e = new ErrorApi(409, {
+      type: 'about:blank', title: 'Conflict', status: 409, codigo: 'PROCESO_INCOMPLETO', detail: 'Faltan elementos',
+      faltantes: ['Falta la oferta aprobada', 'Falta el padrón aprobado'],
+    });
+    render(<MensajeProblema error={e} />);
+    const alerta = screen.getByRole('alert');
+    expect(alerta).toHaveTextContent('PROCESO_INCOMPLETO: Faltan elementos');
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Falta la oferta aprobada', 'Falta el padrón aprobado']);
   });
 });

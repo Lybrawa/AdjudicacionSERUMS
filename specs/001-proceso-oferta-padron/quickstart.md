@@ -174,7 +174,7 @@ Con la página servida por Cloudflare Pages en el entorno de pruebas (preparado 
 durante 5 minutos, mientras se sube un padrón de 40 000 registros a la API.
 
 ```bash
-k6 run -e URL_PAGINA=https://<proyecto>.pages.dev deploy/k6/pagina-publica.js
+k6 run -e URL_PAGINA=https://<proyecto>.pages.dev -e PROCESO=2026-II deploy/k6/pagina-publica.js
 ```
 
 Criterio (SC-017): p95 de la página < 2 s, errores < 0,1 % y la carga del padrón dentro de SC-003.

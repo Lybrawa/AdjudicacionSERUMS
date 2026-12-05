@@ -66,6 +66,7 @@ type Servidor struct {
 	idem       func(http.Handler) http.Handler
 	porUsuario func(http.Handler) http.Handler
 	cargas     map[string]bool
+	rutas      []string
 	// Integridad verifica huellas, abre incidentes y los resuelve (historia 8).
 	Integridad *integridad.Servicio
 }
@@ -154,6 +155,17 @@ func (s *Servidor) Ruta(patron string, accion acceso.Accion, h http.HandlerFunc,
 	}
 	manejador = s.porUsuario(manejador)
 	s.Mux.Handle(completo, s.Guardia.Proteger(accion, manejador))
+	s.rutas = append(s.rutas, patron)
+}
+
+// Rutas devuelve cada "MÉTODO /ruta" registrada, sin el prefijo: las de Ruta y las de la sesión
+// (y las del inicio de sesión si hay BFF). Permite comprobar la API contra el contrato (T160).
+func (s *Servidor) Rutas() []string {
+	todas := append([]string{}, acceso.RutasSesion...)
+	if s.Dep.BFF != nil {
+		todas = append(todas, acceso.RutasBFF...)
+	}
+	return append(todas, s.rutas...)
 }
 
 // Pool devuelve el pool de la base.

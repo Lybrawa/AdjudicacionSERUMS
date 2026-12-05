@@ -8,8 +8,8 @@
 
 | Capa | Pruebas | Resultado | Cobertura de sentencias |
 |------|---------|-----------|-------------------------|
-| Backend — unitarias + integración + contrato + trazabilidad | 119 unitarias, 54 de integración, 11 de contrato, 1 de trazabilidad | Todas pasan; 2 omitidas a propósito | **92,1 %**; los 15 paquetes ≥ 90 % |
-| Frontend — Vitest | 96 pruebas en 13 archivos | Todas pasan | **95,3 %** (ramas 84,9 %; funciones 96,8 %; líneas 98,4 %); las 10 carpetas ≥ 90 % |
+| Backend — unitarias + integración + contrato + trazabilidad | 119 unitarias, 54 de integración, 12 de contrato (incluye rutas contra el contrato, T160), 1 de trazabilidad | Todas pasan; 2 omitidas a propósito | **92,1 %**; los 15 paquetes ≥ 90 % |
+| Frontend — Vitest | 98 pruebas en 13 archivos | Todas pasan | **95,4 %** (ramas 85,1 %; funciones 97,2 %; líneas 98,6 %); las 10 carpetas ≥ 90 % |
 | Puerta de cobertura | `go run ./scripts total.cover.out` y `npm run test:cobertura` | Pasan | Mínimo 90 % (constitución VI) |
 | Trazabilidad de reglas (T159) | RN-001 a RN-058 | 57 con prueba en la 001; RN-011 se prueba en la 003 | Pasa |
 
@@ -106,7 +106,7 @@ pasada siguiente debe terminar el trabajo sin duplicarlo.
 |---------|-----------|-------|-----------|--------|
 | api (cliente HTTP y consultas) | 100,0 % | 91,5 % | 100,0 % | 100,0 % |
 | app (App, Layout, rutas) | 100,0 % | 100,0 % | 100,0 % | 100,0 % |
-| components | 94,1 % | 89,7 % | 94,7 % | 98,4 % |
+| components | 95,6 % | 92,3 % | 100,0 % | 100,0 % |
 | features/auditoria | 100,0 % | 100,0 % | 100,0 % | 100,0 % |
 | features/cargas | 100,0 % | 100,0 % | 100,0 % | 100,0 % |
 | features/correccion | 94,4 % | 81,0 % | 96,3 % | 98,1 % |
@@ -114,7 +114,7 @@ pasada siguiente debe terminar el trabajo sin duplicarlo.
 | features/oferta | 94,6 % | 80,7 % | 96,0 % | 96,8 % |
 | features/padron | 94,1 % | 83,3 % | 100,0 % | 100,0 % |
 | features/procesos | 94,2 % | 88,6 % | 95,7 % | 98,0 % |
-| **Total** | **95,3 %** | **84,9 %** | **96,8 %** | **98,4 %** |
+| **Total** | **95,4 %** | **85,1 %** | **97,2 %** | **98,6 %** |
 
 Los umbrales de `vite.config.ts` exigen 90 % de sentencias y de líneas en el total y en cada carpeta.
 Las ramas no tienen umbral; las más bajas (`features/integridad`, `features/oferta`) son textos

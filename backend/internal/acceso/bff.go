@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -59,10 +60,22 @@ func NuevoBFF(ctx context.Context, cfg ConfigBFF, almacen *Almacen, pool *pgxpoo
 	}, nil
 }
 
+// RutasBFF son las rutas del inicio de sesión con el proveedor OIDC (solo con BFF).
+var RutasBFF = []string{"GET /auth/login", "GET /auth/callback"}
+
+// RutasSesion son las rutas de la sesión ya iniciada.
+var RutasSesion = []string{"GET /me", "POST /auth/logout"}
+
+// conPrefijo convierte "MÉTODO /ruta" en "MÉTODO <prefijo>/ruta".
+func conPrefijo(ruta, prefijo string) string {
+	metodo, camino, _ := strings.Cut(ruta, " ")
+	return metodo + " " + prefijo + camino
+}
+
 // Registrar añade /auth/login, /auth/callback, /auth/logout y /me al enrutador.
 func (b *BFF) Registrar(mux *http.ServeMux, g *Guardia, prefijo string) {
-	mux.HandleFunc("GET "+prefijo+"/auth/login", b.login)
-	mux.HandleFunc("GET "+prefijo+"/auth/callback", b.callback)
+	mux.HandleFunc(conPrefijo(RutasBFF[0], prefijo), b.login)
+	mux.HandleFunc(conPrefijo(RutasBFF[1], prefijo), b.callback)
 	RegistrarSesion(mux, g, b.almacen, prefijo)
 }
 
@@ -179,7 +192,7 @@ type UsuarioActual struct {
 
 // RegistrarSesion añade /me y /auth/logout, que no necesitan al proveedor.
 func RegistrarSesion(mux *http.ServeMux, g *Guardia, almacen *Almacen, prefijo string) {
-	mux.Handle("GET "+prefijo+"/me", g.Proteger(AccionSesion, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle(conPrefijo(RutasSesion[0], prefijo), g.Proteger(AccionSesion, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s := SesionDe(r.Context())
 		u := UsuarioActual{Usuario: s.Usuario, Roles: s.Roles}
 		if s.InstitucionID != "" {
@@ -190,7 +203,7 @@ func RegistrarSesion(mux *http.ServeMux, g *Guardia, almacen *Almacen, prefijo s
 		w.Header().Set("X-CSRF-Token", s.CSRF)
 		_ = json.NewEncoder(w).Encode(u)
 	})))
-	mux.Handle("POST "+prefijo+"/auth/logout", g.Proteger(AccionSesion, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle(conPrefijo(RutasSesion[1], prefijo), g.Proteger(AccionSesion, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if c, err := r.Cookie(NombreCookie); err == nil {
 			if err := almacen.Borrar(r.Context(), c.Value); err != nil {
 				problema.Simple(w, http.StatusInternalServerError, "ERROR_INTERNO", "No se pudo cerrar la sesión")
