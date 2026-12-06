@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	neturl "net/url"
 	"strings"
 	"time"
 
@@ -48,6 +49,15 @@ func NuevoBFF(ctx context.Context, cfg ConfigBFF, almacen *Almacen, pool *pgxpoo
 	if cfg.DuracionSesion == 0 {
 		cfg.DuracionSesion = 8 * time.Hour
 	}
+	var meta struct {
+		FinSesion string `json:"end_session_endpoint"`
+	}
+	_ = prov.Claims(&meta)
+	if meta.FinSesion != "" && almacen != nil {
+		almacen.AlCerrarSesion(func(ctx context.Context, tokens []byte) {
+			cerrarEnProveedor(ctx, meta.FinSesion, cfg, tokens)
+		})
+	}
 	return &BFF{
 		cfg: cfg,
 		oauth: oauth2.Config{
@@ -58,6 +68,37 @@ func NuevoBFF(ctx context.Context, cfg ConfigBFF, almacen *Almacen, pool *pgxpoo
 		almacen: almacen,
 		pool:    pool,
 	}, nil
+}
+
+// cerrarEnProveedor cierra la sesión del usuario en el proveedor (Keycloak) desde el servidor, con
+// el refresh_token y las credenciales del cliente. Sin esto, el proveedor recuerda al usuario y el
+// siguiente inicio de sesión entra sin pedir la contraseña. Si falla, solo queda en el registro: la
+// sesión de la API ya está cerrada.
+func cerrarEnProveedor(ctx context.Context, url string, cfg ConfigBFF, tokens []byte) {
+	var t struct {
+		Refresco string `json:"refresh_token"`
+	}
+	if json.Unmarshal(tokens, &t) != nil || t.Refresco == "" {
+		return
+	}
+	ctx, cancelar := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancelar()
+	form := neturl.Values{"client_id": {cfg.ClienteID}, "client_secret": {cfg.Secreto}, "refresh_token": {t.Refresco}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(form.Encode()))
+	if err != nil {
+		slog.Warn("no se pudo cerrar la sesión en el proveedor", "error", err)
+		return
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		slog.Warn("no se pudo cerrar la sesión en el proveedor", "error", err)
+		return
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		slog.Warn("el proveedor rechazó el cierre de sesión", "estado", resp.StatusCode)
+	}
 }
 
 // RutasBFF son las rutas del inicio de sesión con el proveedor OIDC (solo con BFF).

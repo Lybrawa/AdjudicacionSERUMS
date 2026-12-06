@@ -52,6 +52,32 @@ func (s *Sesion) RolesTexto() string {
 type Almacen struct {
 	pool *pgxpool.Pool
 	cif  *plataforma.Cifrador
+	// alCerrar recibe los tokens de cada sesión que se cierra (por el usuario o por inactividad)
+	// para cerrar también la sesión del proveedor.
+	alCerrar func(ctx context.Context, tokens []byte)
+}
+
+// AlCerrarSesion registra lo que se hace con los tokens de cada sesión que se cierra.
+func (a *Almacen) AlCerrarSesion(f func(ctx context.Context, tokens []byte)) {
+	a.alCerrar = f
+}
+
+// eliminar borra la sesión y entrega sus tokens a alCerrar.
+func (a *Almacen) eliminar(ctx context.Context, id string) error {
+	var cifrados []byte
+	err := a.pool.QueryRow(ctx, "DELETE FROM sesion WHERE id_hash = $1 RETURNING tokens_cifrados", hashID(id)).Scan(&cifrados)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if a.alCerrar != nil {
+		if tokens, err := a.cif.Descifrar(cifrados); err == nil {
+			a.alCerrar(ctx, tokens)
+		}
+	}
+	return nil
 }
 
 // NuevoAlmacen crea el almacén de sesiones.
@@ -106,7 +132,7 @@ func (a *Almacen) Obtener(ctx context.Context, id string) (*Sesion, error) {
 	}
 	if vencida {
 		// RNF-22: sin peticiones durante 15 minutos la sesión se cierra.
-		if _, err := a.pool.Exec(ctx, `DELETE FROM sesion WHERE id_hash = $1`, hashID(id)); err != nil {
+		if err := a.eliminar(ctx, id); err != nil {
 			return nil, err
 		}
 		return nil, ErrSesionExpirada
@@ -125,8 +151,7 @@ func (a *Almacen) Obtener(ctx context.Context, id string) (*Sesion, error) {
 
 // Borrar elimina la sesión (cierre de sesión).
 func (a *Almacen) Borrar(ctx context.Context, id string) error {
-	_, err := a.pool.Exec(ctx, "DELETE FROM sesion WHERE id_hash = $1", hashID(id))
-	return err
+	return a.eliminar(ctx, id)
 }
 
 // Purgar elimina las sesiones vencidas y los inicios de sesión abandonados.

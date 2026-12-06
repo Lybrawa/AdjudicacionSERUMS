@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../../src/app/App';
 import { ErrorApi, peticion } from '../../src/api/cliente';
 import { clienteConsultas, motivoCierreSesion } from '../../src/api/consultas';
-import { montar, simularApi } from './apoyo';
+import { json, montar, simularApi } from './apoyo';
 
 const admin = { usuario: 'admin1', roles: ['administrador_funcional'] };
 const auditor = { usuario: 'auditor1', roles: ['auditor'], institucion_id: 'INST-1' };
@@ -69,6 +69,74 @@ describe('App y navegación', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
     await waitFor(() => expect(limpiar).toHaveBeenCalled());
     expect(llamadas.some((l) => l.metodo === 'POST' && l.url === '/auth/logout')).toBe(true);
+  });
+});
+
+// RNF-22 cierra la sesión tras 15 minutos sin peticiones, pero escribir en un formulario no hace
+// peticiones: quien llenaba la configuración durante más de 15 minutos perdía la sesión y lo escrito.
+describe('Aviso de actividad al servidor', () => {
+  const inicio = new Date('2026-12-06T10:00:00Z').getTime();
+  const minutos = (n: number) => inicio + n * 60_000;
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('mientras el usuario escribe o hace clic avisa como mucho una vez cada 5 minutos', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(inicio);
+    const llamadas = simularApi({ 'GET /me': { status: 200, cuerpo: admin }, 'GET /procesos': { status: 200, cuerpo: [] } });
+    montar(<App />);
+    expect(await screen.findByRole('heading', { name: 'Procesos SERUMS' })).toBeInTheDocument();
+    const avisos = () => llamadas.filter((l) => l.url === '/me').length;
+    const antes = avisos();
+
+    vi.setSystemTime(minutos(4));
+    fireEvent.keyDown(document.body, { key: 'a' });
+    fireEvent.pointerDown(document.body);
+    expect(avisos()).toBe(antes);
+
+    vi.setSystemTime(minutos(14));
+    expect(avisos()).toBe(antes); // sin interacción no se avisa nada
+    fireEvent.input(document.body);
+    await waitFor(() => expect(avisos()).toBe(antes + 1));
+
+    vi.setSystemTime(minutos(15));
+    fireEvent.keyDown(document.body, { key: 'b' });
+    expect(avisos()).toBe(antes + 1);
+
+    vi.setSystemTime(minutos(19));
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(avisos()).toBe(antes + 2));
+  });
+
+  it('si la sesión ya se cerró por inactividad, al volver a usar la web lo avisa', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(inicio);
+    let expirada = false;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const ruta = String(url).replace('/api/v1', '');
+      if (ruta === '/me' && expirada) return json(401, { title: 'Sesión expirada', status: 401, codigo: 'SESION_EXPIRADA' });
+      if (ruta === '/me') return json(200, admin);
+      return json(200, []);
+    });
+    montar(<App />);
+    expect(await screen.findByRole('heading', { name: 'Procesos SERUMS' })).toBeInTheDocument();
+
+    expirada = true;
+    vi.setSystemTime(minutos(20));
+    fireEvent.keyDown(document.body, { key: 'a' });
+    expect(await screen.findByText(/15 minutos sin actividad/)).toBeInTheDocument();
+  });
+
+  it('deja de escuchar al cerrar la página', async () => {
+    simularApi({ 'GET /me': { status: 200, cuerpo: admin }, 'GET /procesos': { status: 200, cuerpo: [] } });
+    const quitar = vi.spyOn(document, 'removeEventListener');
+    const { unmount } = montar(<App />);
+    expect(await screen.findByRole('heading', { name: 'Procesos SERUMS' })).toBeInTheDocument();
+    unmount();
+    expect(quitar.mock.calls.map(([evento]) => evento)).toEqual(expect.arrayContaining(['keydown', 'pointerdown', 'input']));
   });
 });
 

@@ -34,6 +34,16 @@ type proveedorFalso struct {
 	nonces   map[string]string // code → nonce que irá en el id_token
 	extra    map[string]any    // claims que reemplazan a los del id_token (nil borra el claim)
 	invalido bool              // entrega un id_token que no es un JWT
+
+	cierres     []url.Values // formularios recibidos en el cierre de sesión del proveedor
+	fallaCierre bool         // el cierre de sesión del proveedor responde 500
+}
+
+// cierresRecibidos devuelve una copia de los cierres de sesión que recibió el proveedor.
+func (p *proveedorFalso) cierresRecibidos() []url.Values {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return append([]url.Values(nil), p.cierres...)
 }
 
 func nuevoProveedor(t *testing.T) *proveedorFalso {
@@ -50,6 +60,7 @@ func nuevoProveedor(t *testing.T) *proveedorFalso {
 			"authorization_endpoint":                p.srv.URL + "/auth",
 			"token_endpoint":                        p.srv.URL + "/token",
 			"jwks_uri":                              p.srv.URL + "/jwks",
+			"end_session_endpoint":                  p.srv.URL + "/logout",
 			"id_token_signing_alg_values_supported": []string{"RS256"},
 		})
 	})
@@ -95,6 +106,18 @@ func nuevoProveedor(t *testing.T) *proveedorFalso {
 			"access_token": "acceso-secreto-xyz", "token_type": "Bearer",
 			"refresh_token": "refresco-secreto-xyz", "expires_in": 300, "id_token": idToken,
 		})
+	})
+	mux.HandleFunc("POST /logout", func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		p.mu.Lock()
+		p.cierres = append(p.cierres, r.PostForm)
+		falla := p.fallaCierre
+		p.mu.Unlock()
+		if falla {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 	p.srv = httptest.NewServer(mux)
 	t.Cleanup(p.srv.Close)
@@ -265,6 +288,80 @@ func TestFlujoCompletoYCierre(t *testing.T) {
 	otra.AddCookie(c)
 	if r := e.hacer(otra); r.Code != http.StatusUnauthorized {
 		t.Fatalf("la cookie no debe servir tras el cierre: obtuve %d", r.Code)
+	}
+
+	// La sesión del proveedor también se cierra; si no, el siguiente inicio de sesión entraría
+	// sin pedir la contraseña.
+	cierres := e.idp.cierresRecibidos()
+	if len(cierres) != 1 {
+		t.Fatalf("el cierre debe cerrar la sesión del proveedor una vez, hubo %d", len(cierres))
+	}
+	f := cierres[0]
+	if f.Get("refresh_token") != "refresco-secreto-xyz" || f.Get("client_id") != "serums-bff" || f.Get("client_secret") != "secreto-prueba" {
+		t.Fatalf("cierre en el proveedor sin las credenciales del cliente o el refresh_token: %v", f)
+	}
+}
+
+// entrar completa el inicio de sesión y devuelve la cookie y el token CSRF.
+func (e *entorno) entrar(t *testing.T) (*http.Cookie, string) {
+	t.Helper()
+	c := cookieSesion(e.callback(t))
+	me := httptest.NewRequest(http.MethodGet, "/api/v1/me", nil)
+	me.AddCookie(c)
+	return c, e.hacer(me).Header().Get("X-CSRF-Token")
+}
+
+// Si el proveedor no puede cerrar su sesión, la de la API se cierra igual.
+func TestCierreConProveedorCaido(t *testing.T) {
+	e := preparar(t)
+	c, csrf := e.entrar(t)
+	e.idp.mu.Lock()
+	e.idp.fallaCierre = true
+	e.idp.mu.Unlock()
+	salir := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+	salir.AddCookie(c)
+	salir.Header.Set("X-CSRF-Token", csrf)
+	if r := e.hacer(salir); r.Code != http.StatusNoContent {
+		t.Fatalf("logout con el proveedor caído: esperaba 204, obtuve %d", r.Code)
+	}
+	if n := e.sesiones(t); n != 0 {
+		t.Fatalf("la sesión de la API debe cerrarse aunque falle el proveedor, hay %d", n)
+	}
+	if len(e.idp.cierresRecibidos()) != 1 {
+		t.Fatal("debe intentarse el cierre en el proveedor")
+	}
+}
+
+// Con el proveedor fuera de línea la sesión de la API también se cierra.
+func TestCierreSinProveedor(t *testing.T) {
+	e := preparar(t)
+	c, csrf := e.entrar(t)
+	e.idp.srv.Close()
+	salir := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+	salir.AddCookie(c)
+	salir.Header.Set("X-CSRF-Token", csrf)
+	if r := e.hacer(salir); r.Code != http.StatusNoContent || e.sesiones(t) != 0 {
+		t.Fatalf("logout sin proveedor: %d, sesiones %d", r.Code, e.sesiones(t))
+	}
+}
+
+// RNF-22: la sesión cerrada por inactividad también cierra la del proveedor; si no, al volver a
+// entrar no se pediría la contraseña.
+func TestInactividadCierraLaSesionDelProveedor(t *testing.T) {
+	e := preparar(t)
+	c, _ := e.entrar(t)
+	if _, err := e.base.Duenio.Exec(context.Background(),
+		"UPDATE sesion SET ultimo_uso = now() - interval '16 minutes'"); err != nil {
+		t.Fatal(err)
+	}
+	me := httptest.NewRequest(http.MethodGet, "/api/v1/me", nil)
+	me.AddCookie(c)
+	if r := e.hacer(me); r.Code != http.StatusUnauthorized || !strings.Contains(r.Body.String(), "SESION_EXPIRADA") {
+		t.Fatalf("/me tras 16 minutos: %d %s", r.Code, r.Body.String())
+	}
+	cierres := e.idp.cierresRecibidos()
+	if len(cierres) != 1 || cierres[0].Get("refresh_token") != "refresco-secreto-xyz" {
+		t.Fatalf("la inactividad debe cerrar la sesión del proveedor: %v", cierres)
 	}
 }
 

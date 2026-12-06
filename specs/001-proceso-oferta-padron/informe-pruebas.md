@@ -9,7 +9,7 @@
 | Capa | Pruebas | Resultado | Cobertura de sentencias |
 |------|---------|-----------|-------------------------|
 | Backend — unitarias + integración + contrato + trazabilidad | 119 unitarias, 54 de integración, 12 de contrato (incluye rutas contra el contrato, T160), 1 de trazabilidad | Todas pasan; 2 omitidas a propósito | **92,1 %**; los 15 paquetes ≥ 90 % |
-| Frontend — Vitest | 100 pruebas en 13 archivos | Todas pasan | **95,6 %** (ramas 85,9 %; funciones 97,2 %; líneas 98,6 %); las 10 carpetas ≥ 90 % |
+| Frontend — Vitest | 103 pruebas en 13 archivos | Todas pasan | **95,7 %** (ramas 85,9 %; funciones 97,2 %; líneas 98,6 %); las 10 carpetas ≥ 90 % |
 | Extremo a extremo — Playwright + axe (T161) | 36 escenarios del quickstart (1–20, 24–37, 39 y 40) | Todos pasan en 1,4 min; 0 violaciones WCAG 2.2 AA | No aplica (prueban flujos) |
 | Seguridad (T166) | govulncheck, gosec, gitleaks, npm audit y OWASP ZAP (en el CI) | 0 altos o críticos y 0 secretos; GO-2026-6859 corregida al exigir Go 1.26.11 | Ver `evidencia/README.md` |
 | Carga de la página pública (T165, SC-017) | k6: 50 pet/s por 5 min contra Cloudflare Pages, con un padrón de 40 000 registros subido a la vez | p95 61,8 ms y 0 % de errores; el padrón tardó 1,1 s y 1,4 s (SC-003) | Ver `evidencia/sc-017.md` |
@@ -193,6 +193,17 @@ prueba unitaria:
 | Una lista vacía se enviaba como `null` | `ConfiguracionForm.tsx` (`aValor`) | Guardar una configuración sin bonificaciones respondía 422 | Una lista vacía se envía como `[]` |
 | Verificar las huellas no refrescaba la pantalla | `Huellas.tsx` | Tras detectar una alteración, el encabezado seguía diciendo «Listo para convocar» | La verificación actualiza el proceso y los avisos |
 | Un archivo infectado se informaba como «no se pudo leer» | `ResultadoCarga.tsx` | Quien subía el archivo no sabía que lo había rechazado el antivirus | El mensaje dice que el antivirus encontró software malicioso |
+
+### Recorrido manual (T168)
+
+Al preparar el recorrido manual, el escenario 1 no se pudo completar: llenar la configuración (12
+reglas y 52 fechas) tomó más de 15 minutos, y al guardar la sesión ya se había cerrado por
+inactividad (RNF-22). Escribir no hace peticiones, así que el servidor veía 15 minutos sin uso.
+
+| Defecto | Dónde | Efecto | Corrección |
+|---------|-------|--------|------------|
+| Escribir en la web no contaba como actividad | `src/app/actividad.ts`, usado en `Layout.tsx` | Quien llenaba un formulario largo perdía la sesión y lo escrito, contra SC-001 (preparar un proceso en menos de 30 minutos) | Con cada tecla, clic o escritura, si pasaron 5 minutos desde el último aviso, la web vuelve a consultar `/me`, que renueva la sesión. Sin interacción no envía nada, así que una sesión de verdad inactiva se sigue cerrando a los 15 minutos (escenario 40). Tres pruebas nuevas en `app.test.tsx` |
+| Cerrar sesión no cerraba la sesión de Keycloak | `internal/acceso/bff.go` y `sesion.go` | Tras «Cerrar sesión», «Iniciar sesión» entraba sin pedir la contraseña, porque Keycloak aún recordaba al usuario; lo mismo tras el cierre por inactividad (RNF-22) | Al borrar la sesión (por el usuario o por inactividad), la API cierra también la de Keycloak desde el servidor, con el `refresh_token` guardado y las credenciales del cliente, en el `end_session_endpoint` del proveedor. Si Keycloak no responde, la sesión de la API se cierra igual. Tres pruebas nuevas en `bff_test.go` y el cierre comprobado en `TestFlujoCompletoYCierre`; verificado a mano en el entorno real |
 
 ### Análisis de seguridad (T166)
 

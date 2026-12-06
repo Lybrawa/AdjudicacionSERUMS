@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router';
 import { peticion } from '../api/cliente';
 import { clienteConsultas, tieneRol, type Usuario } from '../api/consultas';
 import { BandejaAvisos } from '../features/integridad/BandejaAvisos';
+import { useAvisarActividad } from './actividad';
 
 const nombresRol: Record<string, string> = {
   administrador_funcional: 'Administrador funcional',
@@ -20,6 +21,7 @@ async function cerrarSesion() {
 }
 
 export default function Layout({ usuario }: { usuario: Usuario }) {
+  useAvisarActividad();
   const supervision = tieneRol(usuario, 'aprobador_digep', 'auditor');
   return (
     <>
