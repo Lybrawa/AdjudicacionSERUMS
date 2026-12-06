@@ -1,0 +1,49 @@
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<2000' p(95)=61.83ms
+
+      {recurso:portada}
+      ✓ 'p(95)<2000' p(95)=63.12ms
+
+      {recurso:proceso}
+      ✓ 'p(95)<2000' p(95)=58.49ms
+
+    http_req_failed
+    ✓ 'rate<0.001' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 30002   99.987943/s
+    checks_succeeded...: 100.00% 30002 out of 30002
+    checks_failed......: 0.00%   0 out of 30002
+
+    ✓ portada 200
+    ✓ portada con CSP
+    ✓ proceso 200
+    ✓ proceso es JSON
+
+    HTTP
+    http_req_duration..............: avg=55ms    min=48.11ms med=54.02ms p(90)=59.23ms p(95)=61.83ms p(99)=74.55ms max=221.16ms
+      { expected_response:true }...: avg=55ms    min=48.11ms med=54.02ms p(90)=59.23ms p(95)=61.83ms p(99)=74.55ms max=221.16ms
+      { recurso:portada }..........: avg=56.54ms min=50.06ms med=55.09ms p(90)=61.12ms p(95)=63.12ms p(99)=78.95ms max=221.16ms
+      { recurso:proceso }..........: avg=53.45ms min=48.11ms med=52.29ms p(90)=56.87ms p(95)=58.49ms p(99)=70.02ms max=203.37ms
+    http_req_failed................: 0.00%  0 out of 15001
+    http_reqs......................: 15001  49.993971/s
+
+    EXECUTION
+    iteration_duration.............: avg=55.4ms  min=48.11ms med=54.1ms  p(90)=59.39ms p(95)=61.94ms p(99)=80.38ms max=246.82ms
+    iterations.....................: 15001  49.993971/s
+    vus............................: 3      min=2          max=8 
+    vus_max........................: 50     min=50         max=50
+
+    NETWORK
+    data_received..................: 20 MB  66 kB/s
+    data_sent......................: 734 kB 2.4 kB/s
+
+
+
+
+running (5m00.1s), 000/050 VUs, 15001 complete and 0 interrupted iterations
+pagina_publica ✓ [ 100% ] 000/050 VUs  5m0s  50.00 iters/s

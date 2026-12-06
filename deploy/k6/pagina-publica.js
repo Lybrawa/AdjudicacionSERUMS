@@ -42,10 +42,11 @@ export const options = {
   summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
 };
 
-// Mitad portada, mitad JSON del proceso: es lo que pide quien consulta las huellas.
+// Mitad portada, mitad JSON del proceso: es lo que pide quien consulta las huellas. La portada se
+// pide en "/" porque Cloudflare Pages redirige /index.html a "/" con un 308.
 export default function () {
   if (__ITER % 2 === 0) {
-    const r = http.get(`${URL_PAGINA}/index.html`, { tags: { recurso: 'portada' } });
+    const r = http.get(`${URL_PAGINA}/`, { tags: { recurso: 'portada' } });
     check(r, {
       'portada 200': (x) => x.status === 200,
       'portada con CSP': (x) => !!x.headers['Content-Security-Policy'],

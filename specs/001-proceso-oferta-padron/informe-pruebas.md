@@ -12,6 +12,7 @@
 | Frontend — Vitest | 100 pruebas en 13 archivos | Todas pasan | **95,6 %** (ramas 85,9 %; funciones 97,2 %; líneas 98,6 %); las 10 carpetas ≥ 90 % |
 | Extremo a extremo — Playwright + axe (T161) | 36 escenarios del quickstart (1–20, 24–37, 39 y 40) | Todos pasan en 1,4 min; 0 violaciones WCAG 2.2 AA | No aplica (prueban flujos) |
 | Seguridad (T166) | govulncheck, gosec, gitleaks, npm audit y OWASP ZAP (en el CI) | 0 altos o críticos y 0 secretos; GO-2026-6859 corregida al exigir Go 1.26.11 | Ver `evidencia/README.md` |
+| Carga de la página pública (T165, SC-017) | k6: 50 pet/s por 5 min contra Cloudflare Pages, con un padrón de 40 000 registros subido a la vez | p95 61,8 ms y 0 % de errores; el padrón tardó 1,1 s y 1,4 s (SC-003) | Ver `evidencia/sc-017.md` |
 | Puerta de cobertura | `go run ./scripts total.cover.out` y `npm run test:cobertura` | Pasan | Mínimo 90 % (constitución VI) |
 | Trazabilidad de reglas (T159) | RN-001 a RN-058 | 57 con prueba en la 001; RN-011 se prueba en la 003 | Pasa |
 
