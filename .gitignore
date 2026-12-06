@@ -10,6 +10,7 @@ deploy/.env
 deploy/publicacion-dev/
 backend/.env
 backend/testdata/generados/
+pruebas-manuales/
 *.pem
 frontend/node_modules/
 frontend/dist/
