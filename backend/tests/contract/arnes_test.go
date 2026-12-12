@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"runtime"
+	"serums/backend/internal/composicion"
 	"sync"
 	"testing"
 
@@ -69,7 +70,7 @@ func NuevoArnes(t *testing.T) *Arnes {
 		t.Fatalf("contrato inválido: %v", errContrato)
 	}
 	base := testutil.Postgres(t)
-	h, err := httpapi.NuevoServidor(httpapi.Dependencias{
+	h, err := composicion.NuevoServidor(composicion.Dependencias{
 		Pool:      base.API,
 		Cifrador:  testutil.Cifrador(t),
 		Config:    httpapi.ConfigPrueba(),

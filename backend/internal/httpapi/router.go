@@ -11,15 +11,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"serums/backend/internal/acceso"
-	"serums/backend/internal/antivirus"
-	"serums/backend/internal/auditoria"
+	accesoweb "serums/backend/internal/acceso/web"
+	auditoriacu "serums/backend/internal/auditoria/casosdeuso"
+	cargacu "serums/backend/internal/carga/casosdeuso"
+	correccioncu "serums/backend/internal/correccion/casosdeuso"
 	"serums/backend/internal/httpapi/problema"
-	"serums/backend/internal/integridad"
-	"serums/backend/internal/plataforma"
-	"serums/backend/internal/publicacion"
+	integridadcu "serums/backend/internal/integridad/casosdeuso"
+	ofertacu "serums/backend/internal/oferta/casosdeuso"
+	padroncu "serums/backend/internal/padron/casosdeuso"
+	procesocu "serums/backend/internal/proceso/casosdeuso"
+	publicacioncu "serums/backend/internal/publicacion/casosdeuso"
 )
 
 // Prefijo es la base de todas las rutas del contrato (servers: /api/v1).
@@ -38,37 +40,51 @@ func ConfigPrueba() ConfigServidor {
 	return ConfigServidor{Limites: ConfigLimite{UsuarioRPS: 10000, CargasPorMinuto: 10000, IPRPS: 10000}}
 }
 
-// Dependencias son los servicios que necesita la API.
+// Sesiones guarda y busca las sesiones (acceso/postgres).
+type Sesiones interface {
+	accesoweb.AlmacenSesiones
+	accesoweb.BuscadorSesiones
+}
+
+// Servicios son los casos de uso que llaman los controladores (ADR 0001). Los arma la raíz de
+// composición (internal/composicion): httpapi no conoce la base de datos.
+type Servicios struct {
+	Procesos      *procesocu.Servicio
+	Oferta        *ofertacu.Servicio
+	Padron        *padroncu.Servicio
+	Correccion    *correccioncu.Servicio
+	Cargas        *cargacu.Servicio
+	Integridad    *integridadcu.Servicio
+	Publicaciones *publicacioncu.Consultas
+	Auditoria     *auditoriacu.Servicio
+	Sesiones      Sesiones
+	// Rechazos audita cada rechazo en su propia transacción (R-10).
+	Rechazos     accesoweb.RegistradorRechazos
+	Idempotencia AlmacenIdempotencia
+}
+
+// Dependencias son lo que necesita la API.
 type Dependencias struct {
-	Pool     *pgxpool.Pool
-	Cifrador *plataforma.Cifrador
-	Config   ConfigServidor
+	Config ConfigServidor
 	// BFF es opcional: sin él, /auth/login y /auth/callback no se registran (pruebas).
-	BFF *acceso.BFF
+	BFF *accesoweb.BFF
 	// Extensiones registran rutas adicionales (las añaden las historias de usuario).
 	Extensiones []func(*Servidor)
-	// Firmante firma las filas públicas; nil: los cierres no se publican.
-	Firmante *publicacion.Firmante
-	// Publico es la copia pública contra la que se verifica; nil: solo contra lo guardado.
-	Publico publicacion.Destino
-	// Adjudicaciones la implementa la funcionalidad 005; nil: integridad.SinAdjudicaciones.
-	Adjudicaciones integridad.Adjudicaciones
-	// Antivirus analiza cada archivo subido (FR-083); nil: los archivos quedan pendientes de análisis.
-	Antivirus antivirus.Escaner
+	Servicios   Servicios
 }
 
 // Servidor agrupa el enrutador y los middleware de cada ruta.
 type Servidor struct {
 	Dep        Dependencias
 	Mux        *http.ServeMux
-	Guardia    *acceso.Guardia
+	Guardia    *accesoweb.Guardia
 	Limitador  *Limitador
 	idem       func(http.Handler) http.Handler
 	porUsuario func(http.Handler) http.Handler
 	cargas     map[string]bool
 	rutas      []string
 	// Integridad verifica huellas, abre incidentes y los resuelve (historia 8).
-	Integridad *integridad.Servicio
+	Integridad *integridadcu.Servicio
 }
 
 // OpcionRuta modifica cómo se registra una ruta.
@@ -91,15 +107,11 @@ func usuarioDeSesion(r *http.Request) string {
 
 // NuevoServidor arma la API completa.
 func NuevoServidor(d Dependencias) (http.Handler, error) {
-	s := &Servidor{Dep: d, Mux: http.NewServeMux(), cargas: map[string]bool{}}
-	// Cada cierre encola su fila pública en la misma transacción (T122).
-	publicacion.Activar(d.Firmante)
-	s.Integridad = &integridad.Servicio{Pool: d.Pool, Cifrador: d.Cifrador, Firmante: d.Firmante, Publico: d.Publico,
-		Adjudicaciones: d.Adjudicaciones}
-	almacen := acceso.NuevoAlmacen(d.Pool, d.Cifrador)
-	s.Guardia = &acceso.Guardia{Sesiones: almacen, Auditor: auditoria.NuevoRegistrador(d.Pool)}
+	sv := d.Servicios
+	s := &Servidor{Dep: d, Mux: http.NewServeMux(), cargas: map[string]bool{}, Integridad: sv.Integridad}
+	s.Guardia = &accesoweb.Guardia{Sesiones: sv.Sesiones, Auditor: sv.Rechazos}
 	s.Limitador = NuevoLimitador(d.Config.Limites, time.Now)
-	s.idem = Idempotencia(AlmacenIdempotenciaPG{Pool: d.Pool}, usuarioDeSesion)
+	s.idem = Idempotencia(sv.Idempotencia, usuarioDeSesion)
 	s.porUsuario = s.Limitador.PorUsuario(usuarioDeSesion, func(r *http.Request) bool {
 		return r.Method == http.MethodPost && s.cargas[r.Pattern]
 	})
@@ -107,7 +119,7 @@ func NuevoServidor(d Dependencias) (http.Handler, error) {
 	if d.BFF != nil {
 		d.BFF.Registrar(s.Mux, s.Guardia, Prefijo)
 	} else {
-		acceso.RegistrarSesion(s.Mux, s.Guardia, almacen, Prefijo)
+		accesoweb.RegistrarSesion(s.Mux, s.Guardia, sv.Sesiones, Prefijo)
 	}
 	s.registrarProcesos()
 	s.registrarPlantillas()
@@ -161,15 +173,12 @@ func (s *Servidor) Ruta(patron string, accion acceso.Accion, h http.HandlerFunc,
 // Rutas devuelve cada "MÉTODO /ruta" registrada, sin el prefijo: las de Ruta y las de la sesión
 // (y las del inicio de sesión si hay BFF). Permite comprobar la API contra el contrato (T160).
 func (s *Servidor) Rutas() []string {
-	todas := append([]string{}, acceso.RutasSesion...)
+	todas := append([]string{}, accesoweb.RutasSesion...)
 	if s.Dep.BFF != nil {
-		todas = append(todas, acceso.RutasBFF...)
+		todas = append(todas, accesoweb.RutasBFF...)
 	}
 	return append(todas, s.rutas...)
 }
-
-// Pool devuelve el pool de la base.
-func (s *Servidor) Pool() *pgxpool.Pool { return s.Dep.Pool }
 
 func limitarCuerpo(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

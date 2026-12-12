@@ -8,6 +8,7 @@ import (
 
 	"serums/backend/internal/auditoria"
 	"serums/backend/internal/oferta"
+	ofertapg "serums/backend/internal/oferta/postgres"
 	"serums/backend/tests/testutil"
 )
 
@@ -225,7 +226,7 @@ func TestHistoria6ConsolidarSinNadaAMedias(t *testing.T) {
 	var c *oferta.Consolidada
 	n := testutil.RecorrerFallas(t, fallas, func() error {
 		var err error
-		c, err = oferta.Consolidar(context.Background(), pool, id, visto, auditoria.Entrada{Usuario: "admin1", Rol: "administrador_funcional", IP: "127.0.0.1"})
+		c, err = ofertapg.NuevoServicio(pool, nil, nil).Consolidar(context.Background(), id, visto, auditoria.Entrada{Usuario: "admin1", Rol: "administrador_funcional", IP: "127.0.0.1"})
 		return err
 	}, func() {
 		if e := estado(); e != antes {

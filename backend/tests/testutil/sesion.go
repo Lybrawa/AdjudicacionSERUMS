@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"serums/backend/internal/acceso"
+	accesopg "serums/backend/internal/acceso/postgres"
+	accesoweb "serums/backend/internal/acceso/web"
 	"serums/backend/internal/plataforma"
 )
 
@@ -66,7 +68,7 @@ func Sesion(t testing.TB, pool *pgxpool.Pool, usuario string) SesionPrueba {
 	if !ok {
 		t.Fatalf("usuario de prueba desconocido: %s", usuario)
 	}
-	almacen := acceso.NuevoAlmacen(pool, Cifrador(t))
+	almacen := accesopg.NuevoAlmacen(pool, Cifrador(t))
 	id, s, err := almacen.Crear(context.Background(), acceso.Sesion{
 		Usuario: usuario, Roles: u.Roles, InstitucionID: u.InstitucionID,
 	}, []byte(`{"prueba":true}`), time.Hour)
@@ -75,7 +77,7 @@ func Sesion(t testing.TB, pool *pgxpool.Pool, usuario string) SesionPrueba {
 	}
 	return SesionPrueba{
 		Usuario: usuario,
-		Cookie:  &http.Cookie{Name: acceso.NombreCookie, Value: id, Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode},
+		Cookie:  &http.Cookie{Name: accesoweb.NombreCookie, Value: id, Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode},
 		CSRF:    s.CSRF,
 	}
 }

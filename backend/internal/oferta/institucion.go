@@ -1,14 +1,10 @@
 package oferta
 
 import (
-	"context"
 	"sort"
 	"strings"
 
-	"github.com/jackc/pgx/v5"
-
 	"serums/backend/internal/carga"
-	"serums/backend/internal/plataforma"
 )
 
 // Historia 6: cada institución ofertante carga solo sus plazas. Su carga parcial es una versión con
@@ -31,8 +27,8 @@ func ValidarInstitucion(cat *Catalogo, filas []carga.Fila, institucion string) [
 	return errs
 }
 
-// unirErrores junta dos listas de errores ordenadas por fila, conservando el orden de cada fila.
-func unirErrores(a, b []carga.ErrorFila) []carga.ErrorFila {
+// UnirErrores junta dos listas de errores ordenadas por fila, conservando el orden de cada fila.
+func UnirErrores(a, b []carga.ErrorFila) []carga.ErrorFila {
 	if len(b) == 0 {
 		return a
 	}
@@ -45,32 +41,4 @@ func unirErrores(a, b []carga.ErrorFila) []carga.ErrorFila {
 	}
 	sort.SliceStable(todos, func(i, j int) bool { return fila(todos[i]) < fila(todos[j]) })
 	return todos
-}
-
-// AvanceInstitucion es una fila del avance de carga por institución.
-type AvanceInstitucion struct {
-	InstitucionID string  `json:"institucion_id"`
-	Nombre        string  `json:"nombre"`
-	Cargo         bool    `json:"cargo"`
-	VersionID     *string `json:"version_id"`
-	TotalPlazas   int     `json:"total_plazas"`
-}
-
-// Avance devuelve, por cada institución del catálogo, si tiene una carga parcial vigente y cuántas
-// plazas suma.
-func Avance(ctx context.Context, q plataforma.Consultor, procesoID string) ([]AvanceInstitucion, error) {
-	filas, err := q.Query(ctx, `SELECT i.id, i.nombre, v.id, coalesce(sum(p.cantidad), 0)::int
-		FROM institucion i
-		LEFT JOIN oferta_version v ON v.proceso_id = $1 AND v.ambito = i.id AND v.estado <> 'REEMPLAZADA'
-		LEFT JOIN plaza p ON p.oferta_version_id = v.id
-		GROUP BY i.id, i.nombre, v.id ORDER BY i.nombre`, procesoID)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(filas, func(f pgx.CollectableRow) (AvanceInstitucion, error) {
-		var x AvanceInstitucion
-		err := f.Scan(&x.InstitucionID, &x.Nombre, &x.VersionID, &x.TotalPlazas)
-		x.Cargo = x.VersionID != nil
-		return x, err
-	})
 }

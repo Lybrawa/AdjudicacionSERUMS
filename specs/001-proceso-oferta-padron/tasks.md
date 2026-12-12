@@ -459,6 +459,25 @@ de la otra y la consolidación las suma (quickstart, escenarios 36–37).
 
 ---
 
+## Phase 12: Arquitectura de bajo nivel (Clean Architecture)
+
+**Purpose**: aplicar Clean Architecture dentro de cada módulo del servidor según
+[ADR 0001](../../docs/adr/0001-clean-architecture.md), sin cambiar el comportamiento: entidades en
+`internal/<modulo>`, casos de uso con sus puertos en `internal/<modulo>/casosdeuso` y SQL en
+`internal/<modulo>/postgres`. Al cerrar cada tarea pasan todas las pruebas y la cobertura sigue
+≥ 90 % por paquete (principio VI).
+
+- [X] T189 Escribir `docs/adr/0001-clean-architecture.md` (anillos, regla de dependencias, unidad de trabajo, errores de negocio sin HTTP, orden de migración) y citarlo en la Structure Decision de `plan.md`
+- [X] T190 Prueba de la regla de dependencias en `backend/tests/arquitectura_test.go`: falla si las entidades o los casos de uso de un módulo migrado importan pgx, `net/http`, `internal/plataforma`, `internal/httpapi` o un adaptador `/postgres`, o si las entidades importan un anillo exterior de su propio módulo
+- [X] T191 Migrar `carga` (piloto): entidades (`Carga.Completar`, `Almacenado.MotivoNoEntregable`, `PuedeVerReporte`), casos de uso `Listar`, `Descargar`, `ReporteErrores`, `Reanalizar` y `AnalizarAntivirus` con `UnidadDeTrabajo` y dobles en memoria en sus pruebas, y adaptador `carga/postgres`; `httpapi` deja de consultar `carga_error` directamente y `cmd/api` arma el servicio
+- [X] T192 Migrar `auditoria` y `acceso`: entidades (`Entrada`, hash encadenado con `Verificador`, roles, permisos y `Sesion`) en la raíz; casos de uso `Consultar` y `VerificarCadena` de auditoría; adaptadores `auditoria/postgres`, `acceso/postgres` (sesiones e inicios de sesión) y `acceso/web` (BFF y middleware, sin SQL)
+- [X] T193 Migrar `padron` y `oferta`: sus servicios pasan a casos de uso que registran la carga por el puerto de `carga` dentro de su unidad de trabajo
+- [X] T194 Migrar `proceso` y `correccion`; `Rechazo` pasa a tipos sin código HTTP y `httpapi` hace la traducción
+- [X] T195 Migrar `integridad`, `publicacion` y `catalogo`
+- [X] T196 `httpapi` sin SQL: los controladores solo llaman casos de uso; la prueba de T190 cubre todos los módulos y revisa también las importaciones transitivas
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -467,6 +486,8 @@ de la otra y la consolidación las suma (quickstart, escenarios 36–37).
 - **Foundational (Phase 2)**: depende de Setup y bloquea todas las historias.
 - **Historias (Phases 3–10)**: dependen de Foundational.
 - **Polish (Phase 11)**: depende de las historias que se quieran entregar.
+- **Arquitectura (Phase 12)**: depende de todas las historias; sus tareas van en orden (T191 → T196)
+  porque cada módulo usa los ya migrados.
 
 ### User Story Dependencies
 

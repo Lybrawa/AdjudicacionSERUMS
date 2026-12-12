@@ -58,15 +58,15 @@ func LineasCanonicas(texto string) []string {
 	return strings.Split(texto, "\n")
 }
 
-// esHito distingue las líneas de hitos (códigos en mayúsculas) de las de reglas (claves en
+// EsHito distingue las líneas de hitos (códigos en mayúsculas) de las de reglas (claves en
 // minúsculas) en la forma canónica de la configuración.
-func esHito(campo string) bool { return campo != "" && campo == strings.ToUpper(campo) }
+func EsHito(campo string) bool { return campo != "" && campo == strings.ToUpper(campo) }
 
 // ClaveCanonica devuelve la clave de alcance de una línea canónica (data-model.md, "Corrección").
 func ClaveCanonica(e Elemento, campos []string) string {
 	switch e {
 	case ElementoConfiguracion:
-		if esHito(campos[0]) {
+		if EsHito(campos[0]) {
 			return "hito:" + campos[0]
 		}
 		return "regla:" + campos[0]

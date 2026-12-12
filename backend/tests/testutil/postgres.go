@@ -21,7 +21,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 
 	esquema "serums/backend/db"
-	"serums/backend/internal/catalogo"
+	catalogopg "serums/backend/internal/catalogo/postgres"
 	"serums/backend/internal/plataforma"
 )
 
@@ -106,7 +106,7 @@ func iniciar() {
 	}
 	defer duenio.Close()
 	errInicio = plataforma.EnTransaccion(ctx, duenio, func(tx pgx.Tx) error {
-		return catalogo.Sembrar(ctx, tx, esquema.Semillas)
+		return catalogopg.Sembrar(ctx, tx, esquema.Semillas)
 	})
 }
 

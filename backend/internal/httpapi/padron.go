@@ -5,8 +5,10 @@ import (
 
 	"serums/backend/internal/acceso"
 	"serums/backend/internal/auditoria"
+	auditoriacu "serums/backend/internal/auditoria/casosdeuso"
 	"serums/backend/internal/carga"
 	"serums/backend/internal/padron"
+	padroncu "serums/backend/internal/padron/casosdeuso"
 	"serums/backend/internal/proceso"
 )
 
@@ -23,7 +25,7 @@ func paginacion(w http.ResponseWriter, r *http.Request, s *Servidor, e auditoria
 	pagina, ok1 := entero(r, "pagina", 1, 1, 1_000_000)
 	tamano, ok2 := entero(r, "tamano", 50, 1, 200)
 	if !ok1 || !ok2 {
-		ResponderError(w, r, s.Dep.Pool, proceso.NuevoRechazo(http.StatusBadRequest, "DATOS_INVALIDOS",
+		ResponderError(w, r, s.Dep.Servicios.Rechazos, proceso.PeticionInvalida("DATOS_INVALIDOS",
 			"pagina debe ser ≥ 1 y tamano entre 1 y 200"), e)
 		return 0, 0, false
 	}
@@ -32,28 +34,28 @@ func paginacion(w http.ResponseWriter, r *http.Request, s *Servidor, e auditoria
 
 // registrarPadron añade las rutas de la historia 3 (T093).
 func (s *Servidor) registrarPadron() {
-	pool := s.Dep.Pool
-	servicio := padron.Servicio{Pool: pool, Cifrador: s.Dep.Cifrador, Antivirus: s.Dep.Antivirus}
+	rech := s.Dep.Servicios.Rechazos
+	servicio := s.Dep.Servicios.Padron
 
 	s.Ruta("POST /procesos/{procesoId}/padron/cargas", acceso.AccionPadronCargar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, padron.AccionCargar, "proceso", id)
 		visto, ok := numeroIfMatch(r)
 		if !ok {
-			ResponderError(w, r, pool, proceso.NuevoRechazo(http.StatusPreconditionFailed, "PRECONDICION_FALLIDA",
+			ResponderError(w, r, rech, proceso.Precondicion("PRECONDICION_FALLIDA",
 				"Falta la cabecera If-Match con la versión del proceso que se estaba viendo"), e)
 			return
 		}
 		archivo, err := LeerArchivo(w, r)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
-		res, err := servicio.Cargar(r.Context(), padron.Entrada{ProcesoID: id, VersionVista: visto,
+		res, err := servicio.Cargar(r.Context(), padroncu.Entrada{ProcesoID: id, VersionVista: visto,
 			NombreArchivo: archivo.Nombre, Contenido: archivo.Contenido, Tamano: archivo.Tamano,
 			SHA256Declarado: archivo.Campos["sha256_declarado"], Auditoria: e, Quien: quienDe(r)})
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		status := http.StatusCreated
@@ -66,13 +68,13 @@ func (s *Servidor) registrarPadron() {
 	s.Ruta("GET /procesos/{procesoId}/padron", acceso.AccionPadronConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, string(acceso.AccionPadronConsultar), "proceso", id)
-		if _, err := proceso.Obtener(r.Context(), pool, id); err != nil {
-			ResponderError(w, r, pool, err, e)
+		if _, err := s.Dep.Servicios.Procesos.Obtener(r.Context(), id); err != nil {
+			ResponderError(w, r, rech, err, e)
 			return
 		}
-		v, err := padron.Vigente(r.Context(), pool, id, quienDe(r))
+		v, err := servicio.Vigente(r.Context(), id, quienDe(r))
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, v)
@@ -81,13 +83,13 @@ func (s *Servidor) registrarPadron() {
 	s.Ruta("GET /procesos/{procesoId}/padron/versiones", acceso.AccionPadronConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, string(acceso.AccionPadronConsultar), "proceso", id)
-		if _, err := proceso.Obtener(r.Context(), pool, id); err != nil {
-			ResponderError(w, r, pool, err, e)
+		if _, err := s.Dep.Servicios.Procesos.Obtener(r.Context(), id); err != nil {
+			ResponderError(w, r, rech, err, e)
 			return
 		}
-		vs, err := padron.Versiones(r.Context(), pool, id, quienDe(r))
+		vs, err := servicio.Versiones(r.Context(), id, quienDe(r))
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, vs)
@@ -100,24 +102,15 @@ func (s *Servidor) registrarPadron() {
 		if !ok {
 			return
 		}
-		v, err := padron.VersionDe(r.Context(), pool, id, versionID, false)
-		if err != nil {
-			ResponderError(w, r, pool, err, e)
-			return
-		}
 		// El Administrador funcional ve el documento enmascarado; el Aprobador y el Auditor, completo.
 		roles := quienDe(r).Roles
 		enmascarar := !acceso.TieneRol(roles, acceso.RolAprobador) && !acceso.TieneRol(roles, acceso.RolAuditor)
-		difs, total, err := padron.Diferencias(r.Context(), pool, v, pagina, tamano, enmascarar)
+		c, err := servicio.Comparar(r.Context(), id, versionID, pagina, tamano, enmascarar)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
-		huellaA, huellaB, err := padron.HuellasCargas(r.Context(), pool, v)
-		if err != nil {
-			ResponderError(w, r, pool, err, e)
-			return
-		}
+		v, difs, total, huellaA, huellaB := c.Version, c.Diferencias, c.Total, c.HuellaA, c.HuellaB
 		out := map[string]any{"coinciden": v.Coinciden != nil && *v.Coinciden, "total": total, "elementos": difs,
 			"huella_carga_a": huellaA}
 		if huellaB != "" {
@@ -132,7 +125,7 @@ func (s *Servidor) registrarPadron() {
 		e.Detalle = map[string]any{"proceso_id": id}
 		v, err := servicio.Aprobar(r.Context(), id, versionID, e, quienDe(r))
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, v)
@@ -146,12 +139,12 @@ func (s *Servidor) registrarPadron() {
 			Motivo string `json:"motivo"`
 		}
 		if err := LeerJSON(r, &cuerpo); err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		v, err := servicio.Rechazar(r.Context(), id, versionID, cuerpo.Motivo, e, quienDe(r))
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, v)
@@ -164,19 +157,20 @@ func (s *Servidor) registrarPadron() {
 		if !ok {
 			return
 		}
-		if _, err := proceso.Obtener(r.Context(), pool, id); err != nil {
-			ResponderError(w, r, pool, err, e)
+		if _, err := s.Dep.Servicios.Procesos.Obtener(r.Context(), id); err != nil {
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		q := r.URL.Query()
-		entradas, total, err := auditoria.Consultar(r.Context(), pool, id, q.Get("accion"), q.Get("resultado"), pagina, tamano)
+		entradas, total, err := s.Dep.Servicios.Auditoria.Consultar(r.Context(), auditoriacu.Filtro{ProcesoID: id,
+			Accion: q.Get("accion"), Resultado: q.Get("resultado"), Pagina: pagina, Tamano: tamano})
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
-		_, integra, err := auditoria.VerificarCadena(r.Context(), pool)
+		_, integra, err := s.Dep.Servicios.Auditoria.VerificarCadena(r.Context())
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, map[string]any{"total": total, "cadena_integra": integra, "elementos": entradas})

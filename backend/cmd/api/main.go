@@ -9,15 +9,19 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"serums/backend/internal/composicion"
+	integridadpg "serums/backend/internal/integridad/postgres"
+	publicacioncu "serums/backend/internal/publicacion/casosdeuso"
+	publicacionpg "serums/backend/internal/publicacion/postgres"
+	"serums/backend/internal/publicacion/sitio"
 	"syscall"
 	"time"
 
-	"serums/backend/internal/acceso"
+	accesopg "serums/backend/internal/acceso/postgres"
+	accesoweb "serums/backend/internal/acceso/web"
 	"serums/backend/internal/antivirus"
-	"serums/backend/internal/carga"
-	"serums/backend/internal/correccion"
+	correccionpg "serums/backend/internal/correccion/postgres"
 	"serums/backend/internal/httpapi"
-	"serums/backend/internal/integridad"
 	"serums/backend/internal/plataforma"
 	"serums/backend/internal/publicacion"
 )
@@ -49,28 +53,27 @@ func ejecutar() error {
 	}
 	defer pool.Close()
 
-	almacen := acceso.NuevoAlmacen(pool, cif)
-	bff, err := acceso.NuevoBFF(ctx, acceso.ConfigBFF{
+	almacen := accesopg.NuevoAlmacen(pool, cif)
+	bff, err := accesoweb.NuevoBFF(ctx, accesoweb.ConfigBFF{
 		Emisor: cfg.OIDCEmisor, ClienteID: cfg.OIDCClienteID, Secreto: cfg.OIDCSecreto,
 		URLRetorno: cfg.OIDCRetorno, URLWeb: cfg.WebURL, DuracionSesion: 8 * time.Hour,
-	}, almacen, pool)
+	}, almacen)
 	if err != nil {
 		return err
 	}
 
-	segundoPlano, err := httpapi.ProcesosEnSegundoPlano(cfg, pool, cif)
-	if err != nil {
-		return err
-	}
+	segundoPlano := composicion.SegundoPlano(pool, almacen)
 	// Antivirus de los archivos subidos (RNF-10, R-07); si clamd no responde, quedan pendientes.
 	escaner := antivirus.ClamAV{Direccion: cfg.ClamAVDireccion}
 	firmante, destino, err := publicacionDesde(cfg)
 	if err != nil {
 		return err
 	}
-	h, err := httpapi.NuevoServidor(httpapi.Dependencias{
+	// Raíz de composición (ADR 0001): los casos de uso se unen aquí con sus adaptadores.
+	cargas := composicion.NuevoServicioCargas(pool, cif, escaner)
+	h, err := composicion.NuevoServidor(composicion.Dependencias{
 		Pool: pool, Cifrador: cif, BFF: bff, Firmante: firmante, Publico: destino,
-		Antivirus: escaner,
+		Antivirus: escaner, Cargas: cargas, Sesiones: almacen,
 		Config: httpapi.ConfigServidor{Limites: httpapi.ConfigLimite{
 			UsuarioRPS: cfg.LimiteUsuarioRPS, CargasPorMinuto: cfg.LimiteCargasPorMinuto, IPRPS: cfg.LimiteIPRPS,
 		}},
@@ -86,7 +89,7 @@ func ejecutar() error {
 	}
 	// Tareas periódicas: limpieza de sesiones e idempotencia, verificación de huellas (R-22) y envío
 	// de las filas públicas (R-21).
-	verificador := &integridad.Servicio{Pool: pool, Cifrador: cif, Firmante: firmante, Publico: destino}
+	verificador := integridadpg.NuevoServicio(pool, cif, firmante, destino, nil)
 	segundoPlano.Tareas = append(segundoPlano.Tareas, httpapi.Tarea{Nombre: "verificar-huellas",
 		Cada: cfg.VerificacionIntervalo, Ejecutar: verificador.TareaPeriodica})
 	if firmante != nil {
@@ -94,20 +97,20 @@ func ejecutar() error {
 		if err != nil {
 			return err
 		}
-		enviador := &publicacion.Enviador{Pool: pool, Destino: destino, ClavePublica: publica, Plantilla: cfg.PublicacionPlantilla}
+		enviador := publicacionpg.NuevoEnviador(pool, destino, publica, cfg.PublicacionPlantilla)
 		segundoPlano.Tareas = append(segundoPlano.Tareas, httpapi.Tarea{Nombre: "enviar-publicaciones",
 			Cada: 30 * time.Second, Ejecutar: enviador.EnviarPendientes})
 	}
 	segundoPlano.Tareas = append(segundoPlano.Tareas, httpapi.Tarea{Nombre: "reanalizar-archivos", Cada: 5 * time.Minute,
 		Ejecutar: func(ctx context.Context) error {
-			if _, err := carga.Reanalizar(ctx, pool, cif, escaner, 50); err != nil {
+			if _, err := cargas.Reanalizar(ctx, 50); err != nil {
 				return err
 			}
 			// FR-083, T183: también los documentos de las resoluciones.
-			_, err := correccion.ReanalizarDocumentos(ctx, pool, cif, escaner, 50)
+			_, err := correccionpg.ReanalizarDocumentos(ctx, pool, cif, escaner, 50)
 			return err
 		}})
-	go segundoPlano.Ejecutar(ctx, almacen)
+	go segundoPlano.Ejecutar(ctx)
 
 	errSrv := make(chan error, 1)
 	go func() {
@@ -130,13 +133,13 @@ func ejecutar() error {
 
 // publicacionDesde lee la clave de firma y el destino de la página pública. Sin clave configurada
 // la API arranca sin publicar (entorno de desarrollo) y lo advierte.
-func publicacionDesde(cfg plataforma.Config) (*publicacion.Firmante, publicacion.Destino, error) {
-	var destino publicacion.Destino
+func publicacionDesde(cfg plataforma.Config) (*publicacion.Firmante, publicacioncu.Destino, error) {
+	var destino publicacioncu.Destino
 	switch cfg.PublicacionDestino {
 	case "github":
-		destino = publicacion.GitHub{Repo: cfg.GitHubRepo, Token: cfg.GitHubToken}
+		destino = sitio.GitHub{Repo: cfg.GitHubRepo, Token: cfg.GitHubToken}
 	case "local", "":
-		destino = publicacion.DirectorioLocal{Dir: cfg.PublicacionDirLocal}
+		destino = sitio.DirectorioLocal{Dir: cfg.PublicacionDirLocal}
 	default:
 		return nil, nil, fmt.Errorf("PUBLICACION_DESTINO desconocido: %s", cfg.PublicacionDestino)
 	}

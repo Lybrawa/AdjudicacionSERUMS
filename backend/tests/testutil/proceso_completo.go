@@ -8,9 +8,11 @@ import (
 
 	"serums/backend/internal/auditoria"
 	"serums/backend/internal/carga"
-	"serums/backend/internal/oferta"
-	"serums/backend/internal/padron"
-	"serums/backend/internal/proceso"
+	ofertacu "serums/backend/internal/oferta/casosdeuso"
+	ofertapg "serums/backend/internal/oferta/postgres"
+	padroncu "serums/backend/internal/padron/casosdeuso"
+	padronpg "serums/backend/internal/padron/postgres"
+	procesopg "serums/backend/internal/proceso/postgres"
 )
 
 // PadronMinimo es un padrón sintético de dos registros válido para la configuración de ejemplo.
@@ -31,7 +33,7 @@ func entradaDe(usuario string) (auditoria.Entrada, carga.Quien) {
 // VersionProceso devuelve la versión actual del proceso.
 func VersionProceso(t testing.TB, pool *pgxpool.Pool, id string) int {
 	t.Helper()
-	p, err := proceso.Obtener(context.Background(), pool, id)
+	p, err := procesopg.Obtener(context.Background(), pool, id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,14 +46,14 @@ func AprobarOferta(t testing.TB, pool *pgxpool.Pool, id string) string {
 	ctx := context.Background()
 	contenido := Leer(t, Testdata("oferta_tildes.csv"))
 	e, _ := entradaDe("admin1")
-	res, err := oferta.Cargador{Pool: pool, Cifrador: Cifrador(t)}.Cargar(ctx, oferta.Entrada{ProcesoID: id,
+	res, err := ofertapg.NuevoServicio(pool, Cifrador(t), nil).Cargar(ctx, ofertacu.Entrada{ProcesoID: id,
 		VersionVista: VersionProceso(t, pool, id), NombreArchivo: "oferta.csv", Contenido: contenido,
 		Tamano: int64(len(contenido)), Auditoria: e})
 	if err != nil || !res.Aceptada() {
 		t.Fatalf("cargar oferta: %v %+v", err, res)
 	}
 	ea, _ := entradaDe("aprobador1")
-	if _, err := oferta.Aprobar(ctx, pool, id, *res.VersionID, "RD 001-2026-DIGEP", ea); err != nil {
+	if _, err := ofertapg.NuevoServicio(pool, nil, nil).Aprobar(ctx, id, *res.VersionID, "RD 001-2026-DIGEP", ea); err != nil {
 		t.Fatalf("aprobar oferta: %v", err)
 	}
 	return *res.VersionID
@@ -61,16 +63,16 @@ func AprobarOferta(t testing.TB, pool *pgxpool.Pool, id string) string {
 func AprobarPadron(t testing.TB, pool *pgxpool.Pool, id, contenido string) string {
 	t.Helper()
 	ctx := context.Background()
-	s := padron.Servicio{Pool: pool, Cifrador: Cifrador(t)}
+	s := padronpg.NuevoServicio(pool, Cifrador(t), nil)
 	var version string
 	for _, u := range []string{"admin1", "admin2"} {
 		e, q := entradaDe(u)
-		res, err := s.Cargar(ctx, padron.Entrada{ProcesoID: id, VersionVista: VersionProceso(t, pool, id),
+		res, err := s.Cargar(ctx, padroncu.Entrada{ProcesoID: id, VersionVista: VersionProceso(t, pool, id),
 			NombreArchivo: "padron.csv", Contenido: []byte(contenido), Tamano: int64(len(contenido)), Auditoria: e, Quien: q})
 		if err != nil || !res.Aceptada() {
 			t.Fatalf("cargar padrón (%s): %v %+v", u, err, res)
 		}
-		version = res.PadronVersion.(*padron.Version).ID
+		version = res.PadronVersion.(*padroncu.VersionJSON).ID
 	}
 	ea, q := entradaDe("aprobador1")
 	if _, err := s.Aprobar(ctx, id, version, ea, q); err != nil {

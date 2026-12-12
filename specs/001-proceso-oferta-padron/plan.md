@@ -190,7 +190,9 @@ pagina-publica/              # Plantilla del sitio estático: index.html, _heade
 **Structure Decision**: aplicación web con dos proyectos, `backend/` y `frontend/`, más `deploy/`
 para el entorno local y `pagina-publica/` con la plantilla del sitio que se copia al repositorio
 público. Los paquetes de `internal/` siguen las áreas de la especificación, no capas
-técnicas, para que cada funcionalidad futura añada su propio paquete. La infraestructura de
+técnicas, para que cada funcionalidad futura añada su propio paquete. Dentro de cada paquete se
+aplica Clean Architecture (entidades en la raíz, `casosdeuso/` y adaptadores como `postgres/`),
+según [ADR 0001](../../docs/adr/0001-clean-architecture.md). La infraestructura de
 producción (servidores, réplicas, red) no se crea aquí: se planifica en la 005.
 
 ## Complexity Tracking

@@ -2,13 +2,14 @@ package contract
 
 import (
 	"regexp"
+	"serums/backend/internal/composicion"
 	"sort"
 	"strings"
 	"testing"
 
 	"github.com/getkin/kin-openapi/openapi3"
 
-	"serums/backend/internal/acceso"
+	accesoweb "serums/backend/internal/acceso/web"
 	"serums/backend/internal/antivirus"
 	"serums/backend/internal/httpapi"
 	"serums/backend/tests/testutil"
@@ -35,7 +36,7 @@ func TestRutasCoincidenConElContrato(t *testing.T) {
 
 	var srv *httpapi.Servidor
 	base := testutil.Postgres(t)
-	if _, err := httpapi.NuevoServidor(httpapi.Dependencias{
+	if _, err := composicion.NuevoServidor(composicion.Dependencias{
 		Pool: base.API, Cifrador: testutil.Cifrador(t), Config: httpapi.ConfigPrueba(),
 		Firmante: testutil.Firmante(t), Publico: &testutil.DestinoMemoria{}, Antivirus: &antivirus.Simulado{},
 		Extensiones: []func(*httpapi.Servidor){func(s *httpapi.Servidor) { srv = s }},
@@ -44,7 +45,7 @@ func TestRutasCoincidenConElContrato(t *testing.T) {
 	}
 	// Sin proveedor OIDC no se registran las rutas del inicio de sesión; se cuentan igual.
 	registradas := map[string]bool{}
-	for _, r := range append(srv.Rutas(), acceso.RutasBFF...) {
+	for _, r := range append(srv.Rutas(), accesoweb.RutasBFF...) {
 		registradas[normalizar(r)] = true
 	}
 

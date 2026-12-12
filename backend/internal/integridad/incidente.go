@@ -1,21 +1,58 @@
+// Package integridad describe los incidentes de integridad (entidades, ADR 0001): qué se verificó,
+// qué se alteró, cómo se avisa y cuándo se puede restaurar o resolver (R-22, RN-044 a RN-047).
+// Los casos de uso están en integridad/casosdeuso y el SQL en integridad/postgres.
 package integridad
 
 import (
-	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
-
-	"github.com/jackc/pgx/v5"
+	"time"
 
 	"serums/backend/internal/auditoria"
-	"serums/backend/internal/plataforma"
 	"serums/backend/internal/proceso"
 	"serums/backend/internal/publicacion"
 )
 
-// AccionDetectar es la acción de auditoría de un incidente detectado.
-const AccionDetectar = "INCIDENTE_DETECTAR"
+// Acciones de auditoría.
+const (
+	AccionDetectar  = "INCIDENTE_DETECTAR"
+	AccionRestaurar = "INCIDENTE_RESTAURAR"
+	AccionResolver  = "INCIDENTE_RESOLVER"
+)
+
+// Fuentes de restauración (RN-046).
+const (
+	FuenteSnapshot        = "SNAPSHOT"
+	FuenteArchivoOriginal = "ARCHIVO_ORIGINAL"
+)
+
+// Orígenes de una verificación.
+const (
+	OrigenPeriodica = "PERIODICA"
+	OrigenManual    = "MANUAL"
+)
+
+// Pasos de no retorno que deben verificar antes de abrirse (RN-044, FR-072).
+const (
+	PasoAbrirInscripcion    = "ABRIR_INSCRIPCION"     // funcionalidad 003
+	PasoPublicarOrdenMerito = "PUBLICAR_ORDEN_MERITO" // funcionalidad 004
+	PasoAbrirAdjudicacion   = "ABRIR_ADJUDICACION"    // funcionalidad 005, antes de cada sesión
+	PasoConfirmarReapertura = "CONFIRMAR_REAPERTURA"  // historia 7
+	PasoRecerrar            = "RECERRAR"              // historia 7
+)
+
+// Estados de un incidente.
+const (
+	Abierto             = "ABIERTO"
+	Restaurado          = "RESTAURADO"
+	EsperandoResolucion = "ESPERANDO_RESOLUCION"
+	Resuelto            = "RESUELTO"
+)
+
+// RolesAvisados reciben el aviso de un incidente (FR-074).
+var RolesAvisados = []string{"aprobador_digep", "auditor"}
 
 // InformeImpacto son los registros alterados y las adjudicaciones que dependen de ellos (RN-047).
 type InformeImpacto struct {
@@ -23,124 +60,152 @@ type InformeImpacto struct {
 	AdjudicacionesAfectadas []string         `json:"adjudicaciones_afectadas"`
 }
 
-// ultimoCierre devuelve el número del último cierre y sus huellas con su snapshot.
-func ultimoCierre(ctx context.Context, q plataforma.Consultor, procesoID string) (int, map[proceso.Elemento]huellaCierre, error) {
-	filas, err := q.Query(ctx, `SELECT cierre, elemento, version_id, valor, snapshot FROM huella
-		WHERE proceso_id = $1 AND cierre = (SELECT max(cierre) FROM huella WHERE proceso_id = $1)`, procesoID)
-	if err != nil {
-		return 0, nil, err
+// Completar deja listas vacías en lugar de nil, como pide el contrato.
+func (i *InformeImpacto) Completar() {
+	if i.RegistrosAlterados == nil {
+		i.RegistrosAlterados = []proceso.Cambio{}
 	}
-	defer filas.Close()
-	cierre := 0
-	out := map[proceso.Elemento]huellaCierre{}
-	for filas.Next() {
-		var h huellaCierre
-		var e string
-		if err := filas.Scan(&cierre, &e, &h.versionID, &h.valor, &h.snapshot); err != nil {
-			return 0, nil, err
-		}
-		out[proceso.Elemento(e)] = h
+	if i.AdjudicacionesAfectadas == nil {
+		i.AdjudicacionesAfectadas = []string{}
 	}
-	return cierre, out, filas.Err()
 }
 
-type huellaCierre struct {
-	versionID, valor string
-	snapshot         []byte
+// Incidente es el esquema Incidente del contrato.
+type Incidente struct {
+	ID                  string         `json:"id"`
+	ProcesoID           string         `json:"proceso_id"`
+	DetectadoEn         time.Time      `json:"detectado_en"`
+	Origen              string         `json:"origen"`
+	Elementos           []string       `json:"elementos"`
+	Estado              string         `json:"estado"`
+	EstadoProcesoPrevio string         `json:"estado_proceso_previo"`
+	HayAdjudicaciones   bool           `json:"hay_adjudicaciones"`
+	InformeImpacto      InformeImpacto `json:"informe_impacto"`
+	FuenteRestauracion  *string        `json:"fuente_restauracion"`
+	RestauradoPor       *string        `json:"restaurado_por"`
+	RestauradoEn        *time.Time     `json:"restaurado_en"`
+	ResolucionNumero    *string        `json:"resolucion_numero"`
+	ResueltoPor         *string        `json:"resuelto_por"`
+	ResueltoEn          *time.Time     `json:"resuelto_en"`
 }
 
-// AbrirIncidente, en una sola transacción: guarda el estado previo y pasa el proceso a
-// INTEGRIDAD_COMPROMETIDA, crea el incidente con la evidencia cifrada y el informe de impacto,
-// audita con el usuario sistema, avisa al Aprobador y al Auditor y encola la fila INCIDENTE
-// (RN-045, FR-073, FR-074, FR-076).
-func (s *Servicio) AbrirIncidente(ctx context.Context, procesoID, origen string, alterados []proceso.Elemento, solicitante auditoria.Entrada) (*string, error) {
-	var id string
-	err := plataforma.EnTransaccion(ctx, s.Pool, func(tx pgx.Tx) error {
-		p, err := proceso.BloquearProceso(ctx, tx, procesoID, 0)
-		if err != nil {
-			return err
-		}
-		if p.Estado == proceso.IntegridadComprometida {
-			return tx.QueryRow(ctx, `SELECT id FROM incidente WHERE proceso_id = $1 ORDER BY detectado_en DESC LIMIT 1`, procesoID).Scan(&id)
-		}
-		_, huellas, err := ultimoCierre(ctx, tx, procesoID)
-		if err != nil {
-			return err
-		}
-		evidencia := map[string]string{}
-		var informe InformeImpacto
-		var publicadas = map[string]string{}
-		var nombres []string
-		for _, e := range alterados {
-			h := huellas[e]
-			actual, err := proceso.Fuentes[e].Canonico(ctx, tx, h.versionID)
-			if err != nil {
-				return err
-			}
-			evidencia[string(e)] = actual
-			congelado, err := proceso.LeerSnapshot(s.Cifrador, h.snapshot)
-			if err == nil {
-				informe.RegistrosAlterados = append(informe.RegistrosAlterados, proceso.DiferenciasCanonicas(e, congelado, actual)...)
-			}
-			publicadas[claveElemento[e]] = h.valor
-			nombres = append(nombres, claveElemento[e])
-		}
-		if informe.RegistrosAlterados == nil {
-			informe.RegistrosAlterados = []proceso.Cambio{}
-		}
-		hay, err := s.adjudicaciones().HayAdjudicaciones(ctx, procesoID)
-		if err != nil {
-			return err
-		}
-		if hay {
-			if informe.AdjudicacionesAfectadas, err = s.adjudicaciones().DependientesDe(ctx, procesoID, informe.RegistrosAlterados); err != nil {
-				return err
-			}
-		}
-		if informe.AdjudicacionesAfectadas == nil {
-			informe.AdjudicacionesAfectadas = []string{}
-		}
-		textoEvidencia, err := json.Marshal(evidencia)
-		if err != nil {
-			return err
-		}
-		cifrada, err := proceso.Snapshot(s.Cifrador, string(textoEvidencia))
-		if err != nil {
-			return err
-		}
-		elementos := make([]string, len(alterados))
-		for i, e := range alterados {
-			elementos[i] = string(e)
-		}
-		if err := tx.QueryRow(ctx, `INSERT INTO incidente (proceso_id, origen, elementos, estado_proceso_previo, hay_adjudicaciones,
-			evidencia, informe_impacto) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-			procesoID, origen, elementos, p.Estado, hay, cifrada, informe).Scan(&id); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `UPDATE proceso SET estado_previo = estado, estado = 'INTEGRIDAD_COMPROMETIDA',
-			version = version + 1 WHERE id = $1`, procesoID); err != nil {
-			return err
-		}
-		texto := fmt.Sprintf("Incidente de integridad en el proceso %s: no coincide la huella de %s. El proceso quedó bloqueado.",
-			p.Nombre(), strings.Join(nombres, ", "))
-		for _, rol := range []string{"aprobador_digep", "auditor"} {
-			if _, err := tx.Exec(ctx, `INSERT INTO aviso (rol_destino, proceso_id, incidente_id, texto) VALUES ($1, $2, $3, $4)`,
-				rol, procesoID, id, texto); err != nil {
-				return err
-			}
-		}
-		if s.Firmante != nil {
-			descripcion := "Se detectó una alteración en: " + strings.Join(nombres, ", ") + ". El proceso está bloqueado."
-			if _, err := s.Firmante.Encolar(ctx, tx, p, publicacion.TipoIncidente, publicadas, nil, descripcion); err != nil {
-				return err
-			}
-		}
-		return auditoria.Registrar(ctx, tx, auditoria.Entrada{Usuario: auditoria.UsuarioSistema, Rol: "-", IP: solicitante.IP,
-			Accion: AccionDetectar, ElementoTipo: "incidente", ElementoID: id, Resultado: auditoria.Permitido,
-			Detalle: map[string]any{"proceso_id": procesoID, "origen": origen, "elementos": elementos, "solicitado_por": solicitadoPor(solicitante)}})
-	})
-	if err != nil {
+// Bloqueado es lo que se lee de un incidente al tomarlo para restaurarlo o resolverlo.
+type Bloqueado struct {
+	ID, ProcesoID, Estado, EstadoPrevio string
+	Elementos                           []string
+}
+
+// Aviso es el esquema Aviso del contrato.
+type Aviso struct {
+	ID          string    `json:"id"`
+	ProcesoID   string    `json:"proceso_id"`
+	IncidenteID *string   `json:"incidente_id"`
+	Texto       string    `json:"texto"`
+	CreadoEn    time.Time `json:"creado_en"`
+	Leido       bool      `json:"leido"`
+}
+
+// Resultado es la verificación de un elemento (resultados[] del contrato).
+type Resultado struct {
+	Elemento    proceso.Elemento `json:"elemento"`
+	Guardada    string           `json:"guardada"`
+	Publicada   *string          `json:"publicada"`
+	Recalculada string           `json:"recalculada"`
+	Coincide    bool             `json:"coincide"`
+}
+
+// HuellaCierre es la huella de un elemento en el último cierre, con su snapshot cifrado.
+type HuellaCierre struct {
+	VersionID, Valor string
+	Snapshot         []byte
+}
+
+// NoEncontrado es el rechazo de un incidente que no existe.
+func NoEncontrado() error { return proceso.NoEncontrado("NO_ENCONTRADO", "El incidente no existe") }
+
+// AvisoNoEncontrado es el rechazo de un aviso que no existe o no es para el usuario.
+func AvisoNoEncontrado() error { return proceso.NoEncontrado("NO_ENCONTRADO", "El aviso no existe") }
+
+// ExigirAbierto: solo se restaura un incidente abierto.
+func ExigirAbierto(estado string) error {
+	if estado != Abierto {
+		return proceso.Conflicto("INCIDENTE_NO_ABIERTO", "Solo se restaura un incidente abierto")
+	}
+	return nil
+}
+
+// ExigirResoluble: se resuelve un incidente restaurado o que espera una resolución.
+func ExigirResoluble(estado string) error {
+	if estado != Restaurado && estado != EsperandoResolucion {
+		return proceso.Conflicto("INCIDENTE_NO_RESOLUBLE", "Primero hay que restaurar o dejar el incidente esperando una resolución")
+	}
+	return nil
+}
+
+// ValidarResolucion recorta y valida el número y la descripción de la resolución (FR-078).
+func ValidarResolucion(numero, descripcion string) (string, string, error) {
+	numero, descripcion = strings.TrimSpace(numero), strings.TrimSpace(descripcion)
+	if n := len([]rune(numero)); n < 3 || n > 80 {
+		return "", "", proceso.Invalido("DATOS_INVALIDOS", "El número de la resolución es obligatorio (de 3 a 80 caracteres)")
+	}
+	if n := len([]rune(descripcion)); n < 5 || n > 4000 {
+		return "", "", proceso.Invalido("DATOS_INVALIDOS", "La descripción es obligatoria (de 5 a 4000 caracteres)")
+	}
+	return numero, descripcion, nil
+}
+
+// SolicitadoPor describe quién pidió la verificación, para la auditoría.
+func SolicitadoPor(e auditoria.Entrada) string {
+	if e.Usuario == "" {
+		return auditoria.UsuarioSistema
+	}
+	return strings.TrimSpace(e.Usuario + " (" + e.Rol + ")")
+}
+
+// TextoAviso es el aviso al Aprobador y al Auditor (FR-074).
+func TextoAviso(p *proceso.Proceso, nombres []string) string {
+	return fmt.Sprintf("Incidente de integridad en el proceso %s: no coincide la huella de %s. El proceso quedó bloqueado.",
+		p.Nombre(), strings.Join(nombres, ", "))
+}
+
+// DescripcionIncidente es la descripción de la fila pública INCIDENTE.
+func DescripcionIncidente(nombres []string) string {
+	return "Se detectó una alteración en: " + strings.Join(nombres, ", ") + ". El proceso está bloqueado."
+}
+
+// ComparacionPublica compara una huella recalculada también con la publicada, si la hay.
+func ComparacionPublica(c proceso.Comparacion, publicadas map[string]string) Resultado {
+	r := Resultado{Elemento: c.Elemento, Guardada: c.Guardada, Recalculada: c.Recalculada, Coincide: c.Coincide}
+	if v, ok := publicadas[publicacion.ClaveElemento[c.Elemento]]; ok {
+		r.Publicada = &v
+		r.Coincide = r.Coincide && v == c.Recalculada
+	}
+	return r
+}
+
+// ErrCopiaAtrasada indica que la copia pública aún no tiene la última fila guardada.
+var ErrCopiaAtrasada = errors.New("la copia pública aún no tiene la última fila")
+
+// HuellasPublicadas lee del archivo público del proceso las huellas de la última fila que no es un
+// INCIDENTE. Si esa fila no es la última guardada (ultima), la copia va atrasada: devuelve
+// ErrCopiaAtrasada y no se compara con ella (R-22).
+func HuellasPublicadas(archivo []byte, ultima int) (map[string]string, error) {
+	var filas []struct {
+		Secuencia int               `json:"secuencia"`
+		Tipo      string            `json:"tipo"`
+		Huellas   map[string]string `json:"huellas"`
+	}
+	if err := json.Unmarshal(archivo, &filas); err != nil {
 		return nil, err
 	}
-	return &id, nil
+	for i := len(filas) - 1; i >= 0; i-- {
+		if filas[i].Tipo == publicacion.TipoIncidente {
+			continue
+		}
+		if filas[i].Secuencia != ultima {
+			return nil, fmt.Errorf("%w (publicada %d, guardada %d)", ErrCopiaAtrasada, filas[i].Secuencia, ultima)
+		}
+		return filas[i].Huellas, nil
+	}
+	return nil, nil
 }

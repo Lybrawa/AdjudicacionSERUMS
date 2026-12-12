@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	publicacioncu "serums/backend/internal/publicacion/casosdeuso"
+	publicacionpg "serums/backend/internal/publicacion/postgres"
 	"testing"
 	"time"
 
@@ -30,7 +32,7 @@ func TestHistoria8PublicacionDelCierre(t *testing.T) {
 	destino := &testutil.DestinoMemoria{Fallos: 2}
 	firmante := testutil.Firmante(t)
 	_, publica, _ := firmante.PEM()
-	env := &publicacion.Enviador{Pool: a.base.API, Destino: destino, ClavePublica: publica,
+	env := &publicacioncu.Enviador{Envios: publicacionpg.Envios{Pool: a.base.API}, Destino: destino, ClavePublica: publica,
 		Espera: func(int) time.Duration { return 0 }}
 	for i := 0; i < 3; i++ {
 		if err := env.EnviarPendientes(context.Background()); err != nil {

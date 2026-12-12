@@ -1,6 +1,7 @@
 package auditoria
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 )
@@ -65,5 +66,22 @@ func TestHashAnteriorCambiadoRompeLaCadena(t *testing.T) {
 	regs[3].HashAnterior = regs[1].Hash
 	if pos, ok := VerificarRegistros(regs); ok || pos != regs[3].ID {
 		t.Fatalf("esperaba ruptura en %d, obtuve ok=%v pos=%d", regs[3].ID, ok, pos)
+	}
+}
+
+func TestPrepararFijaLosValoresGuardados(t *testing.T) {
+	ahora := time.Date(2026, 12, 1, 10, 0, 0, 123456789, time.FixedZone("PET", -5*3600))
+	e := Preparar(Entrada{Detalle: map[string]any{"n": 1}}, ahora)
+	if !e.OcurridoEn.Equal(ahora.Truncate(time.Microsecond)) || e.OcurridoEn.Location() != time.UTC ||
+		e.Resultado != Permitido || e.Rol != "-" || e.Detalle["n"] != json.Number("1") {
+		t.Fatalf("%+v", e)
+	}
+	fija := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	e = Preparar(Entrada{OcurridoEn: fija, Resultado: Rechazado, Rol: "auditor"}, ahora)
+	if !e.OcurridoEn.Equal(fija) || e.Resultado != Rechazado || e.Rol != "auditor" || e.Detalle != nil {
+		t.Fatalf("%+v", e)
+	}
+	if DecodificarDetalle([]byte("no es json")) != nil || DecodificarDetalle([]byte("{}")) != nil {
+		t.Fatal("un detalle vacío o ilegible se lee como nil")
 	}
 }

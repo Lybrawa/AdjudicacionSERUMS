@@ -5,12 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	integridadcu "serums/backend/internal/integridad/casosdeuso"
+	integridadpg "serums/backend/internal/integridad/postgres"
+	publicacioncu "serums/backend/internal/publicacion/casosdeuso"
+	publicacionpg "serums/backend/internal/publicacion/postgres"
 	"strings"
 	"testing"
 
 	"serums/backend/internal/integridad"
 	"serums/backend/internal/proceso"
-	"serums/backend/internal/publicacion"
 	"serums/backend/tests/testutil"
 )
 
@@ -23,15 +26,15 @@ func (a *api) cerrado() string {
 		a.t.Fatalf("cierre: %d %s", code, cuerpo)
 	}
 	_, publica, _ := testutil.Firmante(a.t).PEM()
-	env := &publicacion.Enviador{Pool: a.base.API, Destino: a.publico, ClavePublica: publica}
+	env := &publicacioncu.Enviador{Envios: publicacionpg.Envios{Pool: a.base.API}, Destino: a.publico, ClavePublica: publica}
 	if err := env.EnviarPendientes(context.Background()); err != nil {
 		a.t.Fatal(err)
 	}
 	return id
 }
 
-func (a *api) servicioIntegridad() *integridad.Servicio {
-	return &integridad.Servicio{Pool: a.base.API, Cifrador: testutil.Cifrador(a.t), Firmante: testutil.Firmante(a.t), Publico: a.publico}
+func (a *api) servicioIntegridad() *integridadcu.Servicio {
+	return integridadpg.NuevoServicio(a.base.API, testutil.Cifrador(a.t), testutil.Firmante(a.t), a.publico, nil)
 }
 
 // alterarNota cambia una nota del padrón congelado fuera del sistema (superusuario).

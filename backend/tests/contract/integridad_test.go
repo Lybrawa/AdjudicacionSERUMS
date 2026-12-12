@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"serums/backend/internal/auditoria"
-	"serums/backend/internal/proceso"
+	procesopg "serums/backend/internal/proceso/postgres"
 	"serums/backend/tests/testutil"
 )
 
@@ -16,7 +16,7 @@ func TestContratoIntegridad(t *testing.T) {
 	aprobador, auditor := a.Sesion("aprobador1"), a.Sesion("auditor1")
 	ctx := context.Background()
 	id := testutil.ProcesoCompleto(t, a.Base.API)
-	if _, _, err := proceso.MarcarListo(ctx, a.Base.API, testutil.Cifrador(t), id, testutil.VersionProceso(t, a.Base.API, id),
+	if _, _, err := procesopg.NuevoServicio(a.Base.API, testutil.Cifrador(t)).MarcarListo(ctx, id, testutil.VersionProceso(t, a.Base.API, id),
 		auditoria.Entrada{Usuario: "admin1", Rol: "administrador_funcional"}); err != nil {
 		t.Fatal(err)
 	}

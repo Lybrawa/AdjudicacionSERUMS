@@ -74,3 +74,17 @@ func TestLimitadorCasosLimite(t *testing.T) {
 		t.Fatalf("limitadores tras la purga automática: %d", l.Cantidad())
 	}
 }
+
+func TestStatusDeCadaTipoDeRechazo(t *testing.T) {
+	casos := map[proceso.Tipo]int{
+		proceso.TipoConflicto: http.StatusConflict, proceso.TipoNoEncontrado: http.StatusNotFound,
+		proceso.TipoProhibido: http.StatusForbidden, proceso.TipoInvalido: http.StatusUnprocessableEntity,
+		proceso.TipoPeticion: http.StatusBadRequest, proceso.TipoPrecondicion: http.StatusPreconditionFailed,
+		proceso.TipoMuyGrande: http.StatusRequestEntityTooLarge,
+	}
+	for tipo, status := range casos {
+		if got := StatusDe(tipo); got != status {
+			t.Errorf("tipo %d: %d, se esperaba %d", tipo, got, status)
+		}
+	}
+}

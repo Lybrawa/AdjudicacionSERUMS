@@ -9,6 +9,7 @@ import (
 	"serums/backend/internal/acceso"
 	"serums/backend/internal/carga"
 	"serums/backend/internal/oferta"
+	ofertacu "serums/backend/internal/oferta/casosdeuso"
 	"serums/backend/internal/proceso"
 )
 
@@ -30,7 +31,7 @@ func LeerArchivo(w http.ResponseWriter, r *http.Request) (*ArchivoSubido, error)
 	r.Body = http.MaxBytesReader(w, r.Body, LimiteCuerpoArchivo)
 	mr, err := r.MultipartReader()
 	if err != nil {
-		return nil, proceso.NuevoRechazo(http.StatusBadRequest, "DATOS_INVALIDOS", "Envíe el archivo como multipart/form-data")
+		return nil, proceso.PeticionInvalida("DATOS_INVALIDOS", "Envíe el archivo como multipart/form-data")
 	}
 	var a *ArchivoSubido
 	campos := map[string]string{}
@@ -76,7 +77,7 @@ func LeerArchivo(w http.ResponseWriter, r *http.Request) (*ArchivoSubido, error)
 		}
 	}
 	if a == nil {
-		return nil, proceso.NuevoRechazo(http.StatusBadRequest, "DATOS_INVALIDOS", "Falta el campo archivo")
+		return nil, proceso.PeticionInvalida("DATOS_INVALIDOS", "Falta el campo archivo")
 	}
 	a.Campos = campos
 	return a, nil
@@ -93,33 +94,33 @@ func entero(r *http.Request, nombre string, defecto, min, max int) (int, bool) {
 
 // registrarOferta añade las rutas de la historia 2 (T075).
 func (s *Servidor) registrarOferta() {
-	pool := s.Dep.Pool
-	cargador := oferta.Cargador{Pool: pool, Cifrador: s.Dep.Cifrador, Antivirus: s.Dep.Antivirus}
+	rech := s.Dep.Servicios.Rechazos
+	servicio := s.Dep.Servicios.Oferta
 
 	s.Ruta("POST /procesos/{procesoId}/oferta/cargas", acceso.AccionOfertaCargar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, oferta.AccionCargar, "proceso", id)
 		visto, ok := numeroIfMatch(r)
 		if !ok {
-			ResponderError(w, r, pool, proceso.NuevoRechazo(http.StatusPreconditionFailed, "PRECONDICION_FALLIDA",
+			ResponderError(w, r, rech, proceso.Precondicion("PRECONDICION_FALLIDA",
 				"Falta la cabecera If-Match con la versión del proceso que se estaba viendo"), e)
 			return
 		}
 		institucion, ok := institucionPropia(r)
 		if !ok {
-			ResponderError(w, r, pool, sinInstitucion(), e)
+			ResponderError(w, r, rech, sinInstitucion(), e)
 			return
 		}
 		archivo, err := LeerArchivo(w, r)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
-		res, err := cargador.Cargar(r.Context(), oferta.Entrada{ProcesoID: id, VersionVista: visto,
+		res, err := servicio.Cargar(r.Context(), ofertacu.Entrada{ProcesoID: id, VersionVista: visto,
 			NombreArchivo: archivo.Nombre, Contenido: archivo.Contenido, Tamano: archivo.Tamano, Auditoria: e,
 			Institucion: institucion})
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		status := http.StatusCreated
@@ -132,20 +133,20 @@ func (s *Servidor) registrarOferta() {
 	s.Ruta("GET /procesos/{procesoId}/oferta", acceso.AccionOfertaConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, string(acceso.AccionOfertaConsultar), "proceso", id)
-		if _, err := proceso.Obtener(r.Context(), pool, id); err != nil {
-			ResponderError(w, r, pool, err, e)
+		if _, err := s.Dep.Servicios.Procesos.Obtener(r.Context(), id); err != nil {
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		ambito := oferta.AmbitoNacional
 		if institucion, ok := institucionPropia(r); !ok {
-			ResponderError(w, r, pool, sinInstitucion(), e)
+			ResponderError(w, r, rech, sinInstitucion(), e)
 			return
 		} else if institucion != "" {
 			ambito = institucion // una institución ve su carga parcial, nunca la nacional (FR-033)
 		}
-		v, err := oferta.Vigente(r.Context(), pool, id, ambito)
+		v, err := servicio.Vigente(r.Context(), id, ambito)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, v)
@@ -154,28 +155,28 @@ func (s *Servidor) registrarOferta() {
 	s.Ruta("GET /procesos/{procesoId}/oferta/versiones", acceso.AccionOfertaConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, string(acceso.AccionOfertaConsultar), "proceso", id)
-		if _, err := proceso.Obtener(r.Context(), pool, id); err != nil {
-			ResponderError(w, r, pool, err, e)
+		if _, err := s.Dep.Servicios.Procesos.Obtener(r.Context(), id); err != nil {
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		ambito := r.URL.Query().Get("ambito")
 		institucion, ok := institucionPropia(r)
 		switch {
 		case !ok:
-			ResponderError(w, r, pool, sinInstitucion(), e)
+			ResponderError(w, r, rech, sinInstitucion(), e)
 			return
 		case institucion != "" && ambito == "":
 			ambito = institucion
 		case institucion != "" && ambito != institucion:
-			ResponderError(w, r, pool, proceso.NuevoRechazo(http.StatusForbidden, "PERMISO_DENEGADO",
+			ResponderError(w, r, rech, proceso.Prohibido("PERMISO_DENEGADO",
 				"Solo puede consultar las versiones de la oferta de su institución"), e)
 			return
 		case ambito == "":
 			ambito = oferta.AmbitoNacional
 		}
-		vs, err := oferta.Versiones(r.Context(), pool, id, ambito)
+		vs, err := servicio.Versiones(r.Context(), id, ambito)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, vs)
@@ -189,12 +190,12 @@ func (s *Servidor) registrarOferta() {
 			Resolucion string `json:"resolucion"`
 		}
 		if err := LeerJSON(r, &cuerpo); err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
-		v, err := oferta.Aprobar(r.Context(), pool, id, versionID, cuerpo.Resolucion, e)
+		v, err := servicio.Aprobar(r.Context(), id, versionID, cuerpo.Resolucion, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, v)
@@ -208,12 +209,12 @@ func (s *Servidor) registrarOferta() {
 			Observaciones string `json:"observaciones"`
 		}
 		if err := LeerJSON(r, &cuerpo); err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
-		v, err := oferta.Devolver(r.Context(), pool, id, versionID, cuerpo.Observaciones, e)
+		v, err := servicio.Devolver(r.Context(), id, versionID, cuerpo.Observaciones, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, v)
@@ -225,33 +226,20 @@ func (s *Servidor) registrarOferta() {
 		pagina, ok1 := entero(r, "pagina", 1, 1, 1_000_000)
 		tamano, ok2 := entero(r, "tamano", 50, 1, 200)
 		if !ok1 || !ok2 {
-			ResponderError(w, r, pool, proceso.NuevoRechazo(http.StatusBadRequest, "DATOS_INVALIDOS",
+			ResponderError(w, r, rech, proceso.PeticionInvalida("DATOS_INVALIDOS",
 				"pagina debe ser ≥ 1 y tamano entre 1 y 200"), e)
 			return
 		}
 		institucion, ok := institucionPropia(r)
 		if !ok {
-			ResponderError(w, r, pool, sinInstitucion(), e)
-			return
-		}
-		v, err := oferta.VersionDe(r.Context(), pool, id, versionID)
-		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, sinInstitucion(), e)
 			return
 		}
 		q := r.URL.Query()
-		filtro := q.Get("institucion")
-		if institucion != "" {
-			// Una institución no sabe siquiera que existen las versiones de otra (FR-033).
-			if v.Ambito != institucion {
-				ResponderError(w, r, pool, proceso.NuevoRechazo(http.StatusNotFound, "NO_ENCONTRADO", "La versión no existe"), e)
-				return
-			}
-			filtro = institucion
-		}
-		plazas, total, err := oferta.Plazas(r.Context(), pool, versionID, q.Get("profesion"), filtro, pagina, tamano)
+		plazas, total, err := servicio.Plazas(r.Context(), id, versionID, ofertacu.FiltroPlazas{Profesion: q.Get("profesion"),
+			Institucion: q.Get("institucion"), Propia: institucion, Pagina: pagina, Tamano: tamano})
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, map[string]any{"total": total, "elementos": plazas})
@@ -260,13 +248,13 @@ func (s *Servidor) registrarOferta() {
 	s.Ruta("GET /procesos/{procesoId}/oferta/instituciones", acceso.AccionOfertaAvance, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, string(acceso.AccionOfertaAvance), "proceso", id)
-		if _, err := proceso.Obtener(r.Context(), pool, id); err != nil {
-			ResponderError(w, r, pool, err, e)
+		if _, err := s.Dep.Servicios.Procesos.Obtener(r.Context(), id); err != nil {
+			ResponderError(w, r, rech, err, e)
 			return
 		}
-		avance, err := oferta.Avance(r.Context(), pool, id)
+		avance, err := servicio.Avance(r.Context(), id)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, avance)
@@ -277,13 +265,13 @@ func (s *Servidor) registrarOferta() {
 		e := EntradaDe(r, oferta.AccionConsolidar, "proceso", id)
 		visto, ok := numeroIfMatch(r)
 		if !ok {
-			ResponderError(w, r, pool, proceso.NuevoRechazo(http.StatusPreconditionFailed, "PRECONDICION_FALLIDA",
+			ResponderError(w, r, rech, proceso.Precondicion("PRECONDICION_FALLIDA",
 				"Falta la cabecera If-Match con la versión del proceso que se estaba viendo"), e)
 			return
 		}
-		c, err := oferta.Consolidar(r.Context(), pool, id, visto, e)
+		c, err := servicio.Consolidar(r.Context(), id, visto, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusCreated, c)
@@ -301,6 +289,6 @@ func institucionPropia(r *http.Request) (string, bool) {
 }
 
 func sinInstitucion() error {
-	return proceso.NuevoRechazo(http.StatusForbidden, "PERMISO_DENEGADO",
+	return proceso.Prohibido("PERMISO_DENEGADO",
 		"Su usuario de institución ofertante no tiene una institución asignada")
 }

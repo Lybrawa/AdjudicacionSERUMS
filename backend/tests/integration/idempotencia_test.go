@@ -3,9 +3,9 @@ package integration
 import (
 	"context"
 	"net/http"
+	httpapipg "serums/backend/internal/httpapi/postgres"
 	"testing"
 
-	"serums/backend/internal/httpapi"
 	"serums/backend/tests/testutil"
 )
 
@@ -31,7 +31,7 @@ func TestIdempotenciaConLaBase(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	almacen := httpapi.AlmacenIdempotenciaPG{Pool: a.base.API}
+	almacen := httpapipg.Idempotencia{Pool: a.base.API}
 	if r, err := almacen.Buscar(ctx, "no-existe", "admin1"); r != nil || err != nil {
 		t.Fatalf("clave desconocida: %v %v", r, err)
 	}
@@ -51,7 +51,7 @@ func TestIdempotenciaConLaBase(t *testing.T) {
 	}
 	pool, fallas := a.base.PoolConFallas(t)
 	fallas.Armar(1)
-	if _, err := (httpapi.AlmacenIdempotenciaPG{Pool: pool}).Buscar(ctx, clave, "admin1"); err == nil {
+	if _, err := (httpapipg.Idempotencia{Pool: pool}).Buscar(ctx, clave, "admin1"); err == nil {
 		t.Fatal("si la base falla, buscar debe fallar")
 	}
 }

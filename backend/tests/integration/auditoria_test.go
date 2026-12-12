@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"serums/backend/internal/auditoria"
+	auditoriacu "serums/backend/internal/auditoria/casosdeuso"
+	auditoriapg "serums/backend/internal/auditoria/postgres"
 	"serums/backend/internal/plataforma"
 	"serums/backend/tests/testutil"
 
@@ -16,7 +18,7 @@ func registrarVarias(t *testing.T, b *testutil.BaseDePrueba, n int) {
 	ctx := context.Background()
 	for i := 0; i < n; i++ {
 		err := plataforma.EnTransaccion(ctx, b.API, func(tx pgx.Tx) error {
-			return auditoria.Registrar(ctx, tx, auditoria.Entrada{
+			return auditoriapg.Registrar(ctx, tx, auditoria.Entrada{
 				Usuario: "admin1", Rol: "administrador_funcional", Accion: "PRUEBA",
 				ElementoTipo: "proceso", ElementoID: "p", Resultado: auditoria.Permitido,
 				Detalle: map[string]any{"i": i},
@@ -51,7 +53,7 @@ func TestCadenaRotaPorAlteracionDirecta(t *testing.T) {
 	registrarVarias(t, b, 4)
 	ctx := context.Background()
 
-	if pos, ok, err := auditoria.VerificarCadena(ctx, b.API); err != nil || !ok {
+	if pos, ok, err := (&auditoriacu.Servicio{Repo: auditoriapg.Repositorio{DB: b.API}}).VerificarCadena(ctx); err != nil || !ok {
 		t.Fatalf("la cadena recién creada debe estar íntegra (pos=%d, err=%v)", pos, err)
 	}
 
@@ -61,7 +63,7 @@ func TestCadenaRotaPorAlteracionDirecta(t *testing.T) {
 		"UPDATE auditoria SET usuario = 'intruso' WHERE id = 2",
 		"ALTER TABLE auditoria ENABLE TRIGGER auditoria_sin_cambios",
 	)
-	pos, ok, err := auditoria.VerificarCadena(ctx, b.API)
+	pos, ok, err := (&auditoriacu.Servicio{Repo: auditoriapg.Repositorio{DB: b.API}}).VerificarCadena(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

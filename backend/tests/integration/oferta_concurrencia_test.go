@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"serums/backend/internal/httpapi"
-	"serums/backend/internal/oferta"
+	ofertacu "serums/backend/internal/oferta/casosdeuso"
 	"serums/backend/tests/testutil"
 )
 
@@ -65,8 +65,8 @@ func TestHistoria2CargaCortadaNoDejaRastro(t *testing.T) {
 	plazas := a.contar("SELECT count(*) FROM plaza")
 
 	ctx, cancelar := context.WithCancel(context.Background())
-	oferta.GanchoAntesDeInsertar = func() { cancelar() }
-	t.Cleanup(func() { oferta.GanchoAntesDeInsertar = nil })
+	ofertacu.GanchoAntesDeInsertar = func() { cancelar() }
+	t.Cleanup(func() { ofertacu.GanchoAntesDeInsertar = nil })
 
 	cuerpo, tipo := testutil.Multipart(t, "oferta_tildes.csv", archivo)
 	req := httptest.NewRequest(http.MethodPost, httpapi.Prefijo+"/procesos/"+id+"/oferta/cargas", bytes.NewReader(cuerpo)).WithContext(ctx)

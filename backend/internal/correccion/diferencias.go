@@ -1,7 +1,6 @@
 package correccion
 
 import (
-	"net/http"
 	"strings"
 
 	"serums/backend/internal/proceso"
@@ -126,7 +125,7 @@ func (inf *Informe) Error() error {
 			break
 		}
 	}
-	r := proceso.NuevoRechazo(http.StatusUnprocessableEntity, codigo, detalle+"; revise el informe de cambios")
+	r := proceso.Invalido(codigo, detalle+"; revise el informe de cambios")
 	r.Extra = map[string]any{"informe": inf}
 	return r
 }

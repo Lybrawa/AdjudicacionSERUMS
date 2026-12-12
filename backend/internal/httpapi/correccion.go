@@ -24,7 +24,7 @@ func leerDocumento(w http.ResponseWriter, r *http.Request, campoArchivo string) 
 	r.Body = http.MaxBytesReader(w, r.Body, correccion.TamanoMaximoDocumento+8*LimiteCampoDocumento)
 	mr, err := r.MultipartReader()
 	if err != nil {
-		return nil, nil, proceso.NuevoRechazo(http.StatusBadRequest, "DATOS_INVALIDOS", "Envíe el formulario como multipart/form-data")
+		return nil, nil, proceso.PeticionInvalida("DATOS_INVALIDOS", "Envíe el formulario como multipart/form-data")
 	}
 	var doc *correccion.Documento
 	campos := map[string]string{}
@@ -42,7 +42,7 @@ func leerDocumento(w http.ResponseWriter, r *http.Request, campoArchivo string) 
 				return nil, nil, err
 			}
 			if excede {
-				return nil, nil, proceso.NuevoRechazo(http.StatusBadRequest, "DATOS_INVALIDOS",
+				return nil, nil, proceso.PeticionInvalida("DATOS_INVALIDOS",
 					"El campo "+parte.FormName()+" supera el tamaño máximo")
 			}
 			campos[parte.FormName()] = string(valor)
@@ -75,7 +75,7 @@ func datosResolucion(campos map[string]string) (correccion.EntradaResolucion, er
 	dec := json.NewDecoder(strings.NewReader(campos["datos"]))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&in); err != nil {
-		return in, proceso.NuevoRechazo(http.StatusBadRequest, "DATOS_INVALIDOS",
+		return in, proceso.PeticionInvalida("DATOS_INVALIDOS",
 			"El campo datos debe ser el JSON de la resolución: "+err.Error())
 	}
 	return in, nil
@@ -89,23 +89,16 @@ func enmascarar(r *http.Request) bool {
 
 // registrarCorreccion añade las rutas de la historia 7 (T146 a T148).
 func (s *Servidor) registrarCorreccion() {
-	pool := s.Dep.Pool
-	svc := &correccion.Servicio{Pool: pool, Cifrador: s.Dep.Cifrador, Antivirus: s.Dep.Antivirus}
+	rech := s.Dep.Servicios.Rechazos
+	svc := s.Dep.Servicios.Correccion
 
 	s.Ruta("GET /procesos/{procesoId}/resoluciones", acceso.AccionResolucionConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, string(acceso.AccionResolucionConsultar), "proceso", id)
-		if _, err := proceso.Obtener(r.Context(), pool, id); err != nil {
-			ResponderError(w, r, pool, err, e)
-			return
-		}
-		rs, err := correccion.ListarResoluciones(r.Context(), pool, id)
+		rs, err := svc.ListarResoluciones(r.Context(), id)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
-		}
-		if rs == nil {
-			rs = []*correccion.Resolucion{}
 		}
 		EscribirJSON(w, http.StatusOK, rs)
 	})
@@ -115,17 +108,17 @@ func (s *Servidor) registrarCorreccion() {
 		e := EntradaDe(r, correccion.AccionRegistrarResolucion, "proceso", id)
 		doc, campos, err := leerDocumento(w, r, "documento")
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		in, err := datosResolucion(campos)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		res, err := svc.Registrar(r.Context(), id, in, doc, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusCreated, res)
@@ -133,9 +126,9 @@ func (s *Servidor) registrarCorreccion() {
 
 	s.Ruta("GET /resoluciones/{resolucionId}", acceso.AccionResolucionConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("resolucionId")
-		res, err := correccion.ObtenerResolucion(r.Context(), pool, id)
+		res, err := svc.ObtenerResolucion(r.Context(), id)
 		if err != nil {
-			ResponderError(w, r, pool, err, EntradaDe(r, string(acceso.AccionResolucionConsultar), "resolucion", id))
+			ResponderError(w, r, rech, err, EntradaDe(r, string(acceso.AccionResolucionConsultar), "resolucion", id))
 			return
 		}
 		EscribirJSON(w, http.StatusOK, res)
@@ -146,17 +139,17 @@ func (s *Servidor) registrarCorreccion() {
 		e := EntradaDe(r, correccion.AccionActualizarResolucion, "resolucion", id)
 		doc, campos, err := leerDocumento(w, r, "documento")
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		in, err := datosResolucion(campos)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		res, err := svc.Actualizar(r.Context(), id, in, doc, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, res)
@@ -167,7 +160,7 @@ func (s *Servidor) registrarCorreccion() {
 		e := EntradaDe(r, carga.AccionDescargar, "resolucion", id)
 		a, err := svc.DescargarDocumento(r.Context(), id, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		nombre := strings.Map(func(c rune) rune {
@@ -185,17 +178,10 @@ func (s *Servidor) registrarCorreccion() {
 	s.Ruta("GET /procesos/{procesoId}/reaperturas", acceso.AccionReaperturaConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, string(acceso.AccionReaperturaConsultar), "proceso", id)
-		if _, err := proceso.Obtener(r.Context(), pool, id); err != nil {
-			ResponderError(w, r, pool, err, e)
-			return
-		}
-		xs, err := correccion.ListarReaperturas(r.Context(), pool, id)
+		xs, err := svc.ListarReaperturas(r.Context(), id)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
-		}
-		if xs == nil {
-			xs = []*correccion.Reapertura{}
 		}
 		EscribirJSON(w, http.StatusOK, xs)
 	})
@@ -207,12 +193,12 @@ func (s *Servidor) registrarCorreccion() {
 			ResolucionID string `json:"resolucion_id"`
 		}
 		if err := LeerJSON(r, &cuerpo); err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		x, err := svc.Solicitar(r.Context(), id, cuerpo.ResolucionID, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusCreated, x)
@@ -221,27 +207,27 @@ func (s *Servidor) registrarCorreccion() {
 	s.Ruta("POST /reaperturas/{reaperturaId}/confirmar", acceso.AccionReaperturaDecidir, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("reaperturaId")
 		e := EntradaDe(r, correccion.AccionConfirmar, "reapertura", id)
-		x, err := correccion.ObtenerReapertura(r.Context(), pool, id)
+		x, err := svc.ObtenerReapertura(r.Context(), id)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		visto, ok := numeroIfMatch(r)
 		if !ok {
-			ResponderError(w, r, pool, proceso.NuevoRechazo(http.StatusPreconditionFailed, "PRECONDICION_FALLIDA",
+			ResponderError(w, r, rech, proceso.Precondicion("PRECONDICION_FALLIDA",
 				"Falta la cabecera If-Match con la versión del proceso que se estaba viendo"), e)
 			return
 		}
 		// FR-072: antes de reabrir se verifican las huellas vigentes.
 		if x.Estado == correccion.Solicitada {
 			if err := s.Integridad.VerificarAntesDe(r.Context(), x.ProcesoID, integridad.PasoConfirmarReapertura); err != nil {
-				ResponderError(w, r, pool, err, e)
+				ResponderError(w, r, rech, err, e)
 				return
 			}
 		}
 		x, err = svc.Confirmar(r.Context(), id, visto, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, x)
@@ -254,12 +240,12 @@ func (s *Servidor) registrarCorreccion() {
 			Motivo string `json:"motivo"`
 		}
 		if err := LeerJSON(r, &cuerpo); err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		x, err := svc.Rechazar(r.Context(), id, cuerpo.Motivo, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, x)
@@ -270,12 +256,12 @@ func (s *Servidor) registrarCorreccion() {
 		e := EntradaDe(r, correccion.AccionCancelar, "reapertura", id)
 		doc, campos, err := leerDocumento(w, r, "documento")
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		x, err := svc.Cancelar(r.Context(), id, campos["motivo"], doc, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, x)
@@ -283,9 +269,9 @@ func (s *Servidor) registrarCorreccion() {
 
 	s.Ruta("GET /reaperturas/{reaperturaId}/informe-cambios", acceso.AccionReaperturaConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("reaperturaId")
-		inf, err := correccion.InformeDe(r.Context(), pool, id, enmascarar(r))
+		inf, err := svc.InformeDe(r.Context(), id, enmascarar(r))
 		if err != nil {
-			ResponderError(w, r, pool, err, EntradaDe(r, string(acceso.AccionReaperturaConsultar), "reapertura", id))
+			ResponderError(w, r, rech, err, EntradaDe(r, string(acceso.AccionReaperturaConsultar), "reapertura", id))
 			return
 		}
 		EscribirJSON(w, http.StatusOK, inf)

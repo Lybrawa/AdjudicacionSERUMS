@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"serums/backend/internal/composicion"
 	"strings"
 	"testing"
 
@@ -33,7 +34,7 @@ func nuevaAPIConAntivirus(t *testing.T, esc antivirus.Escaner) *api {
 	t.Helper()
 	b := testutil.Postgres(t)
 	publico := &testutil.DestinoMemoria{}
-	h, err := httpapi.NuevoServidor(httpapi.Dependencias{
+	h, err := composicion.NuevoServidor(composicion.Dependencias{
 		Pool: b.API, Cifrador: testutil.Cifrador(t), Config: httpapi.ConfigPrueba(),
 		Firmante: testutil.Firmante(t), Publico: publico,
 		Antivirus: esc,

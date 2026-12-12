@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"serums/backend/internal/antivirus"
-	"serums/backend/internal/correccion"
+	correccionpg "serums/backend/internal/correccion/postgres"
 	"serums/backend/internal/httpapi"
 	"serums/backend/internal/proceso"
 	"serums/backend/tests/testutil"
@@ -311,7 +311,7 @@ func TestHistoria7DocumentoConAntivirus(t *testing.T) {
 	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "ARCHIVO_SIN_ANALIZAR") {
 		t.Fatalf("documento pendiente: %d %s", rec.Code, rec.Body.String())
 	}
-	n, err := correccion.ReanalizarDocumentos(context.Background(), a.base.API, testutil.Cifrador(t), &antivirus.Simulado{}, 10)
+	n, err := correccionpg.ReanalizarDocumentos(context.Background(), a.base.API, testutil.Cifrador(t), &antivirus.Simulado{}, 10)
 	if err != nil || n != 1 {
 		t.Fatalf("reanalizar: %d %v", n, err)
 	}

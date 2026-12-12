@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
-	"net/http"
 	"sort"
 	"strings"
 	"time"
@@ -111,14 +110,15 @@ func (e ErrorConfiguracion) String() string { return e.Campo + ": " + e.Motivo }
 
 // RechazoConfiguracion convierte los errores en un 422 CONFIGURACION_INVALIDA.
 func RechazoConfiguracion(errs []ErrorConfiguracion) *Rechazo {
-	r := NuevoRechazo(http.StatusUnprocessableEntity, "CONFIGURACION_INVALIDA", "La configuración tiene valores inválidos")
+	r := Invalido("CONFIGURACION_INVALIDA", "La configuración tiene valores inválidos")
 	for _, e := range errs {
 		r.Faltantes = append(r.Faltantes, e.String())
 	}
 	return r
 }
 
-func numero(raw json.RawMessage) (*big.Rat, bool) {
+// NumeroRegla interpreta el valor JSON de una regla numérica.
+func NumeroRegla(raw json.RawMessage) (*big.Rat, bool) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var v any
@@ -132,7 +132,8 @@ func numero(raw json.RawMessage) (*big.Rat, bool) {
 	return new(big.Rat).SetString(n.String())
 }
 
-func listaTextos(raw json.RawMessage) ([]string, bool) {
+// ListaTextos interpreta el valor JSON de una regla de tipo lista.
+func ListaTextos(raw json.RawMessage) ([]string, bool) {
 	var v []any
 	if err := json.Unmarshal(raw, &v); err != nil || v == nil {
 		return nil, false
@@ -193,21 +194,21 @@ func Validar(cat Catalogo, e ConfiguracionEntrada, numeroVersion int) []ErrorCon
 		}
 		switch k.TipoValor {
 		case TipoDecimal:
-			n, ok := numero(r.Valor)
+			n, ok := NumeroRegla(r.Valor)
 			if !ok {
 				mal(r.Clave, "debe ser un número")
 				continue
 			}
 			numeros[r.Clave] = n
 		case TipoEntero:
-			n, ok := numero(r.Valor)
+			n, ok := NumeroRegla(r.Valor)
 			if !ok || !n.IsInt() {
 				mal(r.Clave, "debe ser un número entero")
 				continue
 			}
 			numeros[r.Clave] = n
 		case TipoLista, TipoListaOrdenada:
-			xs, ok := listaTextos(r.Valor)
+			xs, ok := ListaTextos(r.Valor)
 			if !ok {
 				mal(r.Clave, "debe ser una lista de textos no vacíos")
 				continue
@@ -299,14 +300,14 @@ func Faltantes(cat Catalogo, e ConfiguracionEntrada) []string {
 		}
 	}
 	if r, ok := presentes["profesiones_admitidas"]; ok {
-		if xs, _ := listaTextos(r.Valor); len(xs) == 0 {
+		if xs, _ := ListaTextos(r.Valor); len(xs) == 0 {
 			f = append(f, "Falta al menos una profesión admitida")
 		}
 	}
 	// Fases declaradas; sin la regla `fases` se exigen las dos.
 	fases := map[string]bool{"REMUNERADA": true, "EQUIVALENTE": true}
 	if r, ok := presentes["fases"]; ok {
-		if xs, valida := listaTextos(r.Valor); valida {
+		if xs, valida := ListaTextos(r.Valor); valida {
 			fases = map[string]bool{}
 			for _, x := range xs {
 				fases[x] = true

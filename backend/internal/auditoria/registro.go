@@ -1,18 +1,15 @@
-// Package auditoria lleva el registro encadenado de todas las acciones (R-10, RNF-12).
+// Package auditoria contiene las entidades del registro encadenado de todas las acciones (R-10,
+// RNF-12) y el cálculo de su hash (anillo de entidades, ADR 0001). La consulta está en
+// auditoria/casosdeuso y el SQL en auditoria/postgres.
 package auditoria
 
 import (
 	"bytes"
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"strings"
 	"time"
-
-	"github.com/jackc/pgx/v5"
-
-	"serums/backend/internal/plataforma"
 )
 
 // Resultados posibles de una entrada.
@@ -50,7 +47,8 @@ type Registro struct {
 
 const formatoFecha = "2006-01-02T15:04:05.000000Z"
 
-func detalleCanonico(d map[string]any) []byte {
+// DetalleCanonico es el detalle en JSON con las claves ordenadas, como entra en el hash.
+func DetalleCanonico(d map[string]any) []byte {
 	if len(d) == 0 {
 		return []byte("{}")
 	}
@@ -69,7 +67,7 @@ func CalcularHash(anterior string, e Entrada) string {
 		anterior,
 		e.OcurridoEn.UTC().Format(formatoFecha),
 		e.Usuario, e.Rol, e.IP, e.Accion, e.ElementoTipo, e.ElementoID, e.Resultado,
-		string(detalleCanonico(e.Detalle)),
+		string(DetalleCanonico(e.Detalle)),
 	}
 	for i, c := range campos {
 		campos[i] = strings.NewReplacer(`\`, `\\`, "|", `\|`).Replace(c)
@@ -78,34 +76,39 @@ func CalcularHash(anterior string, e Entrada) string {
 	return hex.EncodeToString(suma[:])
 }
 
+// Verificador comprueba la cadena entrada por entrada, en orden, sin tenerla toda en memoria.
+type Verificador struct{ anterior string }
+
+// Siguiente indica si r continúa la cadena: su hash anterior es el de la entrada previa y su hash
+// coincide con el recalculado.
+func (v *Verificador) Siguiente(r Registro) bool {
+	if v.anterior == "" {
+		v.anterior = HashInicial
+	}
+	if r.HashAnterior != v.anterior || CalcularHash(v.anterior, r.Entrada) != r.Hash {
+		return false
+	}
+	v.anterior = r.Hash
+	return true
+}
+
 // VerificarRegistros recorre la cadena en orden y devuelve el id de la primera entrada rota.
 func VerificarRegistros(regs []Registro) (int64, bool) {
-	anterior := HashInicial
+	var v Verificador
 	for _, r := range regs {
-		if r.HashAnterior != anterior || CalcularHash(anterior, r.Entrada) != r.Hash {
+		if !v.Siguiente(r) {
 			return r.ID, false
 		}
-		anterior = r.Hash
 	}
 	return 0, true
 }
 
-// claveBloqueo serializa las inserciones en la cadena (pg_advisory_xact_lock).
-const claveBloqueo int64 = 0x5e_a0d1_7000
-
-// Registrar inserta la entrada en la misma transacción de la acción: toma la última entrada con
-// bloqueo, calcula el hash y la inserta.
-func Registrar(ctx context.Context, tx pgx.Tx, e Entrada) error {
-	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", claveBloqueo); err != nil {
-		return err
-	}
-	anterior := HashInicial
-	err := tx.QueryRow(ctx, "SELECT hash FROM auditoria ORDER BY id DESC LIMIT 1").Scan(&anterior)
-	if err != nil && err != pgx.ErrNoRows {
-		return err
-	}
+// Preparar fija los valores que se guardan: la hora (ahora, si no viene) en UTC y en microsegundos
+// como la guarda la base, el resultado PERMITIDO, el rol «-» y el detalle tal como quedará al
+// releerlo.
+func Preparar(e Entrada, ahora time.Time) Entrada {
 	if e.OcurridoEn.IsZero() {
-		e.OcurridoEn = time.Now()
+		e.OcurridoEn = ahora
 	}
 	e.OcurridoEn = e.OcurridoEn.UTC().Truncate(time.Microsecond)
 	if e.Resultado == "" {
@@ -114,15 +117,8 @@ func Registrar(ctx context.Context, tx pgx.Tx, e Entrada) error {
 	if e.Rol == "" {
 		e.Rol = "-"
 	}
-	// Se normaliza el detalle a como quedará al releerlo de jsonb.
 	e.Detalle = normalizarDetalle(e.Detalle)
-	hash := CalcularHash(anterior, e)
-	_, err = tx.Exec(ctx, `INSERT INTO auditoria
-		(ocurrido_en, usuario, rol, ip, accion, elemento_tipo, elemento_id, resultado, detalle, hash_anterior, hash)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-		e.OcurridoEn, e.Usuario, e.Rol, e.IP, e.Accion, e.ElementoTipo, e.ElementoID, e.Resultado,
-		detalleCanonico(e.Detalle), anterior, hash)
-	return err
+	return e
 }
 
 func normalizarDetalle(d map[string]any) map[string]any {
@@ -130,7 +126,7 @@ func normalizarDetalle(d map[string]any) map[string]any {
 		return nil
 	}
 	var m map[string]any
-	dec := json.NewDecoder(bytes.NewReader(detalleCanonico(d)))
+	dec := json.NewDecoder(bytes.NewReader(DetalleCanonico(d)))
 	dec.UseNumber()
 	if err := dec.Decode(&m); err != nil {
 		return nil
@@ -138,33 +134,8 @@ func normalizarDetalle(d map[string]any) map[string]any {
 	return m
 }
 
-// VerificarCadena recorre toda la tabla y devuelve el id de la primera entrada rota.
-func VerificarCadena(ctx context.Context, q plataforma.Consultor) (int64, bool, error) {
-	filas, err := q.Query(ctx, `SELECT id, ocurrido_en, usuario, rol, ip, accion, elemento_tipo,
-		elemento_id, resultado, detalle, hash_anterior, hash FROM auditoria ORDER BY id`)
-	if err != nil {
-		return 0, false, err
-	}
-	defer filas.Close()
-	anterior := HashInicial
-	for filas.Next() {
-		var r Registro
-		var detalle []byte
-		if err := filas.Scan(&r.ID, &r.Entrada.OcurridoEn, &r.Entrada.Usuario, &r.Entrada.Rol,
-			&r.Entrada.IP, &r.Entrada.Accion, &r.Entrada.ElementoTipo, &r.Entrada.ElementoID,
-			&r.Entrada.Resultado, &detalle, &r.HashAnterior, &r.Hash); err != nil {
-			return 0, false, err
-		}
-		r.Entrada.Detalle = decodificarDetalle(detalle)
-		if r.HashAnterior != anterior || CalcularHash(anterior, r.Entrada) != r.Hash {
-			return r.ID, false, nil
-		}
-		anterior = r.Hash
-	}
-	return 0, true, filas.Err()
-}
-
-func decodificarDetalle(b []byte) map[string]any {
+// DecodificarDetalle lee el detalle guardado en jsonb con los números como json.Number.
+func DecodificarDetalle(b []byte) map[string]any {
 	var m map[string]any
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.UseNumber()

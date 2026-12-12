@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/time/rate"
 
-	"serums/backend/internal/acceso"
+	accesoweb "serums/backend/internal/acceso/web"
 	"serums/backend/internal/httpapi/problema"
 )
 
@@ -85,7 +85,7 @@ func responderLimite(w http.ResponseWriter, segundos int) {
 // PorIP limita cada dirección de origen antes de autenticar.
 func (l *Limitador) PorIP(siguiente http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s := l.permitir("ip|"+acceso.IP(r), rate.Limit(l.cfg.IPRPS), int(math.Max(1, l.cfg.IPRPS))); s > 0 {
+		if s := l.permitir("ip|"+accesoweb.IP(r), rate.Limit(l.cfg.IPRPS), int(math.Max(1, l.cfg.IPRPS))); s > 0 {
 			responderLimite(w, s)
 			return
 		}

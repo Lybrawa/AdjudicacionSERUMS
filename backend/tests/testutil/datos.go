@@ -15,6 +15,7 @@ import (
 	"serums/backend/internal/auditoria"
 	"serums/backend/internal/gendatos"
 	"serums/backend/internal/proceso"
+	procesopg "serums/backend/internal/proceso/postgres"
 )
 
 // Generados crea los archivos sintéticos en una carpeta temporal (T013) y devuelve la carpeta y lo
@@ -53,12 +54,12 @@ func ProcesoConfigurado(t testing.TB, pool *pgxpool.Pool, anio int, periodo stri
 	t.Helper()
 	ctx := context.Background()
 	e := auditoria.Entrada{Usuario: "admin1", Rol: "administrador_funcional", IP: "127.0.0.1"}
-	p, err := proceso.Crear(ctx, pool, anio, periodo, e)
+	p, err := procesopg.NuevoServicio(pool, nil).Crear(ctx, anio, periodo, e)
 	if err != nil {
 		t.Fatalf("crear proceso: %v", err)
 	}
 	e.Accion = proceso.AccionGuardarConfiguracion
-	if _, err := proceso.GuardarConfiguracion(ctx, pool, p.ID, proceso.ConfiguracionDeEjemplo(), 0, e); err != nil {
+	if _, err := procesopg.NuevoServicio(pool, nil).GuardarConfiguracion(ctx, p.ID, proceso.ConfiguracionDeEjemplo(), 0, e); err != nil {
 		t.Fatalf("configurar proceso: %v", err)
 	}
 	return p.ID

@@ -1,0 +1,16 @@
+package composicion
+
+import "testing"
+
+// Las tareas de limpieza: sesiones vencidas cada 10 min e idempotencia cada hora.
+func TestSegundoPlanoArmaLasTareasDeLimpieza(t *testing.T) {
+	sp := SegundoPlano(nil, nil)
+	if len(sp.Tareas) != 2 || sp.Tareas[0].Nombre != "purgar-sesiones" || sp.Tareas[1].Nombre != "purgar-idempotencia" {
+		t.Fatalf("%+v", sp.Tareas)
+	}
+	for _, ta := range sp.Tareas {
+		if ta.Cada <= 0 || ta.Ejecutar == nil {
+			t.Errorf("tarea incompleta: %+v", ta)
+		}
+	}
+}

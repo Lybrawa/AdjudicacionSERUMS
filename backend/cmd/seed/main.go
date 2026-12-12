@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	esquema "serums/backend/db"
-	"serums/backend/internal/catalogo"
+	catalogopg "serums/backend/internal/catalogo/postgres"
 	"serums/backend/internal/plataforma"
 )
 
@@ -36,7 +36,7 @@ func ejecutar() error {
 	}
 	defer pool.Close()
 	if err := plataforma.EnTransaccion(ctx, pool, func(tx pgx.Tx) error {
-		return catalogo.Sembrar(ctx, tx, esquema.Semillas)
+		return catalogopg.Sembrar(ctx, tx, esquema.Semillas)
 	}); err != nil {
 		return err
 	}

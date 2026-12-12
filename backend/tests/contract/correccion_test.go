@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"serums/backend/internal/auditoria"
-	"serums/backend/internal/proceso"
+	procesopg "serums/backend/internal/proceso/postgres"
 	"serums/backend/tests/testutil"
 )
 
@@ -29,7 +29,7 @@ func TestContratoCorreccion(t *testing.T) {
 	a := NuevoArnes(t)
 	admin, aprobador, auditor := a.Sesion("admin1"), a.Sesion("aprobador1"), a.Sesion("auditor1")
 	id := testutil.ProcesoCompleto(t, a.Base.API)
-	if _, _, err := proceso.MarcarListo(context.Background(), a.Base.API, testutil.Cifrador(t), id, testutil.VersionProceso(t, a.Base.API, id),
+	if _, _, err := procesopg.NuevoServicio(a.Base.API, testutil.Cifrador(t)).MarcarListo(context.Background(), id, testutil.VersionProceso(t, a.Base.API, id),
 		auditoria.Entrada{Usuario: "admin1", Rol: "administrador_funcional"}); err != nil {
 		t.Fatal(err)
 	}

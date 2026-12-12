@@ -15,6 +15,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/signal"
+	"serums/backend/internal/composicion"
+	publicacioncu "serums/backend/internal/publicacion/casosdeuso"
+	publicacionpg "serums/backend/internal/publicacion/postgres"
 	"strconv"
 	"strings"
 	"testing"
@@ -22,15 +25,17 @@ import (
 
 	esquema "serums/backend/db"
 	"serums/backend/internal/acceso"
+	accesoweb "serums/backend/internal/acceso/web"
 	"serums/backend/internal/antivirus"
 	"serums/backend/internal/auditoria"
 	"serums/backend/internal/carga"
 	"serums/backend/internal/gendatos"
 	"serums/backend/internal/httpapi"
-	"serums/backend/internal/oferta"
-	"serums/backend/internal/padron"
+	ofertacu "serums/backend/internal/oferta/casosdeuso"
+	ofertapg "serums/backend/internal/oferta/postgres"
+	padroncu "serums/backend/internal/padron/casosdeuso"
+	padronpg "serums/backend/internal/padron/postgres"
 	"serums/backend/internal/proceso"
-	"serums/backend/internal/publicacion"
 	"serums/backend/tests/testutil"
 )
 
@@ -52,8 +57,8 @@ func TestServidorE2E(t *testing.T) {
 	publico := &testutil.DestinoMemoria{}
 	firmante := testutil.Firmante(t)
 	_, clavePublica, _ := firmante.PEM()
-	enviador := &publicacion.Enviador{Pool: base.API, Destino: publico, ClavePublica: clavePublica}
-	api, err := httpapi.NuevoServidor(httpapi.Dependencias{
+	enviador := &publicacioncu.Enviador{Envios: publicacionpg.Envios{Pool: base.API}, Destino: publico, ClavePublica: clavePublica}
+	api, err := composicion.NuevoServidor(composicion.Dependencias{
 		Pool: base.API, Cifrador: testutil.Cifrador(t), Config: httpapi.ConfigPrueba(),
 		Firmante: firmante, Publico: publico, Antivirus: &antivirus.Simulado{},
 	})
@@ -114,7 +119,7 @@ type prueba struct {
 	base     *testutil.BaseDePrueba
 	api      http.Handler
 	publico  *testutil.DestinoMemoria
-	enviador *publicacion.Enviador
+	enviador *publicacioncu.Enviador
 }
 
 func responder(w http.ResponseWriter, code int, v any) {
@@ -142,7 +147,7 @@ func (p *prueba) sesion(w http.ResponseWriter, r *http.Request) {
 	}
 	// Playwright pone la cookie en el navegador con el nombre y el valor que devuelve.
 	s := testutil.Sesion(p.t, p.base.API, c.Usuario)
-	responder(w, http.StatusOK, map[string]string{"nombre": acceso.NombreCookie, "valor": s.Cookie.Value})
+	responder(w, http.StatusOK, map[string]string{"nombre": accesoweb.NombreCookie, "valor": s.Cookie.Value})
 }
 
 // procesoCerrado deja un proceso con oferta y padrón aprobados (padrón mínimo de testutil) y lo
@@ -163,32 +168,32 @@ func (p *prueba) procesoCerrado(w http.ResponseWriter, r *http.Request) {
 	ea := auditoria.Entrada{Usuario: "aprobador1", Rol: acceso.RolAprobador, IP: "127.0.0.1"}
 
 	contenido := []byte(strings.ReplaceAll(string(testutil.Leer(p.t, testutil.Testdata("oferta_tildes.csv"))), "2026-II", nombre))
-	res, err := oferta.Cargador{Pool: p.base.API, Cifrador: testutil.Cifrador(p.t)}.Cargar(ctx, oferta.Entrada{ProcesoID: id,
+	res, err := ofertapg.NuevoServicio(p.base.API, testutil.Cifrador(p.t), nil).Cargar(ctx, ofertacu.Entrada{ProcesoID: id,
 		VersionVista: testutil.VersionProceso(p.t, p.base.API, id), NombreArchivo: "oferta.csv", Contenido: contenido,
 		Tamano: int64(len(contenido)), Auditoria: e})
 	if err != nil || !res.Aceptada() {
 		fallar(w, errors.Join(err, errors.New("cargar la oferta")))
 		return
 	}
-	if _, err := oferta.Aprobar(ctx, p.base.API, id, *res.VersionID, "RD 001-"+nombre, ea); err != nil {
+	if _, err := ofertapg.NuevoServicio(p.base.API, nil, nil).Aprobar(ctx, id, *res.VersionID, "RD 001-"+nombre, ea); err != nil {
 		fallar(w, err)
 		return
 	}
 
 	padronCSV := strings.ReplaceAll(testutil.PadronMinimo, "2026-II", nombre)
-	s := padron.Servicio{Pool: p.base.API, Cifrador: testutil.Cifrador(p.t)}
+	s := padronpg.NuevoServicio(p.base.API, testutil.Cifrador(p.t), nil)
 	var version string
 	for _, u := range []string{"admin1", "admin2"} {
 		eu := auditoria.Entrada{Usuario: u, Rol: acceso.RolAdministrador, IP: "127.0.0.1"}
 		q := testutil.Usuarios[u]
-		rp, err := s.Cargar(ctx, padron.Entrada{ProcesoID: id, VersionVista: testutil.VersionProceso(p.t, p.base.API, id),
+		rp, err := s.Cargar(ctx, padroncu.Entrada{ProcesoID: id, VersionVista: testutil.VersionProceso(p.t, p.base.API, id),
 			NombreArchivo: "padron.csv", Contenido: []byte(padronCSV), Tamano: int64(len(padronCSV)), Auditoria: eu,
 			Quien: quien(u, q)})
 		if err != nil || !rp.Aceptada() {
 			fallar(w, errors.Join(err, errors.New("cargar el padrón")))
 			return
 		}
-		version = rp.PadronVersion.(*padron.Version).ID
+		version = rp.PadronVersion.(*padroncu.VersionJSON).ID
 	}
 	if _, err := s.Aprobar(ctx, id, version, ea, quien("aprobador1", testutil.Usuarios["aprobador1"])); err != nil {
 		fallar(w, err)

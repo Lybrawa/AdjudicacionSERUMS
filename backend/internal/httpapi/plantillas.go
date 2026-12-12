@@ -79,7 +79,7 @@ func (s *Servidor) registrarPlantillas() {
 		}
 		contenido, err := plantillaXLSX(tipo, columnas)
 		if err != nil {
-			ResponderError(w, r, s.Dep.Pool, err, EntradaDe(r, "PLANTILLA_DESCARGAR", "plantilla", tipo))
+			ResponderError(w, r, s.Dep.Servicios.Rechazos, err, EntradaDe(r, "PLANTILLA_DESCARGAR", "plantilla", tipo))
 			return
 		}
 		w.Header().Set("Content-Type", tipoXLSX)

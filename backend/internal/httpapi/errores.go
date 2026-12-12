@@ -6,9 +6,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"serums/backend/internal/acceso"
+	accesoweb "serums/backend/internal/acceso/web"
 	"serums/backend/internal/auditoria"
 	"serums/backend/internal/httpapi/problema"
 	"serums/backend/internal/proceso"
@@ -25,14 +24,34 @@ func EscribirJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
+// StatusDe traduce el tipo de un rechazo de negocio al código HTTP del contrato.
+func StatusDe(t proceso.Tipo) int {
+	switch t {
+	case proceso.TipoNoEncontrado:
+		return http.StatusNotFound
+	case proceso.TipoProhibido:
+		return http.StatusForbidden
+	case proceso.TipoInvalido:
+		return http.StatusUnprocessableEntity
+	case proceso.TipoPeticion:
+		return http.StatusBadRequest
+	case proceso.TipoPrecondicion:
+		return http.StatusPreconditionFailed
+	case proceso.TipoMuyGrande:
+		return http.StatusRequestEntityTooLarge
+	default:
+		return http.StatusConflict
+	}
+}
+
 // EscribirProblema responde un Rechazo de negocio sin auditarlo (cuando ya quedó auditado).
 func EscribirProblema(w http.ResponseWriter, r *proceso.Rechazo) {
-	problema.Escribir(w, problema.Problema{Status: r.Status, Codigo: r.Codigo, Detail: r.Detalle, Faltantes: r.Faltantes})
+	problema.Escribir(w, problema.Problema{Status: StatusDe(r.Tipo), Codigo: r.Codigo, Detail: r.Detalle, Faltantes: r.Faltantes})
 }
 
 // EntradaDe arma la entrada de auditoría base de una petición autenticada.
 func EntradaDe(r *http.Request, accion, elementoTipo, elementoID string) auditoria.Entrada {
-	e := auditoria.Entrada{IP: acceso.IP(r), Accion: accion, ElementoTipo: elementoTipo, ElementoID: elementoID}
+	e := auditoria.Entrada{IP: accesoweb.IP(r), Accion: accion, ElementoTipo: elementoTipo, ElementoID: elementoID}
 	if s := acceso.SesionDe(r.Context()); s != nil {
 		e.Usuario, e.Rol = s.Usuario, s.RolesTexto()
 	} else {
@@ -43,15 +62,17 @@ func EntradaDe(r *http.Request, accion, elementoTipo, elementoID string) auditor
 
 // ResponderRechazo registra el rechazo en su propia transacción (para que quede aunque la de la
 // operación se revierta) y responde el Problema (R-10, R-18).
-func ResponderRechazo(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, rechazo *proceso.Rechazo, e auditoria.Entrada) {
+func ResponderRechazo(w http.ResponseWriter, r *http.Request, rech accesoweb.RegistradorRechazos, rechazo *proceso.Rechazo, e auditoria.Entrada) {
 	if e.Detalle == nil {
 		e.Detalle = map[string]any{}
 	}
 	e.Detalle["codigo"] = rechazo.Codigo
-	if err := auditoria.RegistrarRechazo(r.Context(), pool, e); err != nil {
+	if rech == nil {
+		slog.Error("rechazo sin registro de auditoría", "codigo", rechazo.Codigo)
+	} else if err := rech.RegistrarRechazo(r.Context(), e); err != nil {
 		slog.Error("no se pudo auditar el rechazo", "error", err, "codigo", rechazo.Codigo)
 	}
-	p := problema.Problema{Status: rechazo.Status, Codigo: rechazo.Codigo, Detail: rechazo.Detalle, Faltantes: rechazo.Faltantes}
+	p := problema.Problema{Status: StatusDe(rechazo.Tipo), Codigo: rechazo.Codigo, Detail: rechazo.Detalle, Faltantes: rechazo.Faltantes}
 	if inf, ok := rechazo.Extra["informe"]; ok {
 		p.Informe = inf
 	}
@@ -60,14 +81,14 @@ func ResponderRechazo(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool
 
 // ResponderError responde un error: si es un Rechazo de negocio, lo audita y responde su código;
 // si no, registra el error técnico y responde 500 sin detalles internos.
-func ResponderError(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, err error, e auditoria.Entrada) {
+func ResponderError(w http.ResponseWriter, r *http.Request, rech accesoweb.RegistradorRechazos, err error, e auditoria.Entrada) {
 	if rechazo, ok := proceso.ComoRechazo(err); ok {
-		if rechazo.Status == http.StatusNotFound || rechazo.Status == http.StatusBadRequest && rechazo.Codigo == "DATOS_INVALIDOS" {
+		if rechazo.Tipo == proceso.TipoNoEncontrado || rechazo.Tipo == proceso.TipoPeticion && rechazo.Codigo == "DATOS_INVALIDOS" {
 			// Los errores de forma no cambian nada: se responden sin auditar.
-			problema.Escribir(w, problema.Problema{Status: rechazo.Status, Codigo: rechazo.Codigo, Detail: rechazo.Detalle, Faltantes: rechazo.Faltantes})
+			problema.Escribir(w, problema.Problema{Status: StatusDe(rechazo.Tipo), Codigo: rechazo.Codigo, Detail: rechazo.Detalle, Faltantes: rechazo.Faltantes})
 			return
 		}
-		ResponderRechazo(w, r, pool, rechazo, e)
+		ResponderRechazo(w, r, rech, rechazo, e)
 		return
 	}
 	var mb *http.MaxBytesError
@@ -88,7 +109,7 @@ func LeerJSON(r *http.Request, v any) error {
 		if errors.As(err, &mb) {
 			return err
 		}
-		return proceso.NuevoRechazo(http.StatusBadRequest, "DATOS_INVALIDOS", "El cuerpo de la petición no es un JSON válido: "+err.Error())
+		return proceso.PeticionInvalida("DATOS_INVALIDOS", "El cuerpo de la petición no es un JSON válido: "+err.Error())
 	}
 	return nil
 }

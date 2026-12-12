@@ -5,6 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"serums/backend/internal/composicion"
+	integridadpg "serums/backend/internal/integridad/postgres"
+	publicacioncu "serums/backend/internal/publicacion/casosdeuso"
+	publicacionpg "serums/backend/internal/publicacion/postgres"
 	"strconv"
 	"strings"
 	"testing"
@@ -12,14 +16,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"serums/backend/internal/acceso"
+	accesopg "serums/backend/internal/acceso/postgres"
 	"serums/backend/internal/antivirus"
-	"serums/backend/internal/carga"
-	"serums/backend/internal/correccion"
+	cargacu "serums/backend/internal/carga/casosdeuso"
+	cargapg "serums/backend/internal/carga/postgres"
+	correccionpg "serums/backend/internal/correccion/postgres"
 	"serums/backend/internal/httpapi"
-	"serums/backend/internal/integridad"
 	"serums/backend/internal/proceso"
-	"serums/backend/internal/publicacion"
 	"serums/backend/tests/testutil"
 )
 
@@ -35,7 +38,7 @@ func nuevaAPIConFallas(t *testing.T) *apiConFallas {
 	b := testutil.Postgres(t)
 	pool, f := b.PoolConFallas(t)
 	publico := &testutil.DestinoMemoria{}
-	h, err := httpapi.NuevoServidor(httpapi.Dependencias{
+	h, err := composicion.NuevoServidor(composicion.Dependencias{
 		Pool: pool, Cifrador: testutil.Cifrador(t), Config: httpapi.ConfigPrueba(),
 		Firmante: testutil.Firmante(t), Publico: publico, Antivirus: &antivirus.Simulado{},
 	})
@@ -160,7 +163,7 @@ func (a *apiConFallas) servicio(nombre string, op func() error) {
 // publicarConFallas: el enviador absorbe las fallas y reintenta en la pasada siguiente (R-21). Se
 // hace fallar cada consulta de una pasada y se exige que, al final, la copia pública tenga todas
 // las filas del proceso, sin huecos.
-func (a *apiConFallas) publicarConFallas(env *publicacion.Enviador, procesoID string) {
+func (a *apiConFallas) publicarConFallas(env *publicacioncu.Enviador, procesoID string) {
 	a.t.Helper()
 	ctx := context.Background()
 	for n := 1; n < 200; n++ {
@@ -297,7 +300,7 @@ func TestFallasDeLaBaseEnElCicloCompleto(t *testing.T) {
 		return a.pedir(http.MethodPost, pr+"/huellas/verificar", nil, auditor)
 	})
 	_, publica, _ := testutil.Firmante(t).PEM()
-	env := &publicacion.Enviador{Pool: a.pool, Destino: a.publico, ClavePublica: publica, Espera: func(int) time.Duration { return 0 }}
+	env := &publicacioncu.Enviador{Envios: publicacionpg.Envios{Pool: a.pool}, Destino: a.publico, ClavePublica: publica, Espera: func(int) time.Duration { return 0 }}
 	a.publicarConFallas(env, id)
 
 	// Corrección por resolución: registrar, editar, rechazar, solicitar, confirmar, corregir y
@@ -360,18 +363,18 @@ func TestFallasDeLaBaseEnElCicloCompleto(t *testing.T) {
 			`UPDATE resolucion SET documento_analisis = 'PENDIENTE'`, `ALTER TABLE resolucion ENABLE TRIGGER USER`)
 	}
 	a.lote("reanalizar cargas", pendientes, func() error {
-		_, err := carga.Reanalizar(context.Background(), a.pool, cif, &antivirus.Simulado{}, 50)
+		_, err := (&cargacu.Servicio{UT: cargapg.UnidadDeTrabajo{Pool: a.pool}, Cifrador: cif, Escaner: &antivirus.Simulado{}}).Reanalizar(context.Background(), 50)
 		return err
 	}, `SELECT count(*) FROM carga WHERE analisis_antivirus = 'PENDIENTE'`)
 	a.lote("reanalizar documentos", pendientes, func() error {
-		_, err := correccion.ReanalizarDocumentos(context.Background(), a.pool, cif, &antivirus.Simulado{}, 50)
+		_, err := correccionpg.ReanalizarDocumentos(context.Background(), a.pool, cif, &antivirus.Simulado{}, 50)
 		return err
 	}, `SELECT count(*) FROM resolucion WHERE documento_analisis = 'PENDIENTE'`)
-	a.servicio("purgar sesiones", func() error { return acceso.NuevoAlmacen(a.pool, cif).Purgar(context.Background()) })
+	a.servicio("purgar sesiones", func() error { return accesopg.NuevoAlmacen(a.pool, cif).Purgar(context.Background()) })
 
 	// Alteración: incidente, avisos, restauración y resolución (historia 8).
 	a.base.EjecutarSQL(t, `UPDATE postulante_habilitado SET nota = 20 WHERE numero_documento = '90000001'`)
-	ver := integridad.Servicio{Pool: a.pool, Cifrador: cif, Firmante: testutil.Firmante(t), Publico: a.publico}
+	ver := integridadpg.NuevoServicio(a.pool, cif, testutil.Firmante(t), a.publico, nil)
 	// Cada proceso se verifica por separado: la pasada informa la falla y la siguiente abre un
 	// solo incidente, nunca dos.
 	a.lote("verificación periódica", func() {}, func() error { _, _, err := ver.VerificarTodos(context.Background()); return err },

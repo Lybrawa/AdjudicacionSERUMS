@@ -29,12 +29,12 @@ func procesoJSON(p *proceso.Proceso) ProcesoJSON {
 
 // registrarProcesos añade las rutas de la historia 1 (T061).
 func (s *Servidor) registrarProcesos() {
-	pool := s.Dep.Pool
+	rech := s.Dep.Servicios.Rechazos
 
 	s.Ruta("GET /procesos", acceso.AccionProcesoConsultar, func(w http.ResponseWriter, r *http.Request) {
-		lista, err := proceso.Listar(r.Context(), pool)
+		lista, err := s.Dep.Servicios.Procesos.Listar(r.Context())
 		if err != nil {
-			ResponderError(w, r, pool, err, EntradaDe(r, string(acceso.AccionProcesoConsultar), "proceso", ""))
+			ResponderError(w, r, rech, err, EntradaDe(r, string(acceso.AccionProcesoConsultar), "proceso", ""))
 			return
 		}
 		out := make([]ProcesoJSON, 0, len(lista))
@@ -51,22 +51,22 @@ func (s *Servidor) registrarProcesos() {
 			Periodo string `json:"periodo"`
 		}
 		if err := LeerJSON(r, &cuerpo); err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		e.Detalle = map[string]any{"anio": cuerpo.Anio, "periodo": cuerpo.Periodo}
-		p, err := proceso.Crear(r.Context(), pool, cuerpo.Anio, cuerpo.Periodo, e)
+		p, err := s.Dep.Servicios.Procesos.Crear(r.Context(), cuerpo.Anio, cuerpo.Periodo, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusCreated, procesoJSON(p))
 	})
 
 	s.Ruta("GET /procesos/{procesoId}", acceso.AccionProcesoConsultar, func(w http.ResponseWriter, r *http.Request) {
-		p, err := proceso.Obtener(r.Context(), pool, r.PathValue("procesoId"))
+		p, err := s.Dep.Servicios.Procesos.Obtener(r.Context(), r.PathValue("procesoId"))
 		if err != nil {
-			ResponderError(w, r, pool, err, EntradaDe(r, string(acceso.AccionProcesoConsultar), "proceso", r.PathValue("procesoId")))
+			ResponderError(w, r, rech, err, EntradaDe(r, string(acceso.AccionProcesoConsultar), "proceso", r.PathValue("procesoId")))
 			return
 		}
 		EscribirJSON(w, http.StatusOK, procesoJSON(p))
@@ -74,27 +74,27 @@ func (s *Servidor) registrarProcesos() {
 
 	s.Ruta("GET /procesos/{procesoId}/preparacion", acceso.AccionProcesoConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
-		faltantes, err := proceso.Preparacion(r.Context(), pool, id)
+		faltantes, err := s.Dep.Servicios.Procesos.Preparacion(r.Context(), id)
 		if err != nil {
-			ResponderError(w, r, pool, err, EntradaDe(r, string(acceso.AccionProcesoConsultar), "proceso", id))
+			ResponderError(w, r, rech, err, EntradaDe(r, string(acceso.AccionProcesoConsultar), "proceso", id))
 			return
 		}
 		EscribirJSON(w, http.StatusOK, map[string]any{"puede_cerrarse": len(faltantes) == 0, "faltantes": faltantes})
 	})
 
 	s.Ruta("GET /claves-regla", acceso.AccionProcesoConsultar, func(w http.ResponseWriter, r *http.Request) {
-		claves, err := proceso.ClavesRegla(r.Context(), pool)
+		claves, err := s.Dep.Servicios.Procesos.ClavesRegla(r.Context())
 		if err != nil {
-			ResponderError(w, r, pool, err, EntradaDe(r, string(acceso.AccionProcesoConsultar), "clave_regla", ""))
+			ResponderError(w, r, rech, err, EntradaDe(r, string(acceso.AccionProcesoConsultar), "clave_regla", ""))
 			return
 		}
 		EscribirJSON(w, http.StatusOK, claves)
 	})
 
 	s.Ruta("GET /hitos-cronograma", acceso.AccionProcesoConsultar, func(w http.ResponseWriter, r *http.Request) {
-		hitos, err := proceso.HitosCatalogo(r.Context(), pool)
+		hitos, err := s.Dep.Servicios.Procesos.HitosCatalogo(r.Context())
 		if err != nil {
-			ResponderError(w, r, pool, err, EntradaDe(r, string(acceso.AccionProcesoConsultar), "hito_catalogo", ""))
+			ResponderError(w, r, rech, err, EntradaDe(r, string(acceso.AccionProcesoConsultar), "hito_catalogo", ""))
 			return
 		}
 		EscribirJSON(w, http.StatusOK, hitos)
@@ -103,16 +103,9 @@ func (s *Servidor) registrarProcesos() {
 	s.Ruta("GET /procesos/{procesoId}/configuracion", acceso.AccionProcesoConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, string(acceso.AccionProcesoConsultar), "proceso", id)
-		if _, err := proceso.Obtener(r.Context(), pool, id); err != nil {
-			ResponderError(w, r, pool, err, e)
-			return
-		}
-		c, err := proceso.Vigente(r.Context(), pool, id)
-		if err == nil {
-			err = proceso.ConFaltantes(r.Context(), pool, c)
-		}
+		c, err := s.Dep.Servicios.Procesos.Configuracion(r.Context(), id)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, c)
@@ -123,18 +116,18 @@ func (s *Servidor) registrarProcesos() {
 		e := EntradaDe(r, proceso.AccionGuardarConfiguracion, "proceso", id)
 		visto, ok := numeroIfMatch(r)
 		if !ok {
-			ResponderError(w, r, pool, proceso.NuevoRechazo(http.StatusPreconditionFailed, "PRECONDICION_FALLIDA",
+			ResponderError(w, r, rech, proceso.Precondicion("PRECONDICION_FALLIDA",
 				"Falta la cabecera If-Match con el número de la versión que se estaba viendo (0 si no hay ninguna)"), e)
 			return
 		}
 		var entrada proceso.ConfiguracionEntrada
 		if err := LeerJSON(r, &entrada); err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
-		c, err := proceso.GuardarConfiguracion(r.Context(), pool, id, entrada, visto, e)
+		c, err := s.Dep.Servicios.Procesos.GuardarConfiguracion(r.Context(), id, entrada, visto, e)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusCreated, c)
@@ -143,16 +136,9 @@ func (s *Servidor) registrarProcesos() {
 	s.Ruta("GET /procesos/{procesoId}/configuracion/versiones", acceso.AccionProcesoConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, string(acceso.AccionProcesoConsultar), "proceso", id)
-		if _, err := proceso.Obtener(r.Context(), pool, id); err != nil {
-			ResponderError(w, r, pool, err, e)
-			return
-		}
-		vs, err := proceso.Versiones(r.Context(), pool, id, false)
-		if err == nil {
-			err = proceso.ConFaltantes(r.Context(), pool, vs...)
-		}
+		vs, err := s.Dep.Servicios.Procesos.Versiones(r.Context(), id)
 		if err != nil {
-			ResponderError(w, r, pool, err, e)
+			ResponderError(w, r, rech, err, e)
 			return
 		}
 		EscribirJSON(w, http.StatusOK, vs)

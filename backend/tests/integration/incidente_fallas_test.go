@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"fmt"
+	integridadpg "serums/backend/internal/integridad/postgres"
 	"testing"
 
 	"serums/backend/internal/auditoria"
@@ -19,7 +20,7 @@ func TestAbrirIncidenteSinNadaAMedias(t *testing.T) {
 	id := a.cerrado()
 	a.alterarNota(id)
 	pool, fallas := a.base.PoolConFallas(t)
-	ver := &integridad.Servicio{Pool: pool, Cifrador: testutil.Cifrador(t), Firmante: testutil.Firmante(t), Publico: a.publico}
+	ver := integridadpg.NuevoServicio(pool, testutil.Cifrador(t), testutil.Firmante(t), a.publico, nil)
 	estado := func() string {
 		var e string
 		var incidentes, avisos, filas int
@@ -84,11 +85,11 @@ func TestIncidenteRechazos(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := 0; i < 2; i++ { // leerlo dos veces no es un error
-		if err := integridad.MarcarLeido(ctx, a.base.API, aviso, "usuario1", []string{rol}); err != nil {
+		if err := integridadpg.MarcarLeido(ctx, a.base.API, aviso, "usuario1", []string{rol}); err != nil {
 			t.Fatalf("leer aviso (%d): %v", i+1, err)
 		}
 	}
-	if err := integridad.MarcarLeido(ctx, a.base.API, aviso, "usuario1", []string{"rol_ajeno"}); codigo(err) != "NO_ENCONTRADO" {
+	if err := integridadpg.MarcarLeido(ctx, a.base.API, aviso, "usuario1", []string{"rol_ajeno"}); codigo(err) != "NO_ENCONTRADO" {
 		t.Errorf("aviso de otro rol: %v", err)
 	}
 	// Con el proceso ya comprometido, ningún paso de no retorno se abre.

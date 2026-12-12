@@ -29,10 +29,10 @@ func TestValidarInstitucion(t *testing.T) {
 func TestUnirErroresOrdenaPorFila(t *testing.T) {
 	f := func(n int) *int { return &n }
 	a := []carga.ErrorFila{{Codigo: "A"}, {Fila: f(2), Codigo: "B"}, {Fila: f(5), Codigo: "C"}}
-	if got := unirErrores(a, nil); len(got) != 3 {
+	if got := UnirErrores(a, nil); len(got) != 3 {
 		t.Fatal("sin errores nuevos queda igual")
 	}
-	got := unirErrores(a, []carga.ErrorFila{{Fila: f(3), Codigo: "X"}, {Fila: f(2), Codigo: "Y"}})
+	got := UnirErrores(a, []carga.ErrorFila{{Fila: f(3), Codigo: "X"}, {Fila: f(2), Codigo: "Y"}})
 	orden := ""
 	for _, e := range got {
 		orden += e.Codigo

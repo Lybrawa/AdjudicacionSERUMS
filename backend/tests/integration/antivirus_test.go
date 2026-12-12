@@ -8,7 +8,8 @@ import (
 	"testing"
 
 	"serums/backend/internal/antivirus"
-	"serums/backend/internal/carga"
+	cargacu "serums/backend/internal/carga/casosdeuso"
+	cargapg "serums/backend/internal/carga/postgres"
 	"serums/backend/tests/testutil"
 )
 
@@ -62,11 +63,11 @@ func TestAntivirusNoDisponibleRetieneLaDescarga(t *testing.T) {
 		t.Fatalf("sin análisis no se descarga: %d", rec.Code)
 	}
 	ctx := context.Background()
-	if n, err := carga.Reanalizar(ctx, a.base.API, testutil.Cifrador(t), caido, 50); err != nil || n != 0 {
+	if n, err := (&cargacu.Servicio{UT: cargapg.UnidadDeTrabajo{Pool: a.base.API}, Cifrador: testutil.Cifrador(t), Escaner: caido}).Reanalizar(ctx, 50); err != nil || n != 0 {
 		t.Fatalf("con el antivirus caído no se resuelve nada: %d %v", n, err)
 	}
 	caido.NoDisponible = false
-	if n, err := carga.Reanalizar(ctx, a.base.API, testutil.Cifrador(t), caido, 50); err != nil || n != 1 {
+	if n, err := (&cargacu.Servicio{UT: cargapg.UnidadDeTrabajo{Pool: a.base.API}, Cifrador: testutil.Cifrador(t), Escaner: caido}).Reanalizar(ctx, 50); err != nil || n != 1 {
 		t.Fatalf("el reanálisis resuelve la carga pendiente: %d %v", n, err)
 	}
 	if rec := a.descargar(cargaID, auditor); rec.Code != http.StatusOK {
@@ -97,13 +98,13 @@ func TestReanalisisErrorEInfectado(t *testing.T) {
 	}
 	ctx := context.Background()
 	cif := testutil.Cifrador(t)
-	if n, err := carga.Reanalizar(ctx, a.base.API, cif, nil, 50); err != nil || n != 0 {
+	if n, err := (&cargacu.Servicio{UT: cargapg.UnidadDeTrabajo{Pool: a.base.API}, Cifrador: cif, Escaner: nil}).Reanalizar(ctx, 50); err != nil || n != 0 {
 		t.Fatalf("sin antivirus configurado no se hace nada: %d %v", n, err)
 	}
-	if n, err := carga.Reanalizar(ctx, a.base.API, cif, escanerFijo{err: errors.New("respuesta ilegible")}, 50); err == nil || n != 0 {
+	if n, err := (&cargacu.Servicio{UT: cargapg.UnidadDeTrabajo{Pool: a.base.API}, Cifrador: cif, Escaner: escanerFijo{err: errors.New("respuesta ilegible")}}).Reanalizar(ctx, 50); err == nil || n != 0 {
 		t.Fatalf("un error del antivirus se informa: %d %v", n, err)
 	}
-	if n, err := carga.Reanalizar(ctx, a.base.API, cif, escanerFijo{r: antivirus.Resultado{Infectado: true, Firma: "Prueba"}}, 50); err != nil || n != 1 {
+	if n, err := (&cargacu.Servicio{UT: cargapg.UnidadDeTrabajo{Pool: a.base.API}, Cifrador: cif, Escaner: escanerFijo{r: antivirus.Resultado{Infectado: true, Firma: "Prueba"}}}).Reanalizar(ctx, 50); err != nil || n != 1 {
 		t.Fatalf("infectado: %d %v", n, err)
 	}
 	if rec := a.descargar(r["carga_id"].(string), auditor); rec.Code != http.StatusConflict {

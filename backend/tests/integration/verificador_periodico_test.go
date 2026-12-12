@@ -10,6 +10,7 @@ import (
 
 	"serums/backend/internal/integridad"
 	"serums/backend/internal/proceso"
+	procesopg "serums/backend/internal/proceso/postgres"
 	"serums/backend/tests/testutil"
 )
 
@@ -89,11 +90,11 @@ func TestHistoria8CopiaPublicaSinRespuesta(t *testing.T) {
 func TestHistoria8VerificacionDuranteCorreccion(t *testing.T) {
 	a := nuevaAPI(t)
 	id := a.cerrado()
-	original := proceso.PermisoCorreccion
-	proceso.PermisoCorreccion = func(_ context.Context, _ pgx.Tx, _ *proceso.Proceso, e proceso.Elemento) (bool, error) {
+	original := procesopg.PermisoCorreccion
+	procesopg.PermisoCorreccion = func(_ context.Context, _ pgx.Tx, _ *proceso.Proceso, e proceso.Elemento) (bool, error) {
 		return e == proceso.ElementoPadron, nil
 	}
-	t.Cleanup(func() { proceso.PermisoCorreccion = original })
+	t.Cleanup(func() { procesopg.PermisoCorreccion = original })
 	a.base.EjecutarSQL(t, `UPDATE proceso SET estado = 'EN_CORRECCION' WHERE id = '`+id+`'`)
 
 	// El padrón está desbloqueado: su cambio no es una alteración.
