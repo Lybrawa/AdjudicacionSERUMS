@@ -40,9 +40,29 @@ h2 { font-size: 1.25rem; }
 .campo .ayuda { color: var(--texto-suave); font-size: 0.9rem; }
 .campo .error-campo { color: var(--error); font-size: 0.9rem; }
 
-.tabla { border-collapse: collapse; width: 100%; }
-.tabla th, .tabla td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--borde); }
-.tabla caption { text-align: left; font-weight: 600; padding-bottom: 0.5rem; }
+/* Tablas de la 001 que aún no usan `Tabla` (se rehacen en la fase 8, T065+): mismo aspecto que
+   el prototipo v9 mientras tanto: caja de vidrio con desplazamiento, cabecera en versalitas. */
+.tabla {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  padding: var(--e-1) var(--e-2) var(--e-2);
+  border: var(--b-fino) solid var(--vidrio-borde);
+  border-radius: var(--r-l);
+  font-size: var(--f-s);
+  background: var(--vidrio);
+  backdrop-filter: var(--vidrio-desenfoque);
+  box-shadow: var(--sombra);
+}
+.tabla th, .tabla td { height: var(--fila); padding: 0 var(--e-3); text-align: left; white-space: nowrap; border-bottom: var(--b-fino) solid var(--linea-fila); }
+.tabla th { font-size: var(--f-tabla-cab); font-weight: var(--peso-fuerte); letter-spacing: var(--tracking-cab); text-transform: uppercase; color: var(--texto-cab); border-bottom-color: var(--linea-cab); }
+.tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla tbody tr:hover { background: var(--fila-hover); }
+.tabla caption { padding: var(--e-3) var(--e-2); font-size: var(--f-m); font-weight: var(--peso-fuerte); text-align: left; }
+:root[data-tema='alto'] .tabla { border-width: var(--b-foco); border-color: var(--borde); }
+:root[data-tema='alto'] .tabla th { border-bottom-width: var(--b-foco); }
 .paginacion { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
 
 .problema { border-left: 4px solid var(--error); background: var(--error-fondo); padding: 0.75rem 1rem; margin: 1rem 0; }

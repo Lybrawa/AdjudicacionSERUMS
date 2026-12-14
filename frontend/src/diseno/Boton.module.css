@@ -73,6 +73,22 @@
   background: var(--info-fondo);
 }
 
+/* Claro: blanco sobre foto */
+.boton[data-variante='claro'] {
+  background: var(--boton-claro);
+  color: var(--sobre-boton-claro);
+}
+
+.boton[data-variante='claro']:hover:not(:disabled) {
+  background: var(--boton-claro-hover);
+}
+
+:global(:root[data-tema='alto']) .boton[data-variante='claro'] {
+  border-color: var(--borde);
+  color: var(--texto);
+  background: var(--sup);
+}
+
 /* Foco, activo y deshabilitado (FR-004) */
 .boton:focus-visible {
   outline: var(--b-foco) solid var(--foco);

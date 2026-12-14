@@ -51,7 +51,7 @@
   --curva: cubic-bezier(0.2, 0, 0, 1);
 
   /* Medidas. */
-  --barra-ancho: 264px;
+  --barra-ancho: 260px;
   --barra-contraida: 76px;
   --cabecera-alto: 64px;
   --fila: 48px;
@@ -75,6 +75,42 @@
   --blanco: #fff;
   --transparente: transparent;
   --velo: rgb(5 10 20 / 55%);
+
+  /* Composición del prototipo v9 (Phase 6b, T108–T111) */
+  --r-xl: 24px;
+  --armazon-margen: 16px;
+  --contenido-ancho: 1240px;
+  --f-saludo: clamp(2.25rem, 4.6vw, 3.75rem);
+  --f-intro: clamp(1.0625rem, 1.6vw, 1.375rem);
+  --f-cifra: clamp(2.5rem, 4.4vw, 3.5rem);
+  --f-grande: clamp(3rem, 6vw, 4.5rem);
+  --f-tabla-cab: 11px;
+  --tracking-titulo: -0.04em;
+  --tracking-cab: 0.06em;
+  --interlinea-saludo: 1.02;
+  --foto-proceso: url('/medios/proceso-posta-960.webp');
+  --respaldo-foto-proceso: #536667;
+  --velo-foto: linear-gradient(180deg, rgb(5 12 24 / 40%) 0, rgb(5 12 24 / 5%) 28%, rgb(5 12 24 / 30%) 50%, rgb(5 12 24 / 88%) 100%);
+  --sobre-foto: #fff;
+  --chip-foto: rgb(5 12 24 / 50%);
+  --chip-foto-borde: rgb(255 255 255 / 80%);
+  --segmento-vacio: rgb(255 255 255 / 35%);
+  --boton-claro: #fff;
+  --boton-claro-hover: #e7ecf3;
+  --sobre-boton-claro: #0b1628;
+  --foto-alto: 340px;
+  --segmento-alto: 4px;
+  --circulo: 36px;
+  --celda-ligera: 60px;
+  --celda-cifra-relleno: 14px 20px 18px;
+  --cifra-margen: 6px 0 2px;
+  --foto-relleno: 16px 20px 20px;
+  --mis-relleno: 20px 24px;
+  --chip-relleno: 3px 12px;
+  --foto-centro: center;
+  --foto-proceso-pos: 30% center;
+  --foto-cubrir: cover;
+  --segmento-medio: linear-gradient(90deg, var(--sobre-foto) 50%, var(--segmento-vacio) 50%);
 }
 
 /* ---------- Tema claro (también el valor por defecto) ---------- */
@@ -114,18 +150,27 @@
   --az-borde: #b9cdf5;
   --contador: #2b62d6;
   --avatar: linear-gradient(135deg, #3567d9, #1d4fc4);
-  --barra: #0c2a63;
-  --sobre-barra: #fff;
-  --sobre-barra-2: rgb(255 255 255 / 78%);
-  --barra-activa: rgb(255 255 255 / 16%);
+  --barra: var(--vidrio);
+  --sobre-barra: var(--texto);
+  --sobre-barra-2: var(--texto);
+  --barra-activa: var(--sup-2);
+  --barra-actual: rgb(255 255 255 / 85%);
+  --barra-actual-borde: transparent;
+  --sombra-suave: 0 1px 2px rgb(11 22 40 / 6%), 0 4px 12px rgb(11 22 40 / 6%);
+  --foto-fondo: url('/medios/personal-dia.webp');
   --respaldo-fondo: #c9d9e6;
   --vidrio: rgb(255 255 255 / 62%);
   --vidrio-acceso: rgb(255 255 255 / 86%);
   --vidrio-borde: transparent;
   --vidrio-desenfoque: blur(24px) saturate(1.4);
   --sombra: 0 1px 2px rgb(11 22 40 / 6%), 0 8px 24px rgb(11 22 40 / 8%);
-  --fila-par: rgb(13 26 46 / 3%);
-  --fila-hover: rgb(43 98 214 / 8%);
+  --fila-par: transparent;
+  --fila-hover: rgb(127 127 127 / 8%);
+  --linea-cab: rgb(13 26 46 / 14%);
+  --linea-fila: rgb(13 26 46 / 8%);
+  --texto-cab: #3b4658;
+  --cab-fija: #f3f6fa;
+  --vidrio-denso: rgb(255 255 255 / 90%);
 }
 
 /* ---------- Tema oscuro ---------- */
@@ -164,18 +209,27 @@
   --az-borde: rgb(140 176 255 / 45%);
   --contador: #2b62d6;
   --avatar: linear-gradient(135deg, #3567d9, #1d4fc4);
-  --barra: #07101d;
-  --sobre-barra: #fff;
-  --sobre-barra-2: rgb(255 255 255 / 78%);
-  --barra-activa: rgb(255 255 255 / 12%);
+  --barra: var(--vidrio);
+  --sobre-barra: var(--texto);
+  --sobre-barra-2: var(--texto);
+  --barra-activa: var(--sup-2);
+  --barra-actual: var(--sup);
+  --barra-actual-borde: var(--texto);
+  --sombra-suave: none;
+  --foto-fondo: url('/medios/personal-noche.webp');
   --respaldo-fondo: #0b1220;
   --vidrio: rgb(22 22 24 / 70%);
   --vidrio-acceso: rgb(17 28 46 / 84%);
   --vidrio-borde: rgb(255 255 255 / 10%);
   --vidrio-desenfoque: blur(24px) saturate(1.4);
   --sombra: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 35%);
-  --fila-par: rgb(255 255 255 / 3%);
-  --fila-hover: rgb(140 176 255 / 10%);
+  --fila-par: transparent;
+  --fila-hover: rgb(127 127 127 / 8%);
+  --linea-cab: rgb(255 255 255 / 14%);
+  --linea-fila: rgb(255 255 255 / 8%);
+  --texto-cab: #c4cad4;
+  --cab-fija: #1d1d20;
+  --vidrio-denso: rgb(22 22 24 / 94%);
 }
 
 /* ---------- Alto contraste: superficies sólidas, sin vidrio ni video (RI-013) ---------- */
@@ -218,6 +272,16 @@
   --sobre-barra: #fff;
   --sobre-barra-2: #fff;
   --barra-activa: #000;
+  --barra-actual: #003a4a;
+  --barra-actual-borde: #fff;
+  --sombra-suave: none;
+  --foto-fondo: none;
+  --foto-proceso: none;
+  --respaldo-foto-proceso: #000;
+  --velo-foto: none;
+  --chip-foto: #000;
+  --chip-foto-borde: #fff;
+  --segmento-vacio: #555;
   --respaldo-fondo: #000;
   --vidrio: #000;
   --vidrio-acceso: #000;
@@ -226,6 +290,11 @@
   --sombra: none;
   --fila-par: #000;
   --fila-hover: #000;
+  --linea-cab: #fff;
+  --linea-fila: #fff;
+  --texto-cab: #fff;
+  --cab-fija: #000;
+  --vidrio-denso: #000;
 }
 
 /* Sin transparencia: el vidrio pasa a superficie sólida (FR-003a). */

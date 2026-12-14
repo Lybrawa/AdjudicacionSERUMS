@@ -1,11 +1,19 @@
+/* Aviso de prototipo (FR-006): píldora de vidrio al pie, como en el prototipo v9. Sin ámbar. */
 .aviso {
   display: flex;
   gap: var(--e-2);
   align-items: center;
   justify-content: center;
-  margin: 0;
-  padding: var(--e-2) var(--e-4);
+  margin: var(--e-4) 0 0;
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--r-pildora);
   font-size: var(--f-xs);
-  color: var(--texto-2);
+  color: var(--texto);
   text-align: center;
+  background: var(--vidrio);
+  backdrop-filter: var(--vidrio-desenfoque);
+}
+
+:global(:root[data-tema='alto']) .aviso {
+  border: var(--b-fino) solid var(--borde);
 }

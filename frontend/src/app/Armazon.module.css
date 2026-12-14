@@ -1,7 +1,22 @@
-/* Armazón del personal (US2): barra lateral + cabecera + contenido. */
+/* Armazón del personal (US2) con la composición del prototipo v9: foto de fondo, barra flotante. */
 .armazon {
   display: flex;
+  gap: var(--armazon-margen);
   min-height: 100dvh;
+  padding: var(--armazon-margen);
+  isolation: isolate;
+}
+
+/* Foto fija del personal (T108); en alto contraste no hay foto. Si no carga, queda el respaldo. */
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: var(--capa-fondo);
+  background-color: var(--respaldo-fondo);
+  background-image: var(--foto-fondo);
+  background-position: var(--foto-centro);
+  background-size: var(--foto-cubrir);
+  pointer-events: none;
 }
 
 .saltar {
@@ -27,26 +42,19 @@
   min-width: 0;
 }
 
+/* Cabecera transparente sobre la foto: migas a la izquierda, tema e identidad a la derecha. */
 .cabecera {
-  position: sticky;
-  top: 0;
-  z-index: var(--capa-cabecera);
   display: flex;
   flex-wrap: wrap;
   gap: var(--e-3);
   align-items: center;
   justify-content: space-between;
-  min-height: var(--cabecera-alto);
-  padding: var(--e-2) var(--e-5);
-  background: var(--vidrio);
-  backdrop-filter: var(--vidrio-desenfoque);
-  border-bottom: var(--b-fino) solid var(--linea);
+  padding: var(--e-3) var(--e-2) 0;
 }
 
 .herramientas {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--e-2);
+  gap: var(--e-3);
   align-items: center;
 }
 
@@ -55,8 +63,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: var(--toque);
-  height: var(--toque);
+  width: var(--circulo);
+  height: var(--circulo);
   border-radius: var(--r-pildora);
   font-size: var(--f-s);
   font-weight: var(--peso-fuerte);
@@ -80,17 +88,20 @@
 }
 
 .contenido {
+  display: grid;
   flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e-5);
+  align-content: start;
   width: 100%;
-  max-width: var(--contenido-max);
-  margin-inline: auto;
-  padding: var(--e-5);
+  max-width: var(--contenido-ancho);
+  padding: var(--e-5) var(--e-2) var(--e-7);
 }
 
 .contenido:focus {
   outline: none;
 }
 
-:global(:root[data-tema='alto']) .cabecera {
-  border-bottom-color: var(--borde);
+:global(:root[data-tema='alto']) .avatar {
+  border: var(--b-fino) solid var(--borde);
 }

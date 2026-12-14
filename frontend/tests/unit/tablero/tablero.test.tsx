@@ -11,6 +11,8 @@ const p2 = { id: 'p2', anio: 2026, periodo: 'II', nombre: '2026-II', estado: 'LI
 const aviso = { id: 'a1', proceso_id: 'p1', texto: 'Huella de la oferta no coincide', creado_en: '2026-12-01T15:00:00Z', leido: false };
 
 const ok = (cuerpo: unknown): Respuesta => ({ status: 200, cuerpo });
+/** Celda de la franja de cifras por su etiqueta. */
+const celda = (titulo: string) => screen.getByText(titulo).parentElement as HTMLElement;
 const usuario = (roles: string[], extra = {}) => ({ usuario: 'u1', nombre: 'Rosa Tello', roles: roles as never, ...extra });
 
 const datosAdmin = {
@@ -29,48 +31,63 @@ afterEach(() => {
 });
 
 describe('Tablero por rol (contracts/tableros.md)', () => {
-  it('Administrador: saludo, 3 cifras, proceso destacado «N de 6» y mis procesos; axe sin fallas', async () => {
+  it('Administrador: saludo, franja de 3 cifras, proceso con foto «Paso N de 6» y mis procesos; axe sin fallas', async () => {
     simularApi(datosAdmin);
     const { container } = montar(<Tablero usuario={usuario(['administrador_funcional'])} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/, Rosa\.$/);
-    expect(await screen.findByRole('link', { name: 'Procesos en preparación: 1' })).toHaveAttribute('href', '/procesos');
-    expect(await screen.findByRole('link', { name: 'Cargas con errores: 3' })).toHaveAttribute('href', '/cargas');
-    expect(await screen.findByRole('link', { name: 'Esperan aprobación DIGEP: 3' })).toBeInTheDocument();
-    expect(screen.getByText('Tiene 7 tareas pendientes en 1 proceso.')).toBeInTheDocument();
-    const destacado = screen.getByRole('region', { name: 'Proceso destacado' });
-    expect(await within(destacado).findByText(/Paso 5 de 6/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Nuevo proceso' })).toHaveAttribute('href', '/procesos');
+    expect(await screen.findByText('Procesos en preparación')).toBeInTheDocument();
+    await waitFor(() => expect(celda('Cargas con errores')).toHaveTextContent('3'));
+    expect(celda('Procesos en preparación')).toHaveTextContent('1');
+    expect(celda('Esperan aprobación DIGEP')).toHaveTextContent('3');
+    expect(screen.getByRole('link', { name: 'Revisar errores' })).toHaveAttribute('href', '/cargas');
+    expect(screen.getByText(/en 1 proceso\./).closest('p')).toHaveTextContent('Tiene 7 tareas pendientes en 1 proceso.');
+    const destacado = screen.getByRole('article', { name: 'SERUMS 2027-I' });
+    expect(await within(destacado).findByText('Paso 5 de 6')).toBeInTheDocument();
+    expect(within(destacado).getByRole('progressbar', { name: 'Avance de SERUMS 2027-I' })).toHaveAttribute('aria-valuenow', '5');
     expect(within(destacado).getByRole('link', { name: /Continuar con 2027-I/ })).toHaveAttribute('href', '/procesos/p1');
     const mis = screen.getByRole('region', { name: 'Mis procesos' });
     expect(within(mis).getByText('Listo para convocar')).toBeInTheDocument();
-    expect(within(mis).getByRole('link', { name: 'Abrir el proceso 2026-II' })).toHaveAttribute('href', '/procesos/p2');
+    expect(within(mis).getByRole('link', { name: 'Abrir SERUMS 2026-II' })).toHaveAttribute('href', '/procesos/p2');
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('Administrador: si falla una fuente, solo esa cifra dice «No disponible» y su bloque permite reintentar', async () => {
+  it('Administrador: si falla una fuente, solo esa parte dice «no disponible»', async () => {
     simularApi({ ...datosAdmin, 'GET /procesos/p1/preparacion': { status: 500, cuerpo: { title: 'x', status: 500 } } });
     montar(<Tablero usuario={usuario(['administrador_funcional'])} />);
-    const destacado = await screen.findByRole('region', { name: 'Proceso destacado' });
-    expect(await within(destacado).findByText(/No disponible/, {}, { timeout: 5000 })).toBeInTheDocument();
-    expect(within(destacado).getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cargas con errores: 3' })).toBeInTheDocument();
-    await userEvent.click(within(destacado).getByRole('button', { name: 'Reintentar' }));
+    const destacado = await screen.findByRole('article', { name: 'SERUMS 2027-I' });
+    expect(await within(destacado).findByText('Avance no disponible', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(within(destacado).queryByRole('progressbar')).not.toBeInTheDocument();
+    await waitFor(() => expect(celda('Cargas con errores')).toHaveTextContent('3'));
+  });
+
+  it('Administrador: si fallan los procesos, las cifras dicen «No disponible» y el bloque permite reintentar', async () => {
+    simularApi({ 'GET /procesos': { status: 500, cuerpo: { title: 'x', status: 500 } } });
+    montar(<Tablero usuario={usuario(['administrador_funcional'])} />);
+    const mis = await screen.findByRole('region', { name: 'Mis procesos' });
+    expect(await within(mis).findByRole('button', { name: 'Reintentar' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(celda('Procesos en preparación')).toHaveTextContent('No disponible');
+    await userEvent.click(within(mis).getByRole('button', { name: 'Reintentar' }));
   });
 
   it('Administrador sin procesos: cifras en 0 y estado vacío', async () => {
     simularApi({ 'GET /procesos': ok([]) });
     montar(<Tablero usuario={usuario(['administrador_funcional'])} />);
     expect(await screen.findByText(/Aún no hay procesos/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cargas con errores: 0' })).toBeInTheDocument();
-    expect(screen.getByText('Tiene 0 tareas pendientes en 0 procesos.')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Proceso destacado' })).not.toBeInTheDocument();
+    expect(celda('Cargas con errores')).toHaveTextContent('0');
+    expect(screen.getByText(/en 0 procesos\./).closest('p')).toHaveTextContent('Tiene 0 tareas pendientes en 0 procesos.');
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 
   it('Aprobador (también con otros roles): «Por aprobar» primero y avisos; marca avisos como leídos', async () => {
     const llamadas = simularApi({ ...datosAdmin, 'GET /avisos': ok([aviso]), 'POST /avisos/a1/leer': { status: 204, cuerpo: null } });
     const { container } = montar(<Tablero usuario={usuario(['auditor', 'aprobador_digep', 'administrador_funcional'])} />);
     const regiones = await screen.findAllByRole('region');
-    expect(regiones[0]).toHaveAccessibleName('Por aprobar');
-    const por = regiones[0];
+    expect(regiones.map((r) => r.getAttribute('aria-labelledby') && r.textContent?.slice(0, 11))).toContain('Por aprobar');
+    const por = screen.getByRole('region', { name: 'Por aprobar' });
+    await waitFor(() => expect(celda('Ofertas por aprobar')).toHaveTextContent('1'));
+    expect(celda('Padrones por aprobar')).toHaveTextContent('1');
+    expect(celda('Correcciones pendientes')).toHaveTextContent('1');
     expect(await within(por).findByText('Oferta de plazas')).toBeInTheDocument();
     expect(within(por).getByText('Padrón de postulantes')).toBeInTheDocument();
     expect(within(por).getByText('Reapertura por la resolución RD-12')).toBeInTheDocument();
@@ -86,11 +103,14 @@ describe('Tablero por rol (contracts/tableros.md)', () => {
     simularApi({ 'GET /procesos': ok([p2]), 'GET /avisos': ok([]) });
     const { unmount } = montar(<Tablero usuario={usuario(['aprobador_digep'])} />);
     expect(await screen.findByText('No hay nada esperando su aprobación.')).toBeInTheDocument();
+    expect(screen.getByText(/No tiene ofertas ni padrones/)).toBeInTheDocument();
     expect(await screen.findByText('No hay avisos sin leer.')).toBeInTheDocument();
     unmount();
     simularApi({ 'GET /procesos': { status: 403, cuerpo: { title: 'x', status: 403 } }, 'GET /avisos': ok([]) });
     montar(<Tablero usuario={usuario(['aprobador_digep'])} />);
-    expect(await screen.findByText(/No disponible/)).toBeInTheDocument();
+    const por = await screen.findByRole('region', { name: 'Por aprobar' });
+    expect(await within(por).findByText(/No disponible/)).toBeInTheDocument();
+    expect(celda('Ofertas por aprobar')).toHaveTextContent('No disponible');
   });
 
   it('Institución: su oferta en cada proceso', async () => {
@@ -105,13 +125,24 @@ describe('Tablero por rol (contracts/tableros.md)', () => {
     expect(within(bloque).getByText('Falta cargar')).toBeInTheDocument();
     expect(within(bloque).getByText('12')).toBeInTheDocument();
     expect(within(bloque).getByRole('link', { name: 'Ir a la oferta del proceso 2027-I' })).toHaveAttribute('href', '/procesos/p1#titulo-oferta');
+    expect(celda('Plazas cargadas')).toHaveTextContent('12');
+    expect(celda('Procesos por cargar')).toHaveTextContent('1');
+    expect(screen.getByText(/con la oferta por cargar/)).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it('Institución: si fallan los procesos el bloque lo dice', async () => {
     simularApi({ 'GET /procesos': { status: 403, cuerpo: { title: 'x', status: 403 } } });
     montar(<Tablero usuario={usuario(['institucion_ofertante'])} />);
-    expect(await screen.findByText(/No disponible/)).toBeInTheDocument();
+    const bloque = await screen.findByRole('region', { name: 'Su oferta en cada proceso' });
+    expect(await within(bloque).findByText(/No disponible/)).toBeInTheDocument();
+    expect(celda('Plazas cargadas')).toHaveTextContent('No disponible');
+  });
+
+  it('Institución con todo cargado', async () => {
+    simularApi({ 'GET /procesos': ok([p1]), 'GET /procesos/p1/oferta/instituciones': ok([{ institucion_id: 'I1', nombre: 'DIRESA', cargo: true, total_plazas: 4 }]) });
+    montar(<Tablero usuario={usuario(['institucion_ofertante'], { institucion_id: 'I1' })} />);
+    expect(await screen.findByText('Su oferta está cargada en todos los procesos abiertos.')).toBeInTheDocument();
   });
 
   it('Auditor: avisos y acceso a la auditoría, sin otras acciones que cambien datos (US2-4)', async () => {
@@ -119,6 +150,8 @@ describe('Tablero por rol (contracts/tableros.md)', () => {
     const { container } = montar(<Tablero usuario={usuario(['auditor'])} />);
     expect(await screen.findByText('Huella de la oferta no coincide')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir a la auditoría' })).toHaveAttribute('href', '/auditoria');
+    await waitFor(() => expect(celda('Avisos sin leer')).toHaveTextContent('1'));
+    expect(screen.getByText(/sin leer\. Su acceso es de solo lectura\./)).toBeInTheDocument();
     const botones = screen.getAllByRole('button').map((b) => b.textContent);
     expect(botones).toEqual(['Marcar como leído']);
     expect(await axe(container)).toHaveNoViolations();

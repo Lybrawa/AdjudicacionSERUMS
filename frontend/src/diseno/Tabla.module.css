@@ -1,10 +1,11 @@
-/* Tabla (US6): caja sólida (RI-013), cabecera fija que tapa las filas al desplazar. */
+/* Tabla (US6): caja de vidrio como en el prototipo v9 (RI-013); cabecera fija que tapa las filas. */
 .tabla {
   min-width: 0;
   padding: var(--e-1) var(--e-2) var(--e-2);
-  border: var(--b-fino) solid var(--linea);
+  border: var(--b-fino) solid var(--vidrio-borde);
   border-radius: var(--r-l);
-  background: var(--sup);
+  background: var(--vidrio);
+  backdrop-filter: var(--vidrio-desenfoque);
   box-shadow: var(--sombra);
 }
 
@@ -60,6 +61,12 @@
   height: min(62vh, 40rem);
 }
 
+/* Con 40 000 filas el desenfoque se recalcula en cada cuadro: vidrio casi opaco y sin blur (FR-022). */
+.tabla:has(.desplazable[data-virtual]) {
+  background: var(--vidrio-denso);
+  backdrop-filter: none;
+}
+
 .table {
   width: 100%;
   table-layout: fixed;
@@ -95,17 +102,23 @@ th {
   top: 0;
   z-index: var(--capa-cabecera);
   height: var(--toque);
-  font-size: var(--f-xs);
+  font-size: var(--f-tabla-cab);
   font-weight: var(--peso-fuerte);
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-cab);
   text-transform: uppercase;
-  color: var(--texto-2);
-  background: var(--sup);
-  border-bottom: var(--b-fino) solid var(--borde);
+  vertical-align: middle;
+  color: var(--texto-cab);
+  background: var(--transparente);
+  border-bottom: var(--b-fino) solid var(--linea-cab);
+}
+
+/* Con desplazamiento propio la cabecera necesita fondo para tapar las filas. */
+.desplazable[data-virtual] th {
+  background: var(--cab-fija);
 }
 
 td {
-  border-bottom: var(--b-fino) solid var(--linea);
+  border-bottom: var(--b-fino) solid var(--linea-fila);
 }
 
 /* Cifras a la derecha y con dígitos de igual ancho (contracts/componentes.md). */
@@ -115,11 +128,11 @@ td[data-numerica] {
   font-variant-numeric: tabular-nums;
 }
 
-tbody tr:nth-child(even) td {
-  background: var(--fila-par);
+tbody tr {
+  transition: background-color var(--t-media) var(--curva);
 }
 
-tbody tr:hover td {
+tbody tr:hover {
   background: var(--fila-hover);
 }
 

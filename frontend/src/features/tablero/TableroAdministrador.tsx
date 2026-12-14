@@ -1,77 +1,79 @@
 import type { Usuario } from '../../api/consultas';
-import { BotonEnlace, Insignia, Tabla, TarjetaCifra } from '../../diseno';
+import { BotonEnlace, EnlaceCirculo, FranjaCifras, Insignia, TablaLigera, TarjetaFoto, type ColumnaLigera } from '../../diseno';
 import type { Proceso } from '../procesos/api';
 import { Bloque, fuenteDe } from './Bloque';
 import { activos, useCargasConErrores, usePorAprobar, usePreparacion, useProcesos } from './consultas';
-import { PASOS_PREPARACION, TABLEROS, nombreCorto, pasoActual, saludo } from './configuracion';
+import { PASOS_PREPARACION, nombreCorto, pasoActual, saludo } from './configuracion';
+import { Saludo } from './Saludo';
+import estilos from './Tablero.module.css';
 
-const COLUMNAS = [
-  { titulo: 'Proceso', celda: (p: Proceso) => p.nombre ?? `${p.anio}-${p.periodo}` },
-  { titulo: 'Estado', celda: (p: Proceso) => <Insignia estado={p.estado} /> },
-  {
-    titulo: 'Acción',
-    celda: (p: Proceso) => (
-      <BotonEnlace a={`/procesos/${p.id}`} variante="fantasma">
-        Abrir{' '}<span className="solo-lector">el proceso {p.nombre}</span>
-      </BotonEnlace>
-    ),
-  },
+const COLUMNAS: ColumnaLigera<Proceso>[] = [
+  { titulo: 'Proceso', celda: (p) => nombre(p), principal: true },
+  { titulo: 'Estado', celda: (p) => <Insignia estado={p.estado} /> },
+  { titulo: 'Abrir', tituloOculto: true, numerica: true, celda: (p) => <EnlaceCirculo a={`/procesos/${p.id}`} etiqueta={`Abrir SERUMS ${nombre(p)}`} /> },
 ];
 
-/** Tablero del Administrador funcional (T054): saludo, 3 cifras, proceso destacado y mis procesos. */
+const nombre = (p: Proceso) => p.nombre ?? `${p.anio}-${p.periodo}`;
+
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/** Tablero del Administrador funcional (T054, T111): saludo, franja de cifras, proceso con foto y mis procesos. */
 export function TableroAdministrador({ usuario }: { usuario: Usuario }) {
   const procesos = useProcesos();
   const enCurso = activos(procesos.data);
   const cargas = useCargasConErrores(enCurso);
   const porAprobar = usePorAprobar(enCurso);
-  const preparacion = usePreparacion(enCurso.slice(0, 1));
-  const [c1, c2, c3] = TABLEROS.administrador_funcional.cifras;
-
-  const valores = [procesos.data ? enCurso.length : null, cargas.datos ?? null, porAprobar.datos?.length ?? null];
-  const listos = valores.every((v) => v !== null);
-  const tareas = valores.reduce<number>((s, v) => s + (v ?? 0), 0);
   const destacado = enCurso[0];
+  const preparacion = usePreparacion(destacado ? [destacado] : []);
+
+  const valor = <T,>(error: unknown, dato: T | undefined) => (procesos.error || error ? null : dato);
+  const enPreparacion = valor(null, procesos.data ? enCurso.length : undefined);
+  const conErrores = valor(cargas.error, cargas.datos);
+  const esperan = valor(porAprobar.error, porAprobar.datos?.length);
+  const cifras = [enPreparacion, conErrores, esperan];
+  const listas = cifras.every((v) => typeof v === 'number');
+  const tareas = cifras.reduce<number>((s, v) => s + (typeof v === 'number' ? v : 0), 0);
+  const faltantes = destacado ? preparacion.datos?.get(destacado.id)?.faltantes : undefined;
+  const paso = faltantes ? pasoActual(faltantes.length) : undefined;
 
   return (
-    <div className="pila-l">
-      <div className="pila-s">
-        <h1>
-          {saludo()}, {nombreCorto(usuario)}.
-        </h1>
-        {listos && (
-          <p>
-            Tiene {tareas} {tareas === 1 ? 'tarea pendiente' : 'tareas pendientes'} en {enCurso.length} {enCurso.length === 1 ? 'proceso' : 'procesos'}.
-          </p>
+    <>
+      <Saludo
+        titulo={`${saludo()}, ${nombreCorto(usuario)}.`}
+        intro={
+          listas ? (
+            <>
+              Tiene <strong>{plural(tareas, 'tarea pendiente', 'tareas pendientes')}</strong> en {plural(enCurso.length, 'proceso', 'procesos')}.
+            </>
+          ) : undefined
+        }
+        accion={
+          <BotonEnlace a="/procesos" icono="mas">
+            Nuevo proceso
+          </BotonEnlace>
+        }
+      />
+      <FranjaCifras
+        celdas={[
+          { titulo: 'Procesos en preparación', valor: enPreparacion, enlace: '/procesos', textoEnlace: 'Ver procesos' },
+          { titulo: 'Cargas con errores', valor: conErrores, tono: 'error', enlace: '/cargas', textoEnlace: 'Revisar errores' },
+          { titulo: 'Esperan aprobación DIGEP', valor: esperan, tono: 'acento', enlace: '/oferta', textoEnlace: 'Ver pendientes' },
+        ]}
+      />
+      <div className={destacado ? estilos.par : undefined}>
+        {destacado && (
+          <TarjetaFoto
+            chip={preparacion.error ? 'Avance no disponible' : paso ? `Paso ${paso} de ${PASOS_PREPARACION}` : undefined}
+            titulo={nombre(destacado)}
+            tituloOculto="SERUMS "
+            avance={paso ? { actual: paso, total: PASOS_PREPARACION, etiqueta: `Avance de SERUMS ${nombre(destacado)}` } : undefined}
+            enlace={{ a: `/procesos/${destacado.id}`, texto: `Continuar con ${nombre(destacado)}` }}
+          />
         )}
-      </div>
-      <div className="rejilla">
-        {[c1, c2, c3].map((c, i) => (
-          <TarjetaCifra key={c.titulo} titulo={c.titulo} valor={valores[i]} tono={c.tono} enlace={c.enlace} />
-        ))}
-      </div>
-      {destacado && (
-        <Bloque titulo="Proceso destacado" fuente={preparacion} vacio="Sin datos de preparación.">
-          {(m) => {
-            const faltantes = m.get(destacado.id)?.faltantes ?? [];
-            return (
-              <div className="pila">
-                <p>
-                  <b>{destacado.nombre}</b> · Paso {pasoActual(faltantes.length)} de {PASOS_PREPARACION}
-                </p>
-                {faltantes.length > 0 && <p>Falta: {faltantes.join(', ')}.</p>}
-                <div>
-                  <BotonEnlace a={`/procesos/${destacado.id}`} icono="siguiente">
-                    Continuar con {destacado.nombre}
-                  </BotonEnlace>
-                </div>
-              </div>
-            );
-          }}
+        <Bloque titulo="Mis procesos" fuente={fuenteDe(procesos)} vacio="Aún no hay procesos. Cree el primero desde Procesos." esVacio={(ps) => ps.length === 0}>
+          {(ps) => <TablaLigera titulo="Procesos que administra" columnas={COLUMNAS} filas={ps} clave={(p) => p.id} />}
         </Bloque>
-      )}
-      <Bloque titulo="Mis procesos" fuente={fuenteDe(procesos)} vacio="Aún no hay procesos. Cree el primero desde Procesos." esVacio={(ps) => ps.length === 0}>
-        {(ps) => <Tabla titulo="Procesos y su estado" columnas={COLUMNAS} filas={ps} clave={(p) => p.id} controlDensidad={false} />}
-      </Bloque>
-    </div>
+      </div>
+    </>
   );
 }

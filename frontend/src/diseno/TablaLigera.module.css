@@ -1,0 +1,53 @@
+/* Tabla ligera del tablero (prototipo v9). */
+.caja {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--f-s);
+}
+
+.tabla th {
+  height: var(--circulo);
+  padding: 0 var(--e-2);
+  border-bottom: var(--b-fino) solid var(--linea-cab);
+  font-size: var(--f-tabla-cab);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: var(--tracking-cab);
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: middle;
+  color: var(--texto-cab);
+}
+
+.tabla td {
+  height: var(--celda-ligera);
+  padding: 0 var(--e-2);
+  border-bottom: var(--b-fino) solid var(--linea-fila);
+}
+
+.tabla tbody tr {
+  transition: background-color var(--t-media) var(--curva);
+}
+
+.tabla tbody tr:hover {
+  background: var(--fila-hover);
+}
+
+.tabla tr:last-child td {
+  border-bottom: 0;
+}
+
+.tabla [data-numerica] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabla td[data-principal] {
+  font-size: var(--f-l);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}

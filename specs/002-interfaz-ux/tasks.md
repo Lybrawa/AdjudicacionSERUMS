@@ -197,6 +197,19 @@ oscuro la primera visita entra en oscuro; la elección persiste tras recargar.
 
 ---
 
+## Phase 6b: Paridad visual con el prototipo aprobado (v9)
+
+**Por qué**: al revisar el MVP, el armazón y los tableros no se parecían al prototipo v9 (`prototipo/`). Se igualan antes de las fases 7 y 8, que construyen sobre ellos. El video de fondo, el botón «Pausar fondo» y las ilustraciones siguen en la fase 11 (T093, T094); aquí va solo la foto fija, que es el póster del video.
+
+- [X] T108 [US2] Fondo de foto fija del personal en `frontend/src/app/Armazon.tsx`: `personal-dia.webp` en claro, `personal-noche.webp` en oscuro, sin foto en alto; color de respaldo si la foto no carga (FR-003a)
+- [X] T109 [US2] Armazón como en el prototipo: barra de vidrio flotante con bordes de 24 px, «Cerrar sesión» rojo al pie de la barra, cabecera transparente con migas «Inicio / Tablero», botón de tema redondo, avatar e identidad; contenido con relleno del prototipo
+- [X] T110 [P] [US2] Componentes `FranjaCifras`, `TablaLigera` y `EnlaceCirculo` en `frontend/src/diseno/` con sus pruebas (axe sin fallas en los 3 temas)
+- [X] T111 [US2] Tableros por rol con la composición del prototipo: saludo grande con acción, franja de cifras con enlaces, tarjeta del proceso con foto, «Paso N de 6» y barra de avance, y tabla ligera con botón circular por fila
+- [X] T112 [US2] Comparar captura contra captura con `prototipo/` a 1 280 px en claro, oscuro y alto; actualizar pruebas unitarias y e2e
+- [X] T113 [US2] Tablas como en el prototipo v9: `Tabla` y `TablaLigera` en vidrio, cabecera en versalitas de 11 px con línea fina, sin filas alternas; la tabla virtual sin desenfoque para seguir a ≥ 50 cuadros/s (FR-022); las tablas de la 001 (clase `.tabla`) toman el mismo aspecto hasta que la fase 8 las rehaga
+
+---
+
 ## Phase 7: User Story 4 - Pantallas adaptadas a cada dispositivo (Priority: P2)
 
 **Goal**: el personal funciona en celular y tableta; reglas móviles primero fijadas para el

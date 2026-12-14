@@ -1,0 +1,19 @@
+.circulo {
+  display: inline-grid;
+  place-items: center;
+  width: var(--circulo);
+  height: var(--circulo);
+  border: var(--b-fino) solid var(--texto);
+  border-radius: var(--r-pildora);
+  color: var(--texto);
+  transition: background-color var(--t-rapida) var(--curva);
+}
+
+.circulo:hover {
+  background: var(--sup-2);
+}
+
+.circulo:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}

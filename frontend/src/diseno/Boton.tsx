@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { Icono, type NombreIcono } from './Icono';
 import estilos from './Boton.module.css';
 
-export type VarianteBoton = 'primario' | 'secundario' | 'peligro' | 'fantasma';
+/** `claro`: botón blanco sobre una foto (prototipo v9, tarjeta del proceso). */
+export type VarianteBoton = 'primario' | 'secundario' | 'peligro' | 'fantasma' | 'claro';
 
 interface Comunes {
   variante?: VarianteBoton;

@@ -70,20 +70,19 @@ describe('Armazón (T050) y barra lateral (T049)', () => {
     expect(localStorage.getItem('serums.barra')).toBe('desplegada');
   });
 
-  it('pausar el fondo guarda la preferencia y cerrar sesión avisa', async () => {
+  it('«Cerrar sesión» va al pie de la barra lateral y avisa; el fondo es una foto decorativa', async () => {
     simularApi({ 'GET /procesos': { status: 200, cuerpo: [] }, 'GET /avisos': { status: 200, cuerpo: [] } });
     const salir = vi.fn();
-    montarArmazon('/tablero', salir);
-    await userEvent.click(screen.getByRole('button', { name: 'Pausar el fondo' }));
-    expect(localStorage.getItem('serums.fondo-pausa')).toBe('1');
-    expect(screen.getByRole('button', { name: 'Reanudar el fondo' })).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    const { container } = montarArmazon('/tablero', salir);
+    const barra = screen.getByRole('complementary', { name: 'Menú principal' });
+    expect(container.querySelector('[aria-hidden="true"][class*="fondo"]')).not.toBeNull();
+    await userEvent.click(within(barra).getByRole('button', { name: 'Cerrar sesión' }));
     expect(salir).toHaveBeenCalled();
   });
 
   it('migas e iniciales', () => {
-    expect(migasDe('/tablero')).toEqual([['Inicio']]);
-    expect(migasDe('/otra')).toEqual([['Inicio']]);
+    expect(migasDe('/tablero')).toEqual([['Inicio', '/tablero'], ['Tablero']]);
+    expect(migasDe('/otra')).toEqual([['Inicio', '/tablero'], ['Tablero']]);
     expect(migasDe('/procesos/x')).toEqual([['Inicio', '/tablero'], ['Procesos', '/procesos'], ['Detalle']]);
     expect(iniciales({ usuario: 'admin1' })).toBe('A');
     expect(iniciales({ usuario: 'x', nombre: 'rosa maría tello' })).toBe('RM');

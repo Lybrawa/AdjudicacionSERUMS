@@ -1,6 +1,6 @@
 import { Outlet, useLocation } from 'react-router';
 import { tieneRol, type Usuario } from '../api/consultas';
-import { AvisoPrototipo, Boton, Migas, RegionViva, usePreferencias, type Miga } from '../diseno';
+import { AvisoPrototipo, Migas, RegionViva, type Miga } from '../diseno';
 import { BandejaAvisos } from '../features/integridad/BandejaAvisos';
 import { activos, useAvisos, useCargasConErrores, useProcesos } from '../features/tablero/consultas';
 import { useAvisarActividad } from './actividad';
@@ -26,19 +26,19 @@ export function iniciales(u: Pick<Usuario, 'usuario' | 'nombre'>): string {
 /** Migas «Inicio / Sección» de la ruta actual (FR-011). */
 export function migasDe(ruta: string): Miga[] {
   const s = seccionDeRuta(ruta);
-  if (!s || s.clave === 'inicio') return [['Inicio']];
+  if (!s || s.clave === 'inicio') return [['Inicio', '/tablero'], ['Tablero']];
   if (ruta === s.ruta) return [['Inicio', '/tablero'], [s.nombre]];
   return [['Inicio', '/tablero'], [s.nombre, s.ruta], ['Detalle']];
 }
 
 /**
- * Armazón del personal (US2, contracts/componentes.md): «Saltar al contenido», barra lateral,
- * cabecera con migas, tema, pausa del fondo, usuario y salida; contenido y aviso de prototipo.
+ * Armazón del personal (US2, contracts/componentes.md), con la composición del prototipo v9:
+ * foto de fondo, barra de vidrio flotante con «Cerrar sesión» al pie, cabecera transparente con
+ * migas, tema e identidad; contenido y aviso de prototipo. El video y «Pausar fondo» van en T093.
  */
 export default function Armazon({ usuario, alCerrarSesion }: Props) {
   useAvisarActividad();
   const { pathname } = useLocation();
-  const { pausaFondo, elegirPausaFondo } = usePreferencias();
   const supervision = tieneRol(usuario, 'aprobador_digep', 'auditor');
   const avisos = useAvisos(usuario);
   const procesos = useProcesos(tieneRol(usuario, 'administrador_funcional'));
@@ -47,22 +47,20 @@ export default function Armazon({ usuario, alCerrarSesion }: Props) {
 
   return (
     <div className={estilos.armazon}>
+      <div className={estilos.fondo} aria-hidden="true" />
       <a className={estilos.saltar} href="#contenido">
         Saltar al contenido
       </a>
-      <BarraLateral usuario={usuario} cuentas={{ avisos: avisos.data?.filter((a) => !a.leido).length, cargas: cargas.datos }} />
+      <BarraLateral
+        usuario={usuario}
+        cuentas={{ avisos: avisos.data?.filter((a) => !a.leido).length, cargas: cargas.datos }}
+        alCerrarSesion={alCerrarSesion}
+      />
       <div className={estilos.principal}>
         <header className={estilos.cabecera}>
           <Migas pares={migasDe(pathname)} />
           <div className={estilos.herramientas}>
             <SelectorTema />
-            <Boton
-              variante="fantasma"
-              icono={pausaFondo ? 'reproducir' : 'pausa'}
-              etiqueta={pausaFondo ? 'Reanudar el fondo' : 'Pausar el fondo'}
-              aria-pressed={pausaFondo}
-              onClick={() => elegirPausaFondo(!pausaFondo)}
-            />
             <span className={estilos.avatar} aria-hidden="true">
               {iniciales(usuario)}
             </span>
@@ -73,9 +71,6 @@ export default function Armazon({ usuario, alCerrarSesion }: Props) {
                 {usuario.institucion_id ? ` · ${usuario.institucion_id}` : ''}
               </span>
             </p>
-            <Boton variante="secundario" icono="salir" onClick={alCerrarSesion}>
-              Cerrar sesión
-            </Boton>
           </div>
         </header>
         <main id="contenido" tabIndex={-1} className={estilos.contenido}>

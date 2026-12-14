@@ -8,20 +8,21 @@ interface Props {
   usuario: Usuario;
   /** Pendientes por sección (cargas con errores, avisos sin leer…): píldora azul. */
   cuentas?: Partial<Record<ClaveSeccion, number>>;
+  alCerrarSesion: () => void;
 }
 
 /**
- * Barra lateral del personal (FR-010): secciones del rol, desplegada con nombres o contraída a
- * íconos; contraída, cada enlace conserva su nombre accesible y un tooltip al pasar o enfocar.
+ * Barra lateral del personal (FR-010): vidrio flotante como en el prototipo v9, con las secciones
+ * del rol y «Cerrar sesión» al pie; contraída, cada enlace conserva su nombre y un tooltip.
  */
-export function BarraLateral({ usuario, cuentas = {} }: Props) {
+export function BarraLateral({ usuario, cuentas = {}, alCerrarSesion }: Props) {
   const { barra, elegirBarra } = usePreferencias();
   const contraida = barra === 'contraida';
   return (
     <aside className={estilos.barra} data-contraida={contraida} aria-label="Menú principal">
       <div className={estilos.cabecera}>
         <NavLink to="/tablero" className={estilos.logo} title="Ir al tablero">
-          <Logo soloSimbolo={contraida} sobreOscuro />
+          <Logo soloSimbolo={contraida} />
         </NavLink>
         <button
           type="button"
@@ -60,6 +61,12 @@ export function BarraLateral({ usuario, cuentas = {} }: Props) {
           })}
         </ul>
       </nav>
+      <div className={estilos.pie}>
+        <button type="button" className={estilos.salir} data-nombre="Cerrar sesión" onClick={alCerrarSesion}>
+          <Icono nombre="salir" decorativo />
+          <span className={estilos.texto}>Cerrar sesión</span>
+        </button>
+      </div>
     </aside>
   );
 }

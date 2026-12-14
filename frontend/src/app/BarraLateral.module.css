@@ -1,17 +1,21 @@
-/* Barra lateral (FR-010): azul marino con íconos blancos, desplegada o contraída. */
+/* Barra lateral (FR-010): vidrio flotante sobre la foto, como en el prototipo v9. */
 .barra {
   position: sticky;
-  top: 0;
+  top: var(--armazon-margen);
   z-index: var(--capa-barra);
   display: flex;
+  flex: none;
   flex-direction: column;
-  gap: var(--e-4);
+  gap: var(--e-2);
   width: var(--barra-ancho);
-  height: 100dvh;
+  height: calc(100dvh - 2 * var(--armazon-margen));
   padding: var(--e-4) var(--e-3);
   overflow-y: auto;
+  border-radius: var(--r-xl);
   color: var(--sobre-barra);
   background: var(--barra);
+  backdrop-filter: var(--vidrio-desenfoque);
+  box-shadow: var(--sombra);
   transition: width var(--t-media) var(--curva);
 }
 
@@ -25,16 +29,18 @@
   gap: var(--e-2);
   align-items: center;
   justify-content: space-between;
+  padding: var(--e-1) var(--e-2) var(--e-4);
 }
 
 .barra[data-contraida='true'] .cabecera {
   flex-direction: column;
+  padding-inline: 0;
 }
 
 .logo {
   display: inline-flex;
+  align-items: center;
   min-height: var(--toque);
-  padding: 0 var(--e-2);
   border-radius: var(--r-s);
   color: inherit;
   text-decoration: none;
@@ -42,10 +48,11 @@
 
 .contraer {
   display: grid;
+  flex: none;
   place-items: center;
-  width: var(--toque);
-  height: var(--toque);
-  border: var(--b-fino) solid var(--transparente);
+  width: var(--circulo);
+  height: var(--circulo);
+  border: 0;
   border-radius: var(--r-s);
   color: inherit;
   background: var(--transparente);
@@ -58,16 +65,17 @@
 }
 
 .contraer:active,
-.enlace:active {
-  background: var(--barra-activa);
+.enlace:active,
+.salir:active {
   transform: translateY(1px);
 }
 
 .logo:focus-visible,
 .contraer:focus-visible,
-.enlace:focus-visible {
-  outline: var(--b-foco) solid var(--sobre-barra);
-  outline-offset: var(--b-fino);
+.enlace:focus-visible,
+.salir:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
 }
 
 .lista {
@@ -88,14 +96,17 @@
   border: var(--b-fino) solid var(--transparente);
   border-radius: var(--r-pildora);
   font-size: var(--f-s);
+  font-weight: var(--peso-medio);
   color: var(--sobre-barra-2);
   text-decoration: none;
 }
 
 .enlace[aria-current='page'] {
+  border-color: var(--barra-actual-borde);
   font-weight: var(--peso-fuerte);
   color: var(--sobre-barra);
-  background: var(--barra-activa);
+  background: var(--barra-actual);
+  box-shadow: var(--sombra-suave);
 }
 
 .texto {
@@ -116,8 +127,37 @@
   background: var(--contador);
 }
 
+/* «Cerrar sesión» al pie: píldora roja (prototipo v9). */
+.pie {
+  display: grid;
+  margin-top: auto;
+}
+
+.salir {
+  position: relative;
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--toque);
+  padding: 0 var(--e-4);
+  border: 0;
+  border-radius: var(--r-pildora);
+  font: inherit;
+  font-size: var(--f-s);
+  font-weight: var(--peso-fuerte);
+  color: var(--blanco);
+  background: var(--rojo);
+  cursor: pointer;
+}
+
+.salir:hover {
+  background: var(--rojo-hover);
+}
+
 /* Contraída: solo íconos; el nombre aparece como tooltip al pasar o enfocar. */
-.barra[data-contraida='true'] .enlace {
+.barra[data-contraida='true'] .enlace,
+.barra[data-contraida='true'] .salir {
   justify-content: center;
   padding: 0;
 }
@@ -138,10 +178,12 @@
 }
 
 .barra[data-contraida='true'] .enlace:hover::after,
-.barra[data-contraida='true'] .enlace:focus-visible::after {
+.barra[data-contraida='true'] .enlace:focus-visible::after,
+.barra[data-contraida='true'] .salir:hover::after,
+.barra[data-contraida='true'] .salir:focus-visible::after {
   content: attr(data-nombre);
   position: fixed;
-  left: calc(var(--barra-contraida) + var(--e-2));
+  left: calc(var(--barra-contraida) + var(--armazon-margen) + var(--e-3));
   z-index: var(--capa-emergente);
   padding: var(--e-1) var(--e-3);
   border-radius: var(--r-s);
@@ -154,13 +196,14 @@
 }
 
 :global(:root[data-tema='alto']) .barra {
-  border-right: var(--b-fino) solid var(--borde);
-}
-
-:global(:root[data-tema='alto']) .enlace[aria-current='page'] {
-  border-color: var(--sobre-barra);
+  border: var(--b-foco) solid var(--borde);
 }
 
 :global(:root[data-tema='alto']) .cuenta {
   border: var(--b-fino) solid var(--sobre-barra);
+}
+
+:global(:root[data-tema='alto']) .salir {
+  border: var(--b-foco) solid var(--error);
+  color: var(--error);
 }

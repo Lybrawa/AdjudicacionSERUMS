@@ -1,0 +1,72 @@
+/* Tarjeta con foto del proceso (prototipo v9). */
+.foto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: var(--foto-alto);
+  padding: var(--foto-relleno);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  color: var(--sobre-foto);
+  background-color: var(--respaldo-foto-proceso);
+  background-image: var(--foto-proceso);
+  background-position: var(--foto-proceso-pos);
+  background-size: var(--foto-cubrir);
+  isolation: isolate;
+}
+
+.foto::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--velo-foto);
+}
+
+.chip {
+  align-self: flex-start;
+  padding: var(--chip-relleno);
+  border: var(--b-fino) solid var(--chip-foto-borde);
+  border-radius: var(--r-pildora);
+  font-size: var(--f-xs);
+  font-weight: var(--peso-fuerte);
+  background: var(--chip-foto);
+}
+
+.grande {
+  margin: 0;
+  font-size: var(--f-grande);
+  font-weight: var(--peso-fuerte);
+  line-height: 1;
+  letter-spacing: var(--tracking-titulo);
+}
+
+.segmentos {
+  display: flex;
+  gap: var(--e-1);
+  margin: var(--e-3) 0 var(--e-4);
+}
+
+.segmentos i {
+  flex: 1;
+  height: var(--segmento-alto);
+  border-radius: var(--segmento-alto);
+  background: var(--segmento-vacio);
+}
+
+.segmentos i[data-estado='hecho'] {
+  background: var(--sobre-foto);
+}
+
+.segmentos i[data-estado='actual'] {
+  background: var(--segmento-medio);
+}
+
+.foto :focus-visible {
+  outline-color: var(--sobre-foto);
+}
+
+:global(:root[data-tema='alto']) .foto {
+  border: var(--b-foco) solid var(--borde);
+}

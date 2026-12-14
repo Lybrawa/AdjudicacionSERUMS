@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Boton, Estado, Tarjeta } from '../../diseno';
+import estilos from './Tablero.module.css';
 
 interface Fuente<T> {
   datos: T | undefined;
@@ -41,7 +42,7 @@ export function Bloque<T>({ titulo, fuente, vacio, esVacio, acciones, children }
     cuerpo = children(fuente.datos);
   }
   return (
-    <Tarjeta titulo={titulo} vidrio acciones={acciones}>
+    <Tarjeta titulo={titulo} vidrio acciones={acciones} className={estilos.mis}>
       {cuerpo}
     </Tarjeta>
   );
