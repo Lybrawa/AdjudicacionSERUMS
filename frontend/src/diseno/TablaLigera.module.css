@@ -1,5 +1,6 @@
 /* Tabla ligera del tablero (prototipo v9). */
 .caja {
+  position: relative;
   overflow-x: auto;
 }
 

@@ -220,14 +220,14 @@ horizontal ni contenido cortado.
 
 ### Tests for User Story 4
 
-- [ ] T065 [P] [US4] Prueba e2e en `frontend/tests/e2e/adaptable.spec.ts`: en 360 px sin desplazamiento horizontal en ninguna pantalla de 001; la barra es un menú que se abre con un botón y se cierra al elegir; en 768–1 279 px la barra empieza contraída; en horizontal de celular usa el diseño de celular; botones de al menos 44 × 44 px (24 × 24 solo en controles secundarios de tabla con 24 px de separación, FR-019)
-- [ ] T066 [P] [US4] Prueba e2e de zoom en `frontend/tests/e2e/zoom.spec.ts`: texto al 200 % y vista a 400 % (1 280 → 320 px CSS) sin pérdida de contenido ni funciones (FR-018, WCAG 1.4.4 y 1.4.10); con espaciado de texto aumentado (interlineado 1,5, párrafos 2 em, letras 0,12 em, palabras 0,16 em) no se pierde ni se monta contenido (FR-014, WCAG 1.4.12)
+- [X] T065 [P] [US4] Prueba e2e en `frontend/tests/e2e/adaptable.spec.ts`: en 360 px sin desplazamiento horizontal en ninguna pantalla de 001; la barra es un menú que se abre con un botón y se cierra al elegir; en 768–1 279 px la barra empieza contraída; en horizontal de celular usa el diseño de celular; botones de al menos 44 × 44 px (24 × 24 solo en controles secundarios de tabla con 24 px de separación, FR-019)
+- [X] T066 [P] [US4] Prueba e2e de zoom en `frontend/tests/e2e/zoom.spec.ts`: texto al 200 % y vista a 400 % (1 280 → 320 px CSS) sin pérdida de contenido ni funciones (FR-018, WCAG 1.4.4 y 1.4.10); con espaciado de texto aumentado (interlineado 1,5, párrafos 2 em, letras 0,12 em, palabras 0,16 em) no se pierde ni se monta contenido (FR-014, WCAG 1.4.12)
 
 ### Implementation for User Story 4
 
-- [ ] T067 [US4] Implementar el menú de celular en `frontend/src/app/BarraLateral.tsx` (< 768 px, sin guardar `serums.barra`) y la barra contraída por defecto en tableta (FR-013, US4-5)
-- [ ] T068 [US4] Agregar a `frontend/src/diseno/Tabla.tsx` el modo de celular: desplazamiento dentro de la tabla o tarjetas por fila (US4-3)
-- [ ] T069 [US4] Ajustar `frontend/src/diseno/maqueta.css` y los módulos del armazón para 360, 768 y 1 280 px hasta que pasen T065 y T066
+- [X] T067 [US4] Implementar el menú de celular en `frontend/src/app/BarraLateral.tsx` (< 768 px, sin guardar `serums.barra`) y la barra contraída por defecto en tableta (FR-013, US4-5)
+- [X] T068 [US4] Agregar a `frontend/src/diseno/Tabla.tsx` el modo de celular: desplazamiento dentro de la tabla o tarjetas por fila (US4-3)
+- [X] T069 [US4] Ajustar `frontend/src/diseno/maqueta.css` y los módulos del armazón para 360, 768 y 1 280 px hasta que pasen T065 y T066
 
 **Checkpoint**: armazón y pantallas usables en celular, tableta y escritorio.
 

@@ -1,10 +1,11 @@
+import { useCallback, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { tieneRol, type Usuario } from '../api/consultas';
-import { AvisoPrototipo, Migas, RegionViva, type Miga } from '../diseno';
+import { AvisoPrototipo, CONSULTA_MOVIL, Icono, Migas, RegionViva, useMedio, type Miga } from '../diseno';
 import { BandejaAvisos } from '../features/integridad/BandejaAvisos';
 import { activos, useAvisos, useCargasConErrores, useProcesos } from '../features/tablero/consultas';
 import { useAvisarActividad } from './actividad';
-import { BarraLateral } from './BarraLateral';
+import { BarraLateral, ID_MENU } from './BarraLateral';
 import { NOMBRES_ROL, seccionDeRuta } from './secciones';
 import { SelectorTema } from './SelectorTema';
 import estilos from './Armazon.module.css';
@@ -44,6 +45,16 @@ export default function Armazon({ usuario, alCerrarSesion }: Props) {
   const procesos = useProcesos(tieneRol(usuario, 'administrador_funcional'));
   const cargas = useCargasConErrores(activos(procesos.data));
   const rol = usuario.roles.map((r) => NOMBRES_ROL[r] ?? r).join(', ');
+  // Celular (FR-013): la barra es un menú; su estado no se guarda (T067).
+  const movil = useMedio(CONSULTA_MOVIL);
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const botonMenu = useRef<HTMLButtonElement>(null);
+  const cerrarMenu = useCallback(() => {
+    setMenuAbierto(false);
+    // El foco vuelve al botón que abrió el menú, después de que el menú se esconda.
+    requestAnimationFrame(() => botonMenu.current?.focus());
+  }, []);
+  const abierto = movil && menuAbierto;
 
   return (
     <div className={estilos.armazon}>
@@ -55,10 +66,30 @@ export default function Armazon({ usuario, alCerrarSesion }: Props) {
         usuario={usuario}
         cuentas={{ avisos: avisos.data?.filter((a) => !a.leido).length, cargas: cargas.datos }}
         alCerrarSesion={alCerrarSesion}
+        movil={movil}
+        abierta={abierto}
+        alCerrar={cerrarMenu}
       />
+      {abierto && <div className={estilos.velo} aria-hidden="true" onClick={cerrarMenu} />}
       <div className={estilos.principal}>
         <header className={estilos.cabecera}>
-          <Migas pares={migasDe(pathname)} />
+          <div className={estilos.inicio}>
+            {movil && (
+              <button
+                ref={botonMenu}
+                type="button"
+                className={estilos.botonMenu}
+                aria-expanded={abierto}
+                aria-controls={ID_MENU}
+                aria-label={abierto ? 'Cerrar menú' : 'Abrir menú'}
+                title={abierto ? 'Cerrar menú' : 'Abrir menú'}
+                onClick={() => (abierto ? cerrarMenu() : setMenuAbierto(true))}
+              >
+                <Icono nombre="menu" decorativo />
+              </button>
+            )}
+            <Migas pares={migasDe(pathname)} />
+          </div>
           <div className={estilos.herramientas}>
             <SelectorTema />
             <span className={estilos.avatar} aria-hidden="true">

@@ -50,10 +50,10 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: var(--circulo);
-  height: var(--circulo);
+  width: var(--toque);
+  height: var(--toque);
   border: 0;
-  border-radius: var(--r-s);
+  border-radius: var(--r-pildora);
   color: inherit;
   background: var(--transparente);
   cursor: pointer;
@@ -206,4 +206,21 @@
 :global(:root[data-tema='alto']) .salir {
   border: var(--b-foco) solid var(--error);
   color: var(--error);
+}
+
+/* Celular (FR-013): el menú se abre como panel de vidrio denso sobre el contenido. */
+.barra[data-movil] {
+  position: fixed;
+  top: var(--e-2);
+  bottom: var(--e-2);
+  left: var(--e-2);
+  z-index: var(--capa-menu);
+  width: min(var(--barra-ancho), calc(100vw - 2 * var(--e-2)));
+  height: auto;
+  background: var(--vidrio-denso);
+  transition: none;
+}
+
+.barra[data-movil][hidden] {
+  display: none;
 }

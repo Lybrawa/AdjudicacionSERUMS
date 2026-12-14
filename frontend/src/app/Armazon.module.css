@@ -105,3 +105,59 @@
 :global(:root[data-tema='alto']) .avatar {
   border: var(--b-fino) solid var(--borde);
 }
+
+.inicio {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  min-width: 0;
+}
+
+/* Botón «Abrir menú» del celular (FR-013): círculo de vidrio de 44 px. */
+.botonMenu {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  border: var(--b-fino) solid var(--vidrio-borde);
+  border-radius: var(--r-pildora);
+  color: var(--texto);
+  background: var(--vidrio);
+  backdrop-filter: var(--vidrio-desenfoque);
+  box-shadow: var(--sombra-suave);
+  cursor: pointer;
+}
+
+.botonMenu:hover {
+  background: var(--barra-activa);
+}
+
+.botonMenu:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}
+
+/* Velo detrás del menú abierto: tocarlo lo cierra. */
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: var(--capa-velo);
+  background: var(--velo);
+}
+
+/* Celular (también en horizontal): sin columna para la barra y márgenes más chicos. */
+@media (max-width: 767.98px), (max-height: 500px) {
+  .armazon {
+    display: block;
+    padding: var(--e-2);
+  }
+
+  .cabecera {
+    padding-top: var(--e-1);
+  }
+
+  .contenido {
+    padding: var(--e-4) 0 var(--e-6);
+  }
+}

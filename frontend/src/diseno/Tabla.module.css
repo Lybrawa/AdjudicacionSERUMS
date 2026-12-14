@@ -52,6 +52,7 @@
 }
 
 .desplazable {
+  position: relative;
   overflow: auto;
 }
 
@@ -178,4 +179,16 @@ th[data-numerica] .ordenar {
 :global(:root[data-tema='alto']) th {
   color: var(--texto);
   border-bottom-width: var(--b-foco);
+}
+
+.desplazable:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: calc(var(--b-foco) * -1);
+}
+
+/* Celular (US4-3): la tabla guarda un ancho legible por columna y se desplaza dentro de su caja. */
+@media (max-width: 767.98px) {
+  .table {
+    min-width: calc(var(--columnas) * var(--columna-min));
+  }
 }

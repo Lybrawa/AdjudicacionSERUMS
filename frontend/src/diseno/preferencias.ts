@@ -46,6 +46,11 @@ export const almacen = {
   },
 };
 
+/** Celular, también en horizontal (US4-2): menos de 768 px de ancho o pantalla baja. */
+export const CONSULTA_MOVIL = '(max-width: 767.98px), (max-height: 500px)';
+/** Tableta y escritorio chico: la barra empieza contraída. */
+export const CONSULTA_TABLETA = '(max-width: 1279.98px)';
+
 function consulta(q: string): boolean {
   try {
     return typeof window.matchMedia === 'function' && window.matchMedia(q).matches;
@@ -79,7 +84,8 @@ function leerTodo(): EstadoPreferencias {
     tema: elegido ?? temaDelDispositivo(),
     temaElegido: elegido !== null,
     densidad: valido(almacen.leer(CLAVES.densidad), DENSIDADES) ?? 'comoda',
-    barra: valido(almacen.leer(CLAVES.barra), BARRAS) ?? 'desplegada',
+    // En tableta (768–1 279 px) la barra empieza contraída mientras el usuario no elija (US4-5).
+    barra: valido(almacen.leer(CLAVES.barra), BARRAS) ?? (consulta(CONSULTA_TABLETA) ? 'contraida' : 'desplegada'),
     pausaFondo: almacen.leer(CLAVES.pausaFondo) === '1',
   };
 }
@@ -153,4 +159,17 @@ export function usePreferencias() {
   }, []);
 
   return { ...actual, ...acciones };
+}
+
+/** `true` mientras la consulta de medios se cumple; se actualiza al girar o cambiar el tamaño. */
+export function useMedio(q: string): boolean {
+  return useSyncExternalStore(
+    (avisar) => {
+      if (typeof window.matchMedia !== 'function') return () => {};
+      const m = window.matchMedia(q);
+      m.addEventListener?.('change', avisar);
+      return () => m.removeEventListener?.('change', avisar);
+    },
+    () => consulta(q),
+  );
 }

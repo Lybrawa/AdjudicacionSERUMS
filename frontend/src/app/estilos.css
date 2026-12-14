@@ -43,6 +43,7 @@ h2 { font-size: 1.25rem; }
 /* Tablas de la 001 que aún no usan `Tabla` (se rehacen en la fase 8, T065+): mismo aspecto que
    el prototipo v9 mientras tanto: caja de vidrio con desplazamiento, cabecera en versalitas. */
 .tabla {
+  position: relative;
   display: block;
   max-width: 100%;
   overflow-x: auto;
@@ -105,3 +106,10 @@ legend { font-weight: 700; padding: 0 0.25rem; }
 /* Integridad (US8) */
 .bandeja-avisos { margin-bottom: 1.5rem; }
 .bandeja-avisos ul { list-style: none; padding: 0; }
+
+/* Pantallas de 001 en celular y con zoom (US4, FR-018, FR-019) mientras se rehacen en la fase 8:
+   controles de 44 px y formularios que no empujan la página de lado. */
+.campo input, .campo select, .boton, .formulario-linea button { min-height: 44px; }
+.campo select { min-width: 44px; }
+fieldset { min-inline-size: 0; }
+.campo input, .campo select, .campo textarea { max-width: 100%; box-sizing: border-box; }

@@ -40,6 +40,9 @@
 }
 
 .enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque-tabla);
   color: var(--az-suave);
   text-decoration: none;
 }

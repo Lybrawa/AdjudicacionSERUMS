@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Estado } from './Estado';
 import { Icono } from './Icono';
@@ -157,8 +157,20 @@ export function Tabla<T>({ titulo, columnas, filas, clave, vacio = 'No hay datos
   return (
     <div className={estilos.tabla} data-densidad={densidad} data-virtual={esVirtual}>
       {densidadControl && <div className={estilos.barra}>{densidadControl}</div>}
-      <div ref={caja} className={estilos.desplazable} data-virtual={esVirtual || undefined}>
-        <table className={estilos.table} aria-rowcount={esVirtual ? ordenadas.length + 1 : undefined}>
+      {/* Caja que se desplaza sola en pantallas chicas (US4-3, FR-018): se enfoca con el teclado. */}
+      <div
+        ref={caja}
+        className={estilos.desplazable}
+        data-virtual={esVirtual || undefined}
+        role="region"
+        aria-label={`${titulo} (se desplaza)`}
+        tabIndex={0}
+      >
+        <table
+          className={estilos.table}
+          aria-rowcount={esVirtual ? ordenadas.length + 1 : undefined}
+          style={{ '--columnas': columnas.length } as CSSProperties}
+        >
           <caption className={estilos.titulo}>{titulo}</caption>
           {columnas.some((c) => c.ancho) && (
             <colgroup>

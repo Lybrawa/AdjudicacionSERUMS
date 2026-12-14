@@ -140,5 +140,10 @@ export async function apiDisponible(page: Page): Promise<boolean> {
 
 /** Espera a que terminen las animaciones de entrada antes de medir con axe. */
 export async function sinAnimaciones(page: Page) {
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)));
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+}
+
+/** Ancho que sobra en horizontal: 0 si la página no se desplaza de lado (FR-018). */
+export async function sobranteHorizontal(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }

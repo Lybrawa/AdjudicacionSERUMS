@@ -58,6 +58,7 @@
   --fila-compacta: 36px;
   --toque: 44px;
   --toque-tabla: 24px;
+  --columna-min: 8rem;
   --icono: 20px;
   --icono-grande: 28px;
   --contenido-max: 1280px;
@@ -68,6 +69,8 @@
   --capa-fondo: -1;
   --capa-barra: 20;
   --capa-cabecera: 30;
+  --capa-velo: 40;
+  --capa-menu: 45;
   --capa-saltar: 50;
   --capa-emergente: 60;
 

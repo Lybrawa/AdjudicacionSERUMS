@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import { axe } from 'vitest-axe';
 import Armazon, { iniciales, migasDe } from '../../../src/app/Armazon';
 import App from '../../../src/app/App';
 import { TEXTO_AVISO_PROTOTIPO } from '../../../src/diseno';
-import { reiniciarPreferencias } from '../../../src/diseno/preferencias';
+import { CONSULTA_MOVIL, CONSULTA_TABLETA, reiniciarPreferencias } from '../../../src/diseno/preferencias';
 import { montar, simularApi } from '../apoyo';
 
 const admin = { usuario: 'admin1', nombre: 'Ana Quispe', roles: ['administrador_funcional' as const], institucion_id: null };
@@ -109,5 +109,119 @@ describe('Entrada (T051)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
     expect(await screen.findByText('Cerrando sesión…')).toBeInTheDocument();
     await waitFor(() => expect(llamadas.some((l) => l.metodo === 'POST' && l.url === '/auth/logout')).toBe(true));
+  });
+});
+
+describe('Armazón en celular y tableta (T067, US4)', () => {
+  /** Hace que solo las consultas dadas se cumplan, como en un celular o una tableta. */
+  function simularMedios(activas: string[]) {
+    const oyentes = new Set<() => void>();
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: activas.includes(q),
+      media: q,
+      addEventListener: (_: string, f: () => void) => oyentes.add(f),
+      removeEventListener: (_: string, f: () => void) => oyentes.delete(f),
+    }));
+    return oyentes;
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('en celular la barra es un menú: se abre, se cierra al elegir y no guarda nada', async () => {
+    localStorage.removeItem('serums.barra');
+    simularMedios([CONSULTA_MOVIL]);
+    simularApi({ 'GET /procesos': { status: 200, cuerpo: [] } });
+    const usuario = userEvent.setup();
+    montarArmazon('/tablero');
+    const menu = document.getElementById('menu-principal')!;
+    expect(menu).not.toBeVisible();
+    const abrir = screen.getByRole('button', { name: 'Abrir menú' });
+    expect(abrir).toHaveAttribute('aria-expanded', 'false');
+    expect(abrir).toHaveAttribute('aria-controls', 'menu-principal');
+    await usuario.click(abrir);
+    expect(menu).toBeVisible();
+    await waitFor(() => expect(within(menu).getByRole('link', { name: 'Inicio' })).toHaveFocus());
+    expect(screen.getAllByRole('button', { name: 'Cerrar menú' })).toHaveLength(2);
+    await usuario.click(within(menu).getByRole('link', { name: 'Procesos' }));
+    expect(menu).not.toBeVisible();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Abrir menú' })).toHaveFocus());
+    expect(localStorage.getItem('serums.barra')).toBeNull();
+  });
+
+  it('en celular Escape, «Cerrar menú», el velo y el logo cierran el menú', async () => {
+    simularMedios([CONSULTA_MOVIL]);
+    simularApi({ 'GET /procesos': { status: 200, cuerpo: [] } });
+    const usuario = userEvent.setup();
+    const { container } = montarArmazon('/tablero');
+    const menu = document.getElementById('menu-principal')!;
+    const abrir = () => usuario.click(screen.getByRole('button', { name: /menú$/ }));
+
+    await abrir();
+    await usuario.keyboard('{Escape}');
+    expect(menu).not.toBeVisible();
+
+    await abrir();
+    await usuario.click(within(menu).getByRole('button', { name: 'Cerrar menú' }));
+    expect(menu).not.toBeVisible();
+
+    await abrir();
+    fireEvent.click(container.querySelector('[class*="velo"]')!);
+    expect(menu).not.toBeVisible();
+
+    await abrir();
+    await usuario.click(within(menu).getAllByRole('link')[0]!);
+    expect(menu).not.toBeVisible();
+
+    await abrir();
+    expect(menu).toBeVisible();
+    await usuario.click(screen.getAllByRole('button', { name: 'Cerrar menú' })[0]!);
+    expect(menu).not.toBeVisible();
+  });
+
+  it('en escritorio no hay botón de menú y la barra se puede contraer', () => {
+    simularMedios([]);
+    simularApi({ 'GET /procesos': { status: 200, cuerpo: [] } });
+    montarArmazon('/tablero');
+    expect(screen.queryByRole('button', { name: 'Abrir menú' })).toBeNull();
+    expect(screen.getByRole('complementary', { name: 'Menú principal' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Contraer menú' })).toBeInTheDocument();
+  });
+
+  it('en tableta la barra empieza contraída si el usuario no eligió', () => {
+    simularMedios([CONSULTA_TABLETA]);
+    localStorage.removeItem('serums.barra');
+    reiniciarPreferencias();
+    simularApi({ 'GET /procesos': { status: 200, cuerpo: [] } });
+    montarArmazon('/tablero');
+    expect(screen.getByRole('button', { name: 'Desplegar menú' })).toBeInTheDocument();
+  });
+
+  it('en tableta respeta la barra que el usuario dejó desplegada', () => {
+    simularMedios([CONSULTA_TABLETA]);
+    localStorage.setItem('serums.barra', 'desplegada');
+    reiniciarPreferencias();
+    simularApi({ 'GET /procesos': { status: 200, cuerpo: [] } });
+    montarArmazon('/tablero');
+    expect(screen.getByRole('button', { name: 'Contraer menú' })).toBeInTheDocument();
+  });
+
+  it('al girar el celular a escritorio, el menú vuelve a ser barra', () => {
+    const activas = [CONSULTA_MOVIL];
+    const oyentes = new Set<() => void>();
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      get matches() {
+        return activas.includes(q);
+      },
+      addEventListener: (_: string, f: () => void) => oyentes.add(f),
+      removeEventListener: (_: string, f: () => void) => oyentes.delete(f),
+    }));
+    simularApi({ 'GET /procesos': { status: 200, cuerpo: [] } });
+    montarArmazon('/tablero');
+    expect(screen.getByRole('button', { name: 'Abrir menú' })).toBeInTheDocument();
+    activas.length = 0;
+    act(() => oyentes.forEach((f) => f()));
+    expect(screen.queryByRole('button', { name: 'Abrir menú' })).toBeNull();
   });
 });

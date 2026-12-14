@@ -58,6 +58,9 @@
 }
 
 .enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque-tabla);
   justify-self: start;
   margin-top: var(--e-1);
   font-size: var(--f-s);

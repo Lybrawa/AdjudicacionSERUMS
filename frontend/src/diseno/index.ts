@@ -25,4 +25,4 @@ export { Tabla, UMBRAL_VIRTUAL, type Columna } from './Tabla';
 export { TablaLigera, type ColumnaLigera } from './TablaLigera';
 export { Tarjeta, TarjetaCifra, type TonoCifra } from './Tarjeta';
 export { TarjetaFoto } from './TarjetaFoto';
-export { usePreferencias, type Barra, type Densidad, type Tema } from './preferencias';
+export { CONSULTA_MOVIL, usePreferencias, useMedio, type Barra, type Densidad, type Tema } from './preferencias';
