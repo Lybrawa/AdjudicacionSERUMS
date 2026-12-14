@@ -58,6 +58,21 @@
   antes de construir la 002; la etapa 2 (flujos de 003 a 005) se aprueba después, antes de
   especificar cada una de esas funcionalidades.
 
+### Session 2026-12-13
+
+Revisión con la checklist de UX y accesibilidad (`checklists/ux.md`), aprobada por el responsable.
+
+- Q: ¿Qué colores fija FR-001? → A: Los finales del prototipo aprobado (acento `#2B62D6`, acción
+  primaria `#0F2A66`, tinta `#0D1A2E`); todos los valores por tema están en `contracts/tokens.md`.
+- Q: ¿El logo que se dibuja al entrar cuenta como animación para RI-008? → A: No: es un indicador
+  de carga, dura lo que dura la carga y no añade esperas fijas; las transiciones duran 300 ms o menos.
+- Q: ¿Qué tamaño táctil tiene el personal? → A: 44 × 44 px en botones y controles principales en
+  todas las pantallas; 24 × 24 px solo para controles secundarios dentro de tablas.
+- Q: ¿Qué tablero ve quien tiene varios roles? → A: El primero en este orden: Aprobador DIGEP,
+  Administrador funcional, Institución ofertante, Auditor.
+- Q: ¿Cómo se mide el contraste sobre vidrio con video de fondo? → A: Con el vidrio sobre el color
+  de respaldo y sobre el fotograma más claro y el más oscuro del fondo.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Una identidad visual común para todo el sistema (Priority: P1)
@@ -120,7 +135,8 @@ la deja contraída.
 3. **Given** una Institución ofertante, **When** inicia sesión, **Then** su tablero muestra el
    estado de la oferta de su institución en cada proceso abierto.
 4. **Given** un Auditor, **When** inicia sesión, **Then** su tablero muestra los avisos de
-   integridad y el acceso a la auditoría, y ninguna acción que cambie datos.
+   integridad y el acceso a la auditoría, y ninguna acción que cambie datos; solo puede marcar
+   avisos como leídos, como ya permite 001.
 5. **Given** la barra lateral desplegada, **When** el usuario la contrae, **Then** solo se ven los
    íconos, cada uno con su nombre disponible al pasar el puntero o al enfocarlo con el teclado, y
    al recargar la página sigue contraída.
@@ -181,12 +197,15 @@ y 1 280 píxeles y se comprueba que no hay desplazamiento horizontal ni contenid
    suya del prototipo, **Then** no necesita desplazarse en horizontal y los botones se pueden tocar
    con un dedo (al menos 44 × 44 píxeles).
 2. **Given** un celular, **When** el personal abre el sistema, **Then** la barra lateral aparece
-   como un menú que se abre con un botón y se cierra al elegir una sección.
+   como un menú que se abre con un botón y se cierra al elegir una sección. En horizontal, el
+   celular usa el mismo diseño de celular.
 3. **Given** una tabla ancha (por ejemplo, la oferta de plazas) en un celular, **When** se abre,
    **Then** se puede leer sin romper la página: con desplazamiento dentro de la tabla o en forma
    de tarjetas.
 4. **Given** el texto del navegador ampliado al 200 %, **When** se abre cualquier pantalla,
    **Then** no se pierde contenido ni funciones.
+5. **Given** una tableta de 768 a 1 279 píxeles, **When** el personal abre el sistema, **Then** la
+   barra lateral aparece contraída por defecto.
 
 ---
 
@@ -260,6 +279,11 @@ los mensajes de error de credenciales y el cumplimiento de accesibilidad.
    claro, en español y no revela si el usuario existe.
 3. **Given** la pantalla de credenciales, **When** se verifica la accesibilidad, **Then** no hay
    fallas de nivel A ni AA.
+4. **Given** una cuenta bloqueada por varios intentos fallidos, **When** el usuario intenta entrar,
+   **Then** se le dice que espere unos minutos e intente de nuevo.
+5. **Given** una página de credenciales vencida o el servicio de identidad no disponible, **When**
+   el usuario intenta entrar, **Then** se le dice qué pasó y que vuelva a iniciar sesión o intente
+   más tarde, con trato de «usted».
 
 ---
 
@@ -337,6 +361,15 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
   guarda su propia elección.
 - ¿Qué pasa si la sesión vence mientras el usuario está en el tablero? Se muestra el aviso de
   sesión cerrada por inactividad de 001, con la nueva identidad.
+- ¿Qué pasa si la sesión vence mientras el usuario escribe en un formulario? El aviso de 001 se
+  muestra en un diálogo y lo escrito no se pierde, como en 001.
+- ¿Qué pasa si el usuario cambia de tema con un diálogo abierto o durante una carga de archivo? El
+  diálogo sigue abierto y la carga continúa.
+- ¿Qué pasa con nombres largos en la barra contraída, las migas o las insignias? En la barra el
+  nombre va en el texto emergente; en migas e insignias el texto se corta con «…» y el completo
+  queda disponible al pasar el puntero o al enfocar.
+- ¿Qué pasa si falla solo una de las fuentes de un tablero? Solo ese bloque muestra «No
+  disponible» y cómo reintentar; el resto del tablero se ve normal.
 - ¿Qué pasa en la sala si el postulante tiene activado el alto contraste o la reducción de
   movimiento? La cuenta regresiva y el turno siguen siendo visibles y anunciados, sin animación.
 
@@ -352,36 +385,56 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
 | RI-004 | Toda pantalla cumple WCAG 2.2 nivel AA en los temas claro, oscuro y alto contraste. | RNF-14 |
 | RI-005 | Las pantallas del postulante y de la sala se diseñan primero para celular; las del personal, para escritorio. | Responsable del proyecto (2026-12-06) |
 | RI-006 | Los textos tratan al usuario de «usted», usan frases cortas y sin tecnicismos, y todo error dice qué pasó y cómo resolverlo. | RNF-15 |
-| RI-007 | Las preferencias de visualización (tema, densidad y estado de la barra lateral) se guardan por dispositivo. | Equipo |
-| RI-008 | Ninguna animación supera 300 ms ni se muestra si el usuario pidió reducir el movimiento. | WCAG 2.2 (2.3.3) — Equipo |
+| RI-007 | Las preferencias de visualización (tema, densidad, estado de la barra lateral y pausa del fondo) se guardan por dispositivo. Si el navegador no permite guardarlas, duran solo la visita, sin mensajes de error. | Equipo |
+| RI-008 | Ninguna animación ni transición supera 300 ms ni se muestra si el usuario pidió reducir el movimiento. Los indicadores de carga (por ejemplo, el logo que se dibuja mientras el sistema responde) no son decoración: duran lo que dura la carga y nunca añaden esperas fijas. El video de fondo se rige por FR-003a. | WCAG 2.2 (2.3.3) — Equipo; aclarado el 2026-12-13 |
 | RI-009 | Un componente nuevo entra primero al sistema de diseño, con su verificación de accesibilidad, y solo después se usa en una pantalla. | Equipo — consistencia |
 | RI-010 | El prototipo se aprueba por etapas: la etapa 1 (sistema de diseño, armazón, tableros, inicio de sesión y pantallas de 001) antes de construir la 002; la etapa 2 (flujos de 003 a 005) antes de especificar cada una de ellas. Las pantallas de 003 a 005 se construyen a partir de las del prototipo aprobado; un cambio de apariencia se aprueba primero en el prototipo. | Responsable del proyecto (2026-12-06, 2026-12-12) |
 | RI-011 | Las fotos e ilustraciones son de uso libre y gratuito o propias, y no muestran datos personales reales. | Constitución, principios IV y V |
-| RI-012 | Ningún tema (claro, oscuro ni alto contraste) usa amarillo ni ámbar; el foco y los avisos usan azul o cian, blanco y rojo, y las advertencias se distinguen por ícono y texto, no solo por color. | Responsable del proyecto (2026-12-12) |
-| RI-013 | El vidrio translúcido sobre foto de fondo se usa solo en el inicio de sesión, los tableros y las pantallas del postulante; tablas, formularios y sala usan superficies sólidas. Las pantallas que lo usan se pueden cambiar con aprobación previa en el prototipo (RI-010). | Responsable del proyecto (2026-12-12) |
+| RI-012 | Ningún tema (claro, oscuro ni alto contraste) usa amarillo ni ámbar; el foco y los avisos usan azul o cian, blanco y rojo, y las advertencias se distinguen por ícono y texto, no solo por color. Las insignias de estado y los filtros activos llevan texto o ícono además del color (WCAG 1.4.1). | Responsable del proyecto (2026-12-12) |
+| RI-013 | El vidrio translúcido sobre foto o video de fondo se usa en el inicio de sesión, en todas las pantallas del personal (tableros, tablas y formularios incluidos) y en las pantallas del postulante; la sala de adjudicación usa superficies sólidas. Las pantallas que lo usan se pueden cambiar con aprobación previa en el prototipo (RI-010). | Responsable del proyecto (2026-12-12; ampliado al aprobar el prototipo, versión 9, el 2026-12-13) |
 | RI-014 | El sistema usa un logo propio: el símbolo de cordillera y la sigla **SIGAP** (Sistema Integrado de Gestión y Adjudicación de Plazas), sin bajada. El nombre completo queda como texto alternativo. El logo es blanco en tema oscuro y azul marino en tema claro. «SERUMS» solo nombra el proceso y nunca aparece solo como marca. | Responsable del proyecto (2026-12-12; sigla SIGAP el 2026-12-13); constitución, principio IV |
+
+### Riesgos de seguridad
+
+Exigidos por la constitución (principio VII). Las mitigaciones se detallan en el plan.
+
+| ID | Riesgo | Mitigación |
+|----|--------|------------|
+| RS-01 | XSS o manipulación en el tema de inicio de sesión | Plantillas mínimas; todo valor de Keycloak se escapa (`?html`, `kcSanitize`); análisis con ZAP en el CI. |
+| RS-02 | Revelar si un usuario existe | Un solo mensaje para usuario o contraseña incorrectos (US7-2). |
+| RS-03 | Dependencias nuevas con vulnerabilidades | Versiones fijadas; `npm audit` sin altas ni críticas en el CI (RNF-21). |
+| RS-04 | Fuga de datos a terceros (IP, uso) | Fuente, íconos y medios servidos desde el propio sitio; ningún recurso de otro dominio. |
+| RS-05 | Guion en línea que obliga a relajar la política de seguridad de contenido (CSP) | El guion previo al pintado es un archivo propio, sin código en línea. |
+| RS-06 | Preferencias locales usadas para inyectar valores | Un valor fuera de la lista se ignora; las preferencias no guardan datos personales. |
 
 ### Functional Requirements
 
 **Sistema de diseño**
 
 - **FR-001**: El sistema MUST definir una paleta de colores con base azul marino y azul (tinta
-  `#0B1628`, acento `#1D52DA`, acción primaria `#0C2A63`), con el rojo reservado para errores y
+  `#0D1A2E`, acento `#2B62D6`, acción primaria `#0F2A66`, valores finales del prototipo aprobado;
+  la lista completa por tema está en `contracts/tokens.md`), con el rojo reservado para errores y
   peligro, sin amarillo ni ámbar en ningún tema, y con sus variantes para los temas claro, oscuro
   y alto contraste. (RI-003, RI-004, RI-012)
-- **FR-002**: El sistema MUST usar la tipografía Inter en toda la interfaz, con una escala de
-  tamaños fija y cifras de igual ancho en tablas y puntajes. (RI-001)
-- **FR-003**: El sistema MUST definir una escala fija de espacios, bordes, sombras y radios.
+- **FR-002**: El sistema MUST usar la tipografía Inter en toda la interfaz, con una escala cerrada
+  de 6 tamaños (13 a 36 px, más el título de página) y cifras de igual ancho en tablas y puntajes.
   (RI-001)
-- **FR-003a**: El sistema MUST ofrecer una superficie de vidrio translúcido sobre foto de fondo,
-  usada solo en las pantallas que fija RI-013, y una superficie sólida para el resto. La superficie
-  de vidrio MUST volverse sólida en alto contraste o cuando el dispositivo pide reducir la
-  transparencia, y su texto MUST cumplir el contraste de SC-002 contra el punto menos favorable de
+- **FR-003**: El sistema MUST definir escalas cerradas de espacios (7 pasos, de 4 a 48 px),
+  radios (4), bordes y sombras, listadas en `contracts/tokens.md`. (RI-001)
+- **FR-003a**: El sistema MUST ofrecer una superficie de vidrio translúcido sobre foto o video de
+  fondo, usada solo en las pantallas que fija RI-013, y una superficie sólida para el resto. Un
+  video de fondo MUST poder pausarse con el botón «Pausar fondo» de la cabecera, junto al tema, y
+  MUST NOT reproducirse si el usuario pidió reducir el movimiento. La opacidad y el desenfoque de
+  cada tema están en `contracts/tokens.md`. La superficie
+  de vidrio MUST volverse sólida en alto contraste, cuando el dispositivo pide reducir la
+  transparencia o si el navegador no admite el desenfoque, y su texto MUST cumplir el contraste de SC-002 contra el punto menos favorable de
   la foto. (RI-004, RI-013)
 - **FR-004**: El sistema MUST ofrecer un conjunto común de componentes: botones, campos de texto,
   listas, selectores, casillas, carga de archivos, tablas, diálogos, avisos, estados (cargando,
   vacío, error), insignias de estado, pestañas, menús, migas de pan, tarjetas del tablero y
-  paginación. (RI-001)
+  paginación. Cada componente MUST definir sus estados de reposo, puntero encima, foco, activo,
+  deshabilitado y cargando. La carga de archivos MUST ofrecer siempre el botón «Elegir archivo»
+  además de arrastrar (WCAG 2.5.7). (RI-001)
 - **FR-005**: El sistema MUST usar un único juego de íconos de línea, cada uno con su nombre
   accesible. (RI-001)
 - **FR-006**: El sistema MUST mostrar en toda pantalla el aviso «Prototipo académico: no es un
@@ -389,10 +442,14 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
   marca. La única marca permitida es el logo propio de RI-014. (RI-002, RI-014)
 - **FR-007**: El proyecto MUST verificar automáticamente, antes de integrar un cambio, que las
   pantallas no usan colores, tamaños ni componentes ajenos al sistema de diseño, ni tonos amarillos
-  o ámbar. (RI-001, RI-009, RI-012)
+  o ámbar. Un componente ajeno es cualquier control interactivo (botón, campo, lista, tabla,
+  diálogo) que no viene del sistema de diseño; la maquetación (pilas y rejillas) sí se permite.
+  (RI-001, RI-009, RI-012)
 - **FR-008**: El proyecto MUST guardar imágenes de referencia de las pantallas principales en los
   tres temas y MUST detectar automáticamente, antes de integrar un cambio, cualquier diferencia
-  visual no aprobada. (RI-001)
+  visual no aprobada. Las pantallas de referencia son 12: acceso, sesión cerrada, los 4 tableros,
+  procesos, detalle de proceso, oferta, resultado de carga, comparación de padrón y auditoría,
+  cada una en 1 280 y 360 px. (RI-001)
 - **FR-009**: La constitución MUST incorporar la regla de que toda funcionalidad construye su
   interfaz con el sistema de diseño y cumple las verificaciones de FR-007, FR-008 y FR-014, para
   que el chequeo de cada plan la exija. (RI-001, RI-009)
@@ -402,12 +459,17 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
 - **FR-010**: El sistema MUST mostrar al personal interno una barra lateral con las secciones que
   su rol puede usar, que se despliega con nombres o se contrae a solo íconos en blanco o
   transparentes, con su nombre disponible al pasar el puntero o al enfocarlos. (RI-007)
-- **FR-011**: El sistema MUST mostrar en la cabecera el usuario, su rol, su institución si tiene,
-  la elección de tema y la opción de cerrar sesión.
+- **FR-011**: El sistema MUST mostrar en la cabecera las migas en una línea dentro de una píldora
+  celeste («Inicio / Sección»), el usuario con su avatar azul de iniciales, su rol, su institución si
+  tiene, la elección de tema, la pausa del fondo y la opción de cerrar sesión. Los números
+  pendientes de la barra lateral van en una píldora azul.
 - **FR-012**: El sistema MUST mostrar a cada usuario, al entrar, el tablero de su rol: para el
   Administrador funcional, sus procesos con su estado y lo que les falta; para el Aprobador DIGEP,
   lo que espera su aprobación y los avisos de integridad; para la Institución ofertante, el estado
-  de su oferta; para el Auditor, los avisos de integridad y el acceso a la auditoría.
+  de su oferta; para el Auditor, los avisos de integridad y el acceso a la auditoría. Con varios
+  roles, MUST mostrar el primero en este orden: Aprobador DIGEP, Administrador funcional,
+  Institución ofertante, Auditor. Cada bloque MUST tener sus propios estados de carga, vacío y
+  error.
 - **FR-013**: El sistema MUST convertir la barra lateral en un menú desplegable en pantallas de
   menos de 768 píxeles de ancho. (RI-005)
 
@@ -415,13 +477,17 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
 
 - **FR-014**: El sistema MUST cumplir WCAG 2.2 nivel AA en toda pantalla y en los tres temas,
   comprobado con una verificación automática antes de integrar cada cambio y con una revisión
-  manual con teclado y lector de pantalla. (RI-004)
+  manual con teclado y lector de pantalla. Con el espaciado de texto aumentado (WCAG 1.4.12)
+  MUST NOT perderse contenido. (RI-004)
 - **FR-015**: El sistema MUST ofrecer los temas claro, oscuro y alto contraste; MUST seguir la
   preferencia del dispositivo mientras el usuario no elija uno y MUST recordar su elección.
   (RI-007)
-- **FR-016**: El sistema MUST mostrar siempre el foco del teclado, ofrecer un enlace para saltar
-  al contenido y anunciar a los lectores de pantalla los errores, avisos y cambios de estado.
-  (RI-004)
+- **FR-016**: El sistema MUST mostrar siempre el foco del teclado con un anillo de 2 px del color
+  de foco más 2 px de separación, con contraste de 3:1 contra lo que lo rodea sobre vidrio y sobre
+  superficie sólida, y nunca tapado por la cabecera fija ni por la barra (WCAG 2.4.11). MUST ofrecer
+  un enlace para saltar al contenido y anunciar a los lectores de pantalla los errores, los avisos,
+  los cambios de estado, el orden de una tabla («Ordenado por {columna}, {sentido}») y el
+  resultado de un filtro («{N} resultados»). (RI-004)
 - **FR-017**: El sistema MUST desactivar animaciones y transiciones de desplazamiento cuando el
   usuario pidió reducir el movimiento. (RI-008)
 
@@ -429,9 +495,11 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
 
 - **FR-018**: Las pantallas del postulante y de la sala MUST diseñarse primero para celulares de
   360 píxeles de ancho, y las del personal para escritorio de 1 280 píxeles, sin desplazamiento
-  horizontal de la página en anchos desde 320 píxeles. (RI-005)
-- **FR-019**: Los elementos que se tocan MUST medir al menos 44 × 44 píxeles en las pantallas del
-  postulante y de la sala, y al menos 24 × 24 píxeles en el resto. (RI-004, RI-005)
+  horizontal de la página en anchos desde 320 píxeles, que equivale a 1 280 px con zoom al 400 %
+  (WCAG 1.4.10). Las tablas anchas se desplazan dentro de su contenedor. (RI-005)
+- **FR-019**: Los botones y controles principales MUST medir al menos 44 × 44 píxeles en todas
+  las pantallas. Solo los controles secundarios dentro de tablas (ordenar, abrir fila) pueden medir
+  24 × 24 píxeles, con 24 píxeles de separación (WCAG 2.5.8). (RI-004, RI-005)
 
 **Tablas**
 
@@ -439,7 +507,9 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
   recordar la elección. (RI-007)
 - **FR-021**: Las tablas MUST mantener visible la cabecera al desplazarse, alinear los números a la
   derecha y permitir buscar, filtrar y ordenar sin perder el lugar.
-- **FR-022**: Las tablas de hasta 40 000 filas MUST desplazarse sin trabarse.
+- **FR-022**: Las tablas de hasta 40 000 filas MUST desplazarse sin trabarse: a 50 cuadros por
+  segundo o más, medido con el panel de rendimiento del navegador en un equipo de escritorio
+  típico.
 
 **Pantallas de 001 e inicio de sesión**
 
@@ -448,12 +518,14 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
 - **FR-024**: Los mensajes al usuario MUST tratarlo de «usted», usar frases cortas sin términos
   técnicos y, en los errores, decir qué pasó y cómo resolverlo. (RI-006)
 - **FR-025**: La pantalla de inicio de sesión MUST mostrar la identidad, los temas, el aviso de
-  prototipo académico y mensajes en español, y MUST cumplir WCAG 2.2 nivel AA. (RI-002, RI-004)
+  prototipo académico y mensajes en español, y MUST cumplir WCAG 2.2 nivel AA. MUST permitir pegar
+  en los campos y usar gestores de contraseñas, sin pruebas cognitivas (WCAG 3.3.8). (RI-002,
+  RI-004)
 
 **Recursos gráficos y movimiento**
 
-- **FR-026**: El sistema MUST usar ilustraciones sencillas sobre salud en los estados vacíos y en
-  los tableros, y fotos de personal de salud en el inicio y en las pantallas del postulante, todas
+- **FR-026**: El sistema MUST usar ilustraciones SVG propias, de línea y con los colores del tema,
+  sobre salud, en los estados vacíos, en los tableros y en el error de acceso, y fotos de personal de salud en la pantalla de acceso y en las pantallas del postulante, todas
   de uso libre o propias y sin datos personales reales. (RI-011)
 - **FR-027**: Cada imagen MUST tener texto alternativo si aporta información o marcarse como
   decorativa si no.
@@ -479,7 +551,7 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
 ### Key Entities
 
 - **Preferencia de visualización**: lo que el usuario eligió en un dispositivo: tema, densidad de
-  las tablas y estado de la barra lateral. No contiene datos personales.
+  las tablas, estado de la barra lateral y pausa del fondo. No contiene datos personales.
 - **Tablero por rol**: las tarjetas que ve cada rol al entrar, con su contenido y a qué sección
   llevan.
 - **Pantalla de referencia**: cada pantalla aprobada del prototipo, con su versión para celular y
@@ -493,23 +565,30 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
   accesibilidad sin fallas de nivel A ni AA, en los tres temas.
 - **SC-002**: El texto normal tiene un contraste de al menos 4,5:1 y el texto grande y los
   componentes, de al menos 3:1, en los temas claro y oscuro; en alto contraste, el texto alcanza al
-  menos 7:1.
+  menos 7:1 y los bordes, íconos y foco, al menos 4,5:1. Sobre vidrio, el contraste se mide con el
+  vidrio sobre el color de respaldo y sobre el fotograma más claro y el más oscuro del fondo.
 - **SC-003**: El 100 % de las pruebas automáticas de 001 y los 40 escenarios de su recorrido manual
   pasan con las pantallas rediseñadas.
 - **SC-004**: La verificación automática encuentra 0 colores, tamaños o componentes ajenos al
   sistema de diseño y 0 tonos amarillos o ámbar en el código de la interfaz, en los tres temas.
 - **SC-005**: Un cambio visual no aprobado en cualquiera de las pantallas de referencia se detecta
-  antes de integrarse en el 100 % de los casos de prueba.
+  antes de integrarse en el 100 % de los casos de prueba; una diferencia de más del 0,1 % de los
+  píxeles cuenta como cambio.
 - **SC-006**: Al menos el 90 % del personal de prueba encuentra lo que tiene pendiente desde su
   tablero en menos de 30 segundos, sin ayuda.
 - **SC-007**: Al menos 5 personas sin formación técnica califican la facilidad de uso del
-  prototipo con un promedio de 75 o más en la escala SUS.
-- **SC-008**: Toda sección del personal se alcanza con 2 clics o menos desde cualquier otra.
+  prototipo con un promedio de 75 o más en la escala SUS. SC-006 y SC-007 se miden con 3 tareas
+  guiadas por rol (encontrar lo pendiente, revisar una carga con errores, aprobar una oferta), con
+  el prototipo antes de construir y con la web al cerrar la 002.
+- **SC-008**: Toda sección del personal se alcanza con 2 clics o menos desde cualquier otra en
+  escritorio; en celular, con 2 toques contando el que abre el menú.
 - **SC-009**: Las pantallas del postulante en un celular de 360 píxeles no tienen desplazamiento
   horizontal y todos sus elementos táctiles miden al menos 44 × 44 píxeles.
 - **SC-010**: Una pantalla del personal muestra su contenido principal en menos de 2 segundos con
-  una conexión de escritorio típica, y una del postulante, en menos de 3 segundos con una conexión
-  móvil 4G típica, incluidas sus imágenes.
+  una conexión de escritorio típica (10 Mbps y 40 ms de latencia), y una del postulante, en menos
+  de 3 segundos con una conexión móvil 4G típica (perfil «Slow 4G» de Lighthouse), incluidas sus
+  imágenes; medido con Lighthouse. En la 002, la pantalla del postulante que se mide es la de
+  acceso; las demás se miden en la funcionalidad que las construye.
 - **SC-011**: Con la preferencia de reducir el movimiento activa, se observan 0 animaciones; sin
   ella, ninguna dura más de 300 ms.
 - **SC-012**: El prototipo cubre el 100 % de las pantallas de 001 y los flujos de FR-029, cada uno
@@ -538,9 +617,12 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
   fija cada funcionalidad.
 - **Preferencias**: se guardan por dispositivo y no viajan con la cuenta; así no hace falta guardar
   nada nuevo en el servidor.
-- **Fotos e ilustraciones**: se usan bancos de imágenes de uso libre y gratuito o ilustraciones
-  propias; ninguna muestra a personas reales identificadas como postulantes o personal del
-  sistema.
+- **Fotos e ilustraciones**: las fotos y los videos de fondo se generan con Gemini y las
+  ilustraciones son propias; ninguna muestra a personas reales identificadas como postulantes o
+  personal del sistema. Los créditos y prompts están en `prototipo/imagenes/CREDITOS.md` y
+  `prototipo/imagenes/prompts.md`.
+- **Tema de inicio de sesión**: el tema propio de Keycloak solo cambia la apariencia; el bloqueo
+  por intentos fallidos (RNF-19) y las demás protecciones de Keycloak se mantienen.
 - **Usabilidad**: las mediciones con personas (SC-006 y SC-007) se hacen con el prototipo y con las
   pantallas construidas, con participantes voluntarios y datos sintéticos.
 - **Constitución**: FR-009 es una enmienda MINOR (se añade una regla) que el responsable aprueba al
