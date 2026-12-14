@@ -4,10 +4,14 @@ import type { Usuario } from '../api/consultas';
 import { BandejaAvisos } from '../features/integridad/BandejaAvisos';
 import { DetalleProceso } from '../features/procesos/DetalleProceso';
 import { ListaProcesos } from '../features/procesos/ListaProcesos';
+import { Tablero } from '../features/tablero/Tablero';
+import { SECCIONES } from './secciones';
+import { SeccionPorProceso } from './SeccionPorProceso';
 
-/** Cada funcionalidad agrega aquí sus rutas (procesos, oferta, padrón, cargas, …). */
+/** Cada funcionalidad agrega aquí sus rutas; `/tablero` es el inicio del personal (FR-012). */
 export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
   return [
+    <Route key="tablero" path="tablero" element={<Tablero usuario={usuario} />} />,
     <Route key="procesos" path="procesos" element={<ListaProcesos usuario={usuario} />} />,
     <Route key="proceso" path="procesos/:procesoId" element={<DetalleProceso usuario={usuario} />} />,
     <Route
@@ -20,5 +24,6 @@ export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
         </>
       }
     />,
+    ...SECCIONES.filter((s) => s.ancla).map((s) => <Route key={s.clave} path={s.ruta.slice(1)} element={<SeccionPorProceso seccion={s} />} />),
   ];
 }

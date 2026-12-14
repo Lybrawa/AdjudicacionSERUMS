@@ -1,0 +1,113 @@
+.lista {
+  position: relative;
+  display: grid;
+  gap: var(--e-1);
+  max-width: var(--campo-max);
+}
+
+.etiqueta {
+  font-size: var(--f-s);
+  font-weight: var(--peso-fuerte);
+}
+
+.control {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--toque);
+  padding: 0 var(--e-3);
+  border: var(--b-fino) solid var(--borde);
+  border-radius: var(--r-s);
+  font-size: var(--f-m);
+  color: var(--texto);
+  background: var(--sup);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--t-rapida) var(--curva);
+}
+
+.control:hover:not([aria-disabled]) {
+  border-color: var(--texto-2);
+}
+
+.control:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}
+
+.control:active:not([aria-disabled]) {
+  border-color: var(--acento);
+}
+
+.control[aria-disabled] {
+  cursor: not-allowed;
+  color: var(--texto-2);
+  background: var(--sup-2);
+}
+
+/* Filtro activo: resaltado celeste del prototipo (Calendarios) */
+.control[data-activo] {
+  color: var(--az);
+  background: var(--az-fondo);
+  border-color: var(--az-borde);
+  font-weight: var(--peso-fuerte);
+}
+
+.valor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flecha {
+  flex: none;
+  transition: transform var(--t-rapida) var(--curva);
+}
+
+.control[aria-expanded='true'] .flecha {
+  transform: rotate(180deg);
+}
+
+.opciones {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: var(--capa-emergente);
+  max-height: calc(var(--fila) * 6);
+  margin: var(--e-1) 0 0;
+  padding: var(--e-1);
+  overflow-y: auto;
+  list-style: none;
+  border: var(--b-fino) solid var(--linea);
+  border-radius: var(--r-m);
+  background: var(--sup);
+  box-shadow: var(--sombra);
+}
+
+.opcion {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--toque);
+  padding: 0 var(--e-3);
+  border-radius: var(--r-s);
+  cursor: pointer;
+}
+
+.opcion[data-actual] {
+  background: var(--fila-hover);
+  outline: var(--b-fino) solid var(--acento);
+}
+
+.opcion[aria-selected='true'] {
+  font-weight: var(--peso-fuerte);
+  color: var(--acento);
+}
+
+.ayuda {
+  font-size: var(--f-xs);
+  color: var(--texto-2);
+}

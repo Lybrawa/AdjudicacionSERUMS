@@ -1,0 +1,109 @@
+.tarjeta {
+  min-width: 0;
+  padding: var(--e-5);
+  border: var(--b-fino) solid var(--linea);
+  border-radius: var(--r-m);
+  background: var(--sup);
+  box-shadow: var(--sombra);
+}
+
+/* Vidrio translúcido sobre el fondo (RI-013, FR-003a); tokens.css lo vuelve sólido cuando toca. */
+.tarjeta[data-vidrio='true'] {
+  border-color: var(--vidrio-borde);
+  border-radius: var(--r-l);
+  background: var(--vidrio);
+  backdrop-filter: var(--vidrio-desenfoque);
+}
+
+:global(:root[data-tema='alto']) .tarjeta {
+  border-color: var(--borde);
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--e-4);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--f-l);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+/* Cifra del tablero */
+.cifra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-1);
+  min-height: var(--toque);
+  padding: var(--e-5);
+  border: var(--b-fino) solid var(--vidrio-borde);
+  border-left: var(--b-acento) solid var(--borde);
+  border-radius: var(--r-m);
+  color: var(--texto);
+  text-decoration: none;
+  background: var(--vidrio);
+  backdrop-filter: var(--vidrio-desenfoque);
+  box-shadow: var(--sombra);
+  transition: transform var(--t-rapida) var(--curva);
+}
+
+.cifra:hover {
+  transform: translateY(calc(var(--e-1) * -0.5));
+}
+
+.cifra:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}
+
+.cifra:active {
+  transform: none;
+}
+
+.cifra[data-tono='error'] {
+  border-left-color: var(--error);
+}
+
+.cifra[data-tono='acento'] {
+  border-left-color: var(--acento);
+}
+
+.valor {
+  font-size: var(--f-xxl);
+  font-weight: var(--peso-titulo);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.valor[data-sin-valor] {
+  font-size: var(--f-l);
+  color: var(--texto-2);
+}
+
+.cifra[data-tono='error'] .valor:not([data-sin-valor]) {
+  color: var(--error);
+}
+
+.cifra[data-tono='acento'] .valor:not([data-sin-valor]) {
+  color: var(--acento);
+}
+
+.etiquetaCifra {
+  font-size: var(--f-s);
+  font-weight: var(--peso-medio);
+  color: var(--texto-2);
+}
+
+.cifra .valor {
+  order: -1;
+}

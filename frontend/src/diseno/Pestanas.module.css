@@ -1,0 +1,48 @@
+.pestanas {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.lista {
+  display: flex;
+  gap: var(--e-1);
+  overflow-x: auto;
+  border-bottom: var(--b-fino) solid var(--linea);
+}
+
+.pestana {
+  min-height: var(--toque);
+  padding: 0 var(--e-4);
+  border: 0;
+  border-bottom: var(--b-foco) solid var(--transparente);
+  font: inherit;
+  font-size: var(--f-s);
+  font-weight: var(--peso-fuerte);
+  white-space: nowrap;
+  color: var(--texto-2);
+  background: var(--transparente);
+  cursor: pointer;
+}
+
+.pestana:hover {
+  color: var(--texto);
+}
+
+.pestana:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: calc(var(--b-foco) * -1);
+}
+
+.pestana:active {
+  background: var(--fila-hover);
+}
+
+.pestana[aria-selected='true'] {
+  color: var(--acento);
+  border-bottom-color: var(--acento);
+}
+
+.panel:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}

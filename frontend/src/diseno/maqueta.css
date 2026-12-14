@@ -1,0 +1,57 @@
+/*
+ * Utilidades de maquetación: lo único que una pantalla puede usar para ubicar piezas (R-02).
+ * Pila vertical, fila, rejilla y separaciones, siempre con los espacios de tokens.css.
+ */
+
+.pila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+}
+
+.pila-s {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+}
+
+.pila-l {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-6);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+}
+
+.fila-separada {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rejilla {
+  display: grid;
+  gap: var(--e-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.rejilla-2 {
+  display: grid;
+  gap: var(--e-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+
+.texto-ancho {
+  max-width: var(--texto-max);
+}
+
+.texto-2 {
+  color: var(--texto-2);
+}

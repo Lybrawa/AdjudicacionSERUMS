@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../../src/app/App';
+import { TEXTO_IDP_NO_DISPONIBLE } from '../../src/app/Entrada';
 import { ErrorApi, peticion } from '../../src/api/cliente';
 import { clienteConsultas, motivoCierreSesion } from '../../src/api/consultas';
 import { json, montar, simularApi } from './apoyo';
@@ -31,26 +32,36 @@ describe('App y navegación', () => {
     expect(await screen.findByText(/15 minutos sin actividad/)).toBeInTheDocument();
   });
 
-  it('si la API falla por otra causa muestra el error', async () => {
+  it('si el servicio no responde avisa que el inicio de sesión no está disponible (US7-5)', async () => {
     simularApi({ 'GET /me': { status: 503, cuerpo: { title: 'Servicio no disponible', status: 503 } } });
     montar(<App />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con el sistema: Servicio no disponible');
+    expect(await screen.findByRole('alert')).toHaveTextContent(TEXTO_IDP_NO_DISPONIBLE);
+    expect(screen.queryByRole('link', { name: 'Iniciar sesión' })).not.toBeInTheDocument();
   });
 
-  it('con sesión redirige a la lista de procesos y muestra al usuario sin el menú de avisos', async () => {
-    simularApi({ 'GET /me': { status: 200, cuerpo: admin }, 'GET /procesos': { status: 200, cuerpo: [] } });
+  it('con sesión entra al tablero y muestra al usuario con su rol', async () => {
+    simularApi({ 'GET /me': { status: 200, cuerpo: admin }, 'GET /procesos': { status: 200, cuerpo: [] }, 'GET /avisos': { status: 200, cuerpo: [] } });
     montar(<App />);
-    expect(await screen.findByRole('heading', { name: 'Procesos SERUMS' })).toBeInTheDocument();
-    expect(screen.getByText('admin1 · Administrador funcional')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Avisos' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /admin1\.$/ })).toBeInTheDocument();
+    expect(screen.getByText('admin1', { selector: 'b' })).toBeInTheDocument();
+    expect(screen.getByText('Administrador funcional')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Procesos' })).toHaveAttribute('href', '/procesos');
+  });
+
+  it('la Institución ofertante no ve Procesos ni Avisos en la barra', async () => {
+    simularApi({ 'GET /me': { status: 200, cuerpo: { usuario: 'inst1', roles: ['institucion_ofertante'], institucion_id: 'INST-9' } }, 'GET /procesos': { status: 200, cuerpo: [] } });
+    montar(<App />);
+    expect(await screen.findByRole('link', { name: 'Oferta de plazas' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Procesos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Avisos de integridad' })).not.toBeInTheDocument();
   });
 
   it('el Auditor ve el menú y la página de avisos; una ruta desconocida dice que no existe', async () => {
     simularApi({ 'GET /me': { status: 200, cuerpo: auditor }, 'GET /avisos': { status: 200, cuerpo: [] } });
     const { unmount } = montar(<App />, { ruta: '/avisos' });
     expect(await screen.findByRole('heading', { name: 'Avisos de integridad' })).toBeInTheDocument();
-    expect(screen.getByText('auditor1 · Auditor (solo lectura) · INST-1')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Avisos' })).toBeInTheDocument();
+    expect(screen.getByText('Auditor (solo lectura) · INST-1')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Avisos de integridad' })).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByText('No hay avisos.')).toBeInTheDocument();
     unmount();
     montar(<App />, { ruta: '/no-existe' });
@@ -65,7 +76,7 @@ describe('App y navegación', () => {
     });
     const limpiar = vi.spyOn(clienteConsultas, 'clear');
     montar(<App />);
-    expect(await screen.findByText('x · rol_nuevo')).toBeInTheDocument();
+    expect(await screen.findByText('rol_nuevo')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
     await waitFor(() => expect(limpiar).toHaveBeenCalled());
     expect(llamadas.some((l) => l.metodo === 'POST' && l.url === '/auth/logout')).toBe(true);
@@ -87,7 +98,7 @@ describe('Aviso de actividad al servidor', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(inicio);
     const llamadas = simularApi({ 'GET /me': { status: 200, cuerpo: admin }, 'GET /procesos': { status: 200, cuerpo: [] } });
-    montar(<App />);
+    montar(<App />, { ruta: '/procesos' });
     expect(await screen.findByRole('heading', { name: 'Procesos SERUMS' })).toBeInTheDocument();
     const avisos = () => llamadas.filter((l) => l.url === '/me').length;
     const antes = avisos();
@@ -121,7 +132,7 @@ describe('Aviso de actividad al servidor', () => {
       if (ruta === '/me') return json(200, admin);
       return json(200, []);
     });
-    montar(<App />);
+    montar(<App />, { ruta: '/procesos' });
     expect(await screen.findByRole('heading', { name: 'Procesos SERUMS' })).toBeInTheDocument();
 
     expirada = true;
@@ -133,7 +144,7 @@ describe('Aviso de actividad al servidor', () => {
   it('deja de escuchar al cerrar la página', async () => {
     simularApi({ 'GET /me': { status: 200, cuerpo: admin }, 'GET /procesos': { status: 200, cuerpo: [] } });
     const quitar = vi.spyOn(document, 'removeEventListener');
-    const { unmount } = montar(<App />);
+    const { unmount } = montar(<App />, { ruta: '/procesos' });
     expect(await screen.findByRole('heading', { name: 'Procesos SERUMS' })).toBeInTheDocument();
     unmount();
     expect(quitar.mock.calls.map(([evento]) => evento)).toEqual(expect.arrayContaining(['keydown', 'pointerdown', 'input']));

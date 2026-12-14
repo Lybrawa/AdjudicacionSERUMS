@@ -11,10 +11,17 @@
     "test:cobertura": "vitest run --coverage",
     "test:e2e": "playwright test",
     "lint": "eslint .",
-    "gen:api": "openapi-typescript ../specs/001-proceso-oferta-padron/contracts/api.openapi.yaml -o src/api/schema.d.ts"
+    "gen:api": "openapi-typescript ../specs/001-proceso-oferta-padron/contracts/api.openapi.yaml -o src/api/schema.d.ts",
+    "verificar:diseno": "stylelint \"src/**/*.css\" && eslint . && node scripts/sin-amarillo.mjs",
+    "tokens:copiar": "node scripts/copiar-tokens.mjs",
+    "visual": "playwright test --project=visual",
+    "visual:actualizar": "playwright test --project=visual --update-snapshots"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@tabler/icons-react": "3.58.0",
     "@tanstack/react-query": "^5.108.2",
+    "@tanstack/react-virtual": "3.14.34",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.6"
@@ -37,9 +44,13 @@
     "jsdom": "^31.0.1",
     "openapi-typescript": "^7.13.0",
     "prettier": "^3.10.1",
+    "stylelint": "18.2.0",
+    "stylelint-config-standard": "41.1.0",
+    "stylelint-declaration-strict-value": "1.13.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.73.0",
     "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.1",
+    "vitest-axe": "0.1.0"
   }
 }

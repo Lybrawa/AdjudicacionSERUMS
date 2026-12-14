@@ -35,13 +35,13 @@ por separado.
 
 **Purpose**: dependencias, configuración y scripts que usan todas las historias.
 
-- [ ] T001 Agregar dependencias `@tanstack/react-virtual`, `@fontsource-variable/inter` y `@tabler/icons-react`, y de desarrollo `stylelint`, `stylelint-config-standard`, `stylelint-declaration-strict-value` y `vitest-axe`, con versiones fijadas en `frontend/package.json` y `frontend/package-lock.json`; comprobar `npm audit` sin altas ni críticas (RNF-21)
-- [ ] T002 [P] Agregar en `frontend/package.json` los scripts `verificar:diseno` (stylelint + eslint + `node scripts/sin-amarillo.mjs`), `visual`, `visual:actualizar` y `tokens:copiar` (`node scripts/copiar-tokens.mjs`) según quickstart.md
-- [ ] T003 [P] Crear `frontend/.stylelintrc.json`: en todo CSS salvo `src/diseno/tokens.css`, `color`, `background*`, `border-color`, `font-size`, `margin*`, `padding*`, `gap`, `border-radius` y `box-shadow` solo aceptan `var(--…)`, `0`, `inherit`, `transparent` o `currentColor` (R-11)
-- [ ] T004 [P] Ampliar los umbrales de cobertura de Vitest en `frontend/vite.config.ts` a 90 % por carpeta para `src/diseno/**`, `src/app/**` y `src/features/tablero/**`, y registrar `vitest-axe` en `frontend/tests/unit/setup.ts`
-- [ ] T005 [P] Configurar en `frontend/playwright.config.ts` un proyecto por tema (`claro`, `oscuro`, `alto`) × ancho (1 280 y 360) que fija `serums.tema` en `localStorage` antes de cada prueba, y un proyecto `visual` aparte para `frontend/tests/visual/` (R-12, R-14)
-- [ ] T006 [P] Copiar los medios optimizados del prototipo (`prototipo/imagenes/optimizadas/`, videos del valle día y noche, pósteres WebP < 100 KB) a `frontend/public/medios/` con `frontend/public/medios/CREDITOS.md` copiado de `prototipo/imagenes/CREDITOS.md` (R-16)
-- [ ] T007 [P] Importar `@fontsource-variable/inter` una sola vez en `frontend/src/main.tsx` y quitar cualquier fuente externa (R-03)
+- [X] T001 Agregar dependencias `@tanstack/react-virtual`, `@fontsource-variable/inter` y `@tabler/icons-react`, y de desarrollo `stylelint`, `stylelint-config-standard`, `stylelint-declaration-strict-value` y `vitest-axe`, con versiones fijadas en `frontend/package.json` y `frontend/package-lock.json`; comprobar `npm audit` sin altas ni críticas (RNF-21)
+- [X] T002 [P] Agregar en `frontend/package.json` los scripts `verificar:diseno` (stylelint + eslint + `node scripts/sin-amarillo.mjs`), `visual`, `visual:actualizar` y `tokens:copiar` (`node scripts/copiar-tokens.mjs`) según quickstart.md
+- [X] T003 [P] Crear `frontend/.stylelintrc.json`: en todo CSS salvo `src/diseno/tokens.css`, `color`, `background*`, `border-color`, `font-size`, `margin*`, `padding*`, `gap`, `border-radius` y `box-shadow` solo aceptan `var(--…)`, `0`, `inherit`, `transparent` o `currentColor` (R-11)
+- [X] T004 [P] Ampliar los umbrales de cobertura de Vitest en `frontend/vite.config.ts` a 90 % por carpeta para `src/diseno/**`, `src/app/**` y `src/features/tablero/**`, y registrar `vitest-axe` en `frontend/tests/unit/setup.ts`
+- [X] T005 [P] Configurar en `frontend/playwright.config.ts` un proyecto por tema (`claro`, `oscuro`, `alto`) × ancho (1 280 y 360) que fija `serums.tema` en `localStorage` antes de cada prueba, y un proyecto `visual` aparte para `frontend/tests/visual/` (R-12, R-14)
+- [X] T006 [P] Copiar los medios optimizados del prototipo (`prototipo/imagenes/optimizadas/`, videos del valle día y noche, pósteres WebP < 100 KB) a `frontend/public/medios/` con `frontend/public/medios/CREDITOS.md` copiado de `prototipo/imagenes/CREDITOS.md` (R-16)
+- [X] T007 [P] Importar `@fontsource-variable/inter` una sola vez en `frontend/src/main.tsx` y quitar cualquier fuente externa (R-03)
 
 ---
 
@@ -53,21 +53,21 @@ por separado.
 
 ### Pruebas de la base (escribir primero; deben fallar)
 
-- [ ] T008 [P] Prueba de `usePreferencias` en `frontend/tests/unit/diseno/preferencias.test.ts`: claves `serums.tema` (`claro`|`oscuro`|`alto`), `serums.densidad` (`comoda`|`compacta`, por defecto `comoda`), `serums.barra` (`desplegada`|`contraida`, por defecto `desplegada`) y `serums.fondo-pausa` (`1`|ausente); «un valor que no está en la tabla se ignora»; si `localStorage` lanza un error se trabaja en memoria sin mostrar error; sin tema elegido sigue `prefers-contrast: more` → `alto`, si no `prefers-color-scheme`, y cambia en vivo con `matchMedia`; pone `data-tema`, `data-densidad` y `data-tema-elegido` en `<html>` (contracts/preferencias.md)
-- [ ] T009 [P] Prueba de `public/tema-previo.js` en `frontend/tests/unit/diseno/tema-previo.test.ts`: con y sin `serums.tema`, con valor corrupto y con `localStorage` bloqueado, siempre deja `data-tema` válido
-- [ ] T010 [P] Prueba de `sin-amarillo.mjs` en `frontend/tests/unit/scripts/sin-amarillo.test.ts`: falla con un color de tono 35°–70° y saturación > 25 %, falla con un par texto/fondo bajo 4,5:1 (7:1 en alto), y pasa con `tokens.css` real
-- [ ] T011 [P] Pruebas de `Icono` y `AvisoPrototipo` con axe en `frontend/tests/unit/diseno/icono.test.tsx`: `Icono` exige `etiqueta` o `decorativo` (FR-005, FR-027); `AvisoPrototipo` muestra «Prototipo académico: no es un servicio oficial del Estado» (FR-006)
+- [X] T008 [P] Prueba de `usePreferencias` en `frontend/tests/unit/diseno/preferencias.test.ts`: claves `serums.tema` (`claro`|`oscuro`|`alto`), `serums.densidad` (`comoda`|`compacta`, por defecto `comoda`), `serums.barra` (`desplegada`|`contraida`, por defecto `desplegada`) y `serums.fondo-pausa` (`1`|ausente); «un valor que no está en la tabla se ignora»; si `localStorage` lanza un error se trabaja en memoria sin mostrar error; sin tema elegido sigue `prefers-contrast: more` → `alto`, si no `prefers-color-scheme`, y cambia en vivo con `matchMedia`; pone `data-tema`, `data-densidad` y `data-tema-elegido` en `<html>` (contracts/preferencias.md)
+- [X] T009 [P] Prueba de `public/tema-previo.js` en `frontend/tests/unit/diseno/tema-previo.test.ts`: con y sin `serums.tema`, con valor corrupto y con `localStorage` bloqueado, siempre deja `data-tema` válido
+- [X] T010 [P] Prueba de `sin-amarillo.mjs` en `frontend/tests/unit/scripts/sin-amarillo.test.ts`: falla con un color de tono 35°–70° y saturación > 25 %, falla con un par texto/fondo bajo 4,5:1 (7:1 en alto), y pasa con `tokens.css` real
+- [X] T011 [P] Pruebas de `Icono` y `AvisoPrototipo` con axe en `frontend/tests/unit/diseno/icono.test.tsx`: `Icono` exige `etiqueta` o `decorativo` (FR-005, FR-027); `AvisoPrototipo` muestra «Prototipo académico: no es un servicio oficial del Estado» (FR-006)
 
 ### Implementación de la base
 
-- [ ] T012 Crear `frontend/src/diseno/tokens.css` con los valores de contracts/tokens.md, un bloque por tema (`:root[data-tema="claro"|"oscuro"|"alto"]`): colores (`#0D1A2E`, `#2B62D6`, `#0F2A66` y estados azul/verde/rojo), escala de texto Inter, 7 espacios de 4 a 48 px, radios, sombras, vidrio (0,62 claro; 0,70 oscuro; sólido en alto), duraciones ≤ 300 ms, `--toque: 44px`, `--toque-tabla: 24px`, `--foco` azul/blanco y `--respaldo-fondo` (R-01, R-15)
-- [ ] T013 Crear `frontend/src/diseno/base.css`: reinicio, tipografía Inter, foco de 2 px + 2 px de separación con contraste 3:1 que nunca queda tapado (FR-016, WCAG 2.4.11), `@media (prefers-reduced-motion: reduce)` sin animaciones, `prefers-reduced-transparency` y `@supports not (backdrop-filter)` que pasan el vidrio a sólido, espaciado de texto ampliable sin perder contenido (FR-014, 1.4.12)
-- [ ] T014 [P] Crear `frontend/src/diseno/maqueta.css` con utilidades de pila, rejilla y separación que solo usan tokens (R-02)
-- [ ] T015 [P] Crear `frontend/public/tema-previo.js` y cargarlo en `<head>` de `frontend/index.html` sin `defer` ni código en línea (R-05)
-- [ ] T016 Implementar `usePreferencias` en `frontend/src/diseno/preferencias.ts` según T008
-- [ ] T017 [P] Implementar `frontend/src/diseno/Icono.tsx` sobre `@tabler/icons-react` (solo íconos usados) y `frontend/src/diseno/AvisoPrototipo.tsx`
-- [ ] T018 [P] Crear `frontend/scripts/sin-amarillo.mjs`: lee los colores de `frontend/src/diseno/tokens.css` y de `deploy/keycloak/temas/sigap/login/resources/css/`, falla con tono 35°–70° y saturación > 25 % y con pares texto/fondo bajo SC-002 (4,5:1 texto; 3:1 texto grande, bordes e íconos; 4,5:1 bordes, íconos y foco en alto) (R-11, RI-012); los pares sobre vidrio se miden sobre el video en T098
-- [ ] T019 Crear `frontend/src/diseno/index.ts` que exporta los componentes y `usePreferencias`; importar `tokens.css` y `base.css` en `frontend/src/main.tsx` y retirar `frontend/src/app/estilos.css` (con el foco amarillo `#ffbf47` y el ámbar `#7a4b00`, R-15)
+- [X] T012 Crear `frontend/src/diseno/tokens.css` con los valores de contracts/tokens.md, un bloque por tema (`:root[data-tema="claro"|"oscuro"|"alto"]`): colores (`#0D1A2E`, `#2B62D6`, `#0F2A66` y estados azul/verde/rojo), escala de texto Inter, 7 espacios de 4 a 48 px, radios, sombras, vidrio (0,62 claro; 0,70 oscuro; sólido en alto), duraciones ≤ 300 ms, `--toque: 44px`, `--toque-tabla: 24px`, `--foco` azul/blanco y `--respaldo-fondo` (R-01, R-15)
+- [X] T013 Crear `frontend/src/diseno/base.css`: reinicio, tipografía Inter, foco de 2 px + 2 px de separación con contraste 3:1 que nunca queda tapado (FR-016, WCAG 2.4.11), `@media (prefers-reduced-motion: reduce)` sin animaciones, `prefers-reduced-transparency` y `@supports not (backdrop-filter)` que pasan el vidrio a sólido, espaciado de texto ampliable sin perder contenido (FR-014, 1.4.12)
+- [X] T014 [P] Crear `frontend/src/diseno/maqueta.css` con utilidades de pila, rejilla y separación que solo usan tokens (R-02)
+- [X] T015 [P] Crear `frontend/public/tema-previo.js` y cargarlo en `<head>` de `frontend/index.html` sin `defer` ni código en línea (R-05)
+- [X] T016 Implementar `usePreferencias` en `frontend/src/diseno/preferencias.ts` según T008
+- [X] T017 [P] Implementar `frontend/src/diseno/Icono.tsx` sobre `@tabler/icons-react` (solo íconos usados) y `frontend/src/diseno/AvisoPrototipo.tsx`
+- [X] T018 [P] Crear `frontend/scripts/sin-amarillo.mjs`: lee los colores de `frontend/src/diseno/tokens.css` y de `deploy/keycloak/temas/sigap/login/resources/css/`, falla con tono 35°–70° y saturación > 25 % y con pares texto/fondo bajo SC-002 (4,5:1 texto; 3:1 texto grande, bordes e íconos; 4,5:1 bordes, íconos y foco en alto) (R-11, RI-012); los pares sobre vidrio se miden sobre el video en T098
+- [X] T019 Crear `frontend/src/diseno/index.ts` que exporta los componentes y `usePreferencias`; importar `tokens.css` y `base.css` en `frontend/src/main.tsx` y retirar `frontend/src/app/estilos.css` (con el foco amarillo `#ffbf47` y el ámbar `#7a4b00`, R-15)
 
 **Checkpoint**: la base está lista; `npm run verificar:diseno` corre y las pruebas T008–T011 pasan.
 
@@ -87,29 +87,29 @@ de prototipo.
 Cada prueba de componente comprueba sus estados de FR-004: reposo, puntero encima, foco, activo,
 deshabilitado y cargando (cuando aplica).
 
-- [ ] T020 [P] [US1] Pruebas con axe de `Boton` y `BotonEnlace` en `frontend/tests/unit/diseno/boton.test.tsx`: variantes `primario`|`secundario`|`peligro`|`fantasma`, `cargando` → `aria-busy` y deshabilitado, clase de mínimo 44 × 44 px (FR-019)
-- [ ] T021 [P] [US1] Pruebas con axe de `Campo` y `Casilla` en `frontend/tests/unit/diseno/campo.test.tsx`: `<label>` asociado, `aria-describedby` a ayuda y error, `aria-invalid`, estados normal/foco/error/deshabilitado (FR-004)
-- [ ] T022 [P] [US1] Pruebas de `Lista` en `frontend/tests/unit/diseno/lista.test.tsx`: patrón APG «select-only combobox» (flechas, Inicio/Fin, escribir para buscar, Esc, Enter), `activo` pinta el resaltado celeste, `<select>` oculto para formularios, axe sin fallas (R-08)
-- [ ] T023 [P] [US1] Pruebas de `SubirArchivo` en `frontend/tests/unit/diseno/subir-archivo.test.tsx`: botón «Elegir archivo» además de arrastrar (WCAG 2.5.7), anuncia el archivo elegido, mismas validaciones de tamaño y tipo que `frontend/src/components/SubirArchivo.tsx`
-- [ ] T024 [P] [US1] Pruebas de `Dialogo` en `frontend/tests/unit/diseno/dialogo.test.tsx`: `<dialog>` modal, foco atrapado y devuelto, Esc cierra
-- [ ] T025 [P] [US1] Pruebas de `Aviso`, `Estado` e `Insignia` en `frontend/tests/unit/diseno/avisos.test.tsx`: ícono + texto (nunca solo color, RI-012), `vivo` → `role="status"` o `role="alert"` según tono, `Estado` `cargando` con `aria-busy`, `Insignia` con texto visible y recorte con «…» y texto completo disponible
-- [ ] T026 [P] [US1] Pruebas de `Pestanas`, `Menu`, `Migas`, `Paginacion` en `frontend/tests/unit/diseno/navegacion.test.tsx`: `role="tablist"` con flechas, patrón APG «menu button», `<nav aria-label="Migas de pan">` en una línea con `aria-current="page"` en el último y texto largo recortado con «…» con el completo disponible al pasar el puntero o al enfocar, `<nav aria-label="Paginación">`
-- [ ] T027 [P] [US1] Pruebas de `Tarjeta`, `TarjetaCifra` y `Logo` en `frontend/tests/unit/diseno/tarjetas.test.tsx`: `<section aria-labelledby>`, `vidrio` opcional, cifra con enlace descriptivo, logo SIGAP con texto alternativo del nombre completo
-- [ ] T028 [P] [US1] Prueba de las reglas de ESLint en `frontend/tests/unit/scripts/eslint-diseno.test.ts`: un archivo de ejemplo en `src/features` con `<button>`, `<input>`, `<select>`, `<table>`, `<dialog>`, `style` con color o import de `src/diseno/*.module.css` produce error
+- [X] T020 [P] [US1] Pruebas con axe de `Boton` y `BotonEnlace` en `frontend/tests/unit/diseno/boton.test.tsx`: variantes `primario`|`secundario`|`peligro`|`fantasma`, `cargando` → `aria-busy` y deshabilitado, clase de mínimo 44 × 44 px (FR-019)
+- [X] T021 [P] [US1] Pruebas con axe de `Campo` y `Casilla` en `frontend/tests/unit/diseno/campo.test.tsx`: `<label>` asociado, `aria-describedby` a ayuda y error, `aria-invalid`, estados normal/foco/error/deshabilitado (FR-004)
+- [X] T022 [P] [US1] Pruebas de `Lista` en `frontend/tests/unit/diseno/lista.test.tsx`: patrón APG «select-only combobox» (flechas, Inicio/Fin, escribir para buscar, Esc, Enter), `activo` pinta el resaltado celeste, `<select>` oculto para formularios, axe sin fallas (R-08)
+- [X] T023 [P] [US1] Pruebas de `SubirArchivo` en `frontend/tests/unit/diseno/subir-archivo.test.tsx`: botón «Elegir archivo» además de arrastrar (WCAG 2.5.7), anuncia el archivo elegido, mismas validaciones de tamaño y tipo que `frontend/src/components/SubirArchivo.tsx`
+- [X] T024 [P] [US1] Pruebas de `Dialogo` en `frontend/tests/unit/diseno/dialogo.test.tsx`: `<dialog>` modal, foco atrapado y devuelto, Esc cierra
+- [X] T025 [P] [US1] Pruebas de `Aviso`, `Estado` e `Insignia` en `frontend/tests/unit/diseno/avisos.test.tsx`: ícono + texto (nunca solo color, RI-012), `vivo` → `role="status"` o `role="alert"` según tono, `Estado` `cargando` con `aria-busy`, `Insignia` con texto visible y recorte con «…» y texto completo disponible
+- [X] T026 [P] [US1] Pruebas de `Pestanas`, `Menu`, `Migas`, `Paginacion` en `frontend/tests/unit/diseno/navegacion.test.tsx`: `role="tablist"` con flechas, patrón APG «menu button», `<nav aria-label="Migas de pan">` en una línea con `aria-current="page"` en el último y texto largo recortado con «…» con el completo disponible al pasar el puntero o al enfocar, `<nav aria-label="Paginación">`
+- [X] T027 [P] [US1] Pruebas de `Tarjeta`, `TarjetaCifra` y `Logo` en `frontend/tests/unit/diseno/tarjetas.test.tsx`: `<section aria-labelledby>`, `vidrio` opcional, cifra con enlace descriptivo, logo SIGAP con texto alternativo del nombre completo
+- [X] T028 [P] [US1] Prueba de las reglas de ESLint en `frontend/tests/unit/scripts/eslint-diseno.test.ts`: un archivo de ejemplo en `src/features` con `<button>`, `<input>`, `<select>`, `<table>`, `<dialog>`, `style` con color o import de `src/diseno/*.module.css` produce error
 
 ### Implementation for User Story 1
 
-- [ ] T029 [P] [US1] Implementar `frontend/src/diseno/Boton.tsx` (+ `BotonEnlace`) y `Boton.module.css`
-- [ ] T030 [P] [US1] Implementar `frontend/src/diseno/Campo.tsx`, `Casilla.tsx` y sus `*.module.css`
-- [ ] T031 [P] [US1] Implementar `frontend/src/diseno/Lista.tsx` y `Lista.module.css` con la apariencia de Calendarios del prototipo
-- [ ] T032 [P] [US1] Implementar `frontend/src/diseno/SubirArchivo.tsx` y `SubirArchivo.module.css` reusando la validación de `frontend/src/components/SubirArchivo.tsx`
-- [ ] T033 [P] [US1] Implementar `frontend/src/diseno/Dialogo.tsx` y `Dialogo.module.css`
-- [ ] T034 [P] [US1] Implementar `frontend/src/diseno/Aviso.tsx`, `Estado.tsx`, `Insignia.tsx` y sus `*.module.css` (insignias: píldora sólida con punto por estado de 001)
-- [ ] T035 [P] [US1] Implementar `frontend/src/diseno/Pestanas.tsx`, `Menu.tsx`, `Migas.tsx`, `Paginacion.tsx` y sus `*.module.css` (migas en píldora azul: `--az-fondo`, `--az-borde`, `--az-suave`, `--az`, FR-011)
-- [ ] T036 [P] [US1] Implementar `frontend/src/diseno/Tarjeta.tsx`, `TarjetaCifra.tsx`, `Logo.tsx` (variantes `normal` y `carga`, SVG propio de `prototipo/`; blanco en tema oscuro y azul marino en claro, RI-014) y sus `*.module.css`
-- [ ] T037 [US1] Agregar a `frontend/eslint.config.js` la regla `no-restricted-syntax` para `src/features/**` (sin etiquetas nativas sueltas, sin `style` con colores o tamaños, sin importar `*.module.css` de `src/diseno`) (R-11)
-- [ ] T038 [US1] Crear la página «Sistema de diseño» `frontend/src/app/PaginaDiseno.tsx`, montada en `/diseno` solo con `import.meta.env.DEV`, con cada componente y sus estados (contracts/componentes.md)
-- [ ] T039 [US1] Ejecutar `npm run verificar:diseno` y dejar en 0 los hallazgos en `frontend/src/diseno/` (SC-004)
+- [X] T029 [P] [US1] Implementar `frontend/src/diseno/Boton.tsx` (+ `BotonEnlace`) y `Boton.module.css`
+- [X] T030 [P] [US1] Implementar `frontend/src/diseno/Campo.tsx`, `Casilla.tsx` y sus `*.module.css`
+- [X] T031 [P] [US1] Implementar `frontend/src/diseno/Lista.tsx` y `Lista.module.css` con la apariencia de Calendarios del prototipo
+- [X] T032 [P] [US1] Implementar `frontend/src/diseno/SubirArchivo.tsx` y `SubirArchivo.module.css` reusando la validación de `frontend/src/components/SubirArchivo.tsx`
+- [X] T033 [P] [US1] Implementar `frontend/src/diseno/Dialogo.tsx` y `Dialogo.module.css`
+- [X] T034 [P] [US1] Implementar `frontend/src/diseno/Aviso.tsx`, `Estado.tsx`, `Insignia.tsx` y sus `*.module.css` (insignias: píldora sólida con punto por estado de 001)
+- [X] T035 [P] [US1] Implementar `frontend/src/diseno/Pestanas.tsx`, `Menu.tsx`, `Migas.tsx`, `Paginacion.tsx` y sus `*.module.css` (migas en píldora azul: `--az-fondo`, `--az-borde`, `--az-suave`, `--az`, FR-011)
+- [X] T036 [P] [US1] Implementar `frontend/src/diseno/Tarjeta.tsx`, `TarjetaCifra.tsx`, `Logo.tsx` (variantes `normal` y `carga`, SVG propio de `prototipo/`; blanco en tema oscuro y azul marino en claro, RI-014) y sus `*.module.css`
+- [X] T037 [US1] Agregar a `frontend/eslint.config.js` la regla `no-restricted-syntax` para `src/features/**` (sin etiquetas nativas sueltas, sin `style` con colores o tamaños, sin importar `*.module.css` de `src/diseno`) (R-11)
+- [X] T038 [US1] Crear la página «Sistema de diseño» `frontend/src/app/PaginaDiseno.tsx`, montada en `/diseno` solo con `import.meta.env.DEV`, con cada componente y sus estados (contracts/componentes.md)
+- [X] T039 [US1] Ejecutar `npm run verificar:diseno` y dejar en 0 los hallazgos en `frontend/src/diseno/` (SC-004)
 
 **Checkpoint**: el sistema de diseño completo existe, probado y verificado.
 
@@ -127,13 +127,13 @@ recargar: sigue compacta y no se traba.
 
 ### Tests for User Story 6
 
-- [ ] T040 [P] [US6] Pruebas de `Tabla` en `frontend/tests/unit/diseno/tabla.test.tsx`: `<caption>`, `scope="col"`, `aria-sort`, virtual desde 200 filas, columnas `numerica` a la derecha con `tabular-nums`, densidad tomada de `data-densidad`, estado vacío que explica que no hay coincidencias y cómo quitar el filtro (US6-4); buscar, filtrar u ordenar mantiene la fila enfocada a la vista (FR-021); axe sin fallas
-- [ ] T041 [P] [US6] Prueba e2e de rendimiento en `frontend/tests/e2e/tabla-grande.spec.ts`: 40 000 filas simuladas, desplazamiento a ≥ 50 cuadros por segundo medido con `requestAnimationFrame`, cabecera visible, densidad compacta persiste tras recargar (FR-022)
+- [X] T040 [P] [US6] Pruebas de `Tabla` en `frontend/tests/unit/diseno/tabla.test.tsx`: `<caption>`, `scope="col"`, `aria-sort`, virtual desde 200 filas, columnas `numerica` a la derecha con `tabular-nums`, densidad tomada de `data-densidad`, estado vacío que explica que no hay coincidencias y cómo quitar el filtro (US6-4); buscar, filtrar u ordenar mantiene la fila enfocada a la vista (FR-021); axe sin fallas
+- [X] T041 [P] [US6] Prueba e2e de rendimiento en `frontend/tests/e2e/tabla-grande.spec.ts`: 40 000 filas simuladas, desplazamiento a ≥ 50 cuadros por segundo medido con `requestAnimationFrame`, cabecera visible, densidad compacta persiste tras recargar (FR-022)
 
 ### Implementation for User Story 6
 
-- [ ] T042 [US6] Implementar `frontend/src/diseno/Tabla.tsx` y `Tabla.module.css` con `@tanstack/react-virtual`, `table-layout: fixed`, cabecera fija con recorte de filas como el prototipo y paginación local de 001 bajo 200 filas (R-07)
-- [ ] T043 [US6] Agregar el control de densidad (cómoda/compacta) que guarda `serums.densidad` vía `usePreferencias`, en `frontend/src/diseno/Tabla.tsx`
+- [X] T042 [US6] Implementar `frontend/src/diseno/Tabla.tsx` y `Tabla.module.css` con `@tanstack/react-virtual`, `table-layout: fixed`, cabecera fija con recorte de filas como el prototipo y paginación local de 001 bajo 200 filas (R-07)
+- [X] T043 [US6] Agregar el control de densidad (cómoda/compacta) que guarda `serums.densidad` vía `usePreferencias`, en `frontend/src/diseno/Tabla.tsx`
 
 **Checkpoint**: la tabla está lista para las pantallas de 001.
 
@@ -150,24 +150,24 @@ solo tiene secciones permitidas, contraerla y recargar la deja contraída, y tod
 
 ### Tests for User Story 2 (escribir primero)
 
-- [ ] T044 [P] [US2] Prueba de `secciones.ts` en `frontend/tests/unit/app/secciones.test.ts`: claves `inicio`, `procesos`, `oferta`, `padron`, `cargas`, `correcciones`, `avisos`, `auditoria`; cada rol ve solo las de sus permisos de 001 (US2-6)
-- [ ] T045 [P] [US2] Prueba de `BarraLateral` y `Armazon` en `frontend/tests/unit/app/armazon.test.tsx`: enlace «Saltar al contenido», contraer guarda `serums.barra=contraida`, en contraída cada ícono conserva su nombre como `aria-label` y tooltip al pasar o enfocar, contador en píldora azul, cabecera con nombre, rol, institución, tema, «Pausar fondo» y cerrar sesión, `<main id="contenido">`, aviso de prototipo; axe sin fallas
-- [ ] T046 [P] [US2] Pruebas del tablero en `frontend/tests/unit/tablero/tablero.test.tsx`: un caso por rol según contracts/tableros.md; con varios roles usa el orden «Aprobador DIGEP, Administrador funcional, Institución ofertante, Auditor»; el Auditor no ve botones que cambien datos, salvo marcar avisos como leídos (US2-4); si falla una fuente solo ese bloque dice «No disponible» con reintentar; saludo «Buenos días» hasta 12:00, «Buenas tardes» hasta 19:00, «Buenas noches» después
-- [ ] T047 [P] [US2] Prueba e2e en `frontend/tests/e2e/tablero.spec.ts`: inicio en `/tablero` para cada rol, barra contraída tras recargar, cualquier sección alcanzable en ≤ 2 clics (SC-008)
+- [X] T044 [P] [US2] Prueba de `secciones.ts` en `frontend/tests/unit/app/secciones.test.ts`: claves `inicio`, `procesos`, `oferta`, `padron`, `cargas`, `correcciones`, `avisos`, `auditoria`; cada rol ve solo las de sus permisos de 001 (US2-6)
+- [X] T045 [P] [US2] Prueba de `BarraLateral` y `Armazon` en `frontend/tests/unit/app/armazon.test.tsx`: enlace «Saltar al contenido», contraer guarda `serums.barra=contraida`, en contraída cada ícono conserva su nombre como `aria-label` y tooltip al pasar o enfocar, contador en píldora azul, cabecera con nombre, rol, institución, tema, «Pausar fondo» y cerrar sesión, `<main id="contenido">`, aviso de prototipo; axe sin fallas
+- [X] T046 [P] [US2] Pruebas del tablero en `frontend/tests/unit/tablero/tablero.test.tsx`: un caso por rol según contracts/tableros.md; con varios roles usa el orden «Aprobador DIGEP, Administrador funcional, Institución ofertante, Auditor»; el Auditor no ve botones que cambien datos, salvo marcar avisos como leídos (US2-4); si falla una fuente solo ese bloque dice «No disponible» con reintentar; saludo «Buenos días» hasta 12:00, «Buenas tardes» hasta 19:00, «Buenas noches» después
+- [X] T047 [P] [US2] Prueba e2e en `frontend/tests/e2e/tablero.spec.ts`: inicio en `/tablero` para cada rol, barra contraída tras recargar, cualquier sección alcanzable en ≤ 2 clics (SC-008)
 
 ### Implementation for User Story 2
 
-- [ ] T048 [P] [US2] Crear `frontend/src/app/secciones.ts` con clave, nombre, ícono Tabler, ruta, roles y contador opcional (data-model.md, Sección de navegación)
-- [ ] T049 [US2] Implementar `frontend/src/app/BarraLateral.tsx` y `BarraLateral.module.css`: desplegada/contraída desde 768 px, íconos blancos o transparentes sobre la barra (FR-010)
-- [ ] T050 [US2] Implementar `frontend/src/app/Armazon.tsx` y `Armazon.module.css` reemplazando `frontend/src/app/Layout.tsx`: migas en píldora, avatar azul degradado `#3567d9`→`#1d4fc4`, contadores `#2b62d6` (FR-011)
-- [ ] T051 [US2] Implementar `frontend/src/app/Entrada.tsx`: `Logo variante="carga"` mientras vuelve OIDC y responde `GET /me`, sin demoras fijas; entrada del armazón ≤ 300 ms; salida inversa antes de `POST /auth/logout` (R-10); si Keycloak no responde, muestra «El servicio de inicio de sesión no está disponible. Intente de nuevo en unos minutos.» (US7-5)
-- [ ] T052 [P] [US2] Crear `frontend/src/features/tablero/configuracion.ts` con rol, saludo, cifras (`titulo`, `valor`, `tono`: `neutro`|`error`|`acento`, `enlace`, `fuente`; hasta 3) y bloques por rol (data-model.md)
-- [ ] T053 [P] [US2] Crear `frontend/src/features/tablero/consultas.ts` con TanStack Query en paralelo sobre `/me`, `/procesos`, `/procesos/{id}/preparacion`, `/procesos/{id}/cargas`, `/avisos`, `/procesos/{id}/reaperturas` y `/procesos/{id}/oferta/instituciones`, sin endpoint nuevo (R-13)
-- [ ] T054 [P] [US2] Implementar `frontend/src/features/tablero/TableroAdministrador.tsx`: saludo, 3 cifras, proceso destacado con «N de 6» y «Continuar», mis procesos
-- [ ] T055 [P] [US2] Implementar `frontend/src/features/tablero/TableroAprobador.tsx`: «Por aprobar» primero (ofertas, padrones, reaperturas) y avisos de integridad
-- [ ] T056 [P] [US2] Implementar `frontend/src/features/tablero/TableroInstitucion.tsx`: «Su oferta en cada proceso»
-- [ ] T057 [P] [US2] Implementar `frontend/src/features/tablero/TableroAuditor.tsx`: avisos y acceso a `/auditoria`, sin acciones de cambio salvo marcar avisos como leídos (`POST /avisos/{avisoId}/leer`, permitido en 001)
-- [ ] T058 [US2] Implementar `frontend/src/features/tablero/Tablero.tsx` (elige el tablero por el orden de roles) y en `frontend/src/app/rutas.tsx` poner `/tablero` como inicio del personal, dentro de `Armazon`
+- [X] T048 [P] [US2] Crear `frontend/src/app/secciones.ts` con clave, nombre, ícono Tabler, ruta, roles y contador opcional (data-model.md, Sección de navegación)
+- [X] T049 [US2] Implementar `frontend/src/app/BarraLateral.tsx` y `BarraLateral.module.css`: desplegada/contraída desde 768 px, íconos blancos o transparentes sobre la barra (FR-010)
+- [X] T050 [US2] Implementar `frontend/src/app/Armazon.tsx` y `Armazon.module.css` reemplazando `frontend/src/app/Layout.tsx`: migas en píldora, avatar azul degradado `#3567d9`→`#1d4fc4`, contadores `#2b62d6` (FR-011)
+- [X] T051 [US2] Implementar `frontend/src/app/Entrada.tsx`: `Logo variante="carga"` mientras vuelve OIDC y responde `GET /me`, sin demoras fijas; entrada del armazón ≤ 300 ms; salida inversa antes de `POST /auth/logout` (R-10); si Keycloak no responde, muestra «El servicio de inicio de sesión no está disponible. Intente de nuevo en unos minutos.» (US7-5)
+- [X] T052 [P] [US2] Crear `frontend/src/features/tablero/configuracion.ts` con rol, saludo, cifras (`titulo`, `valor`, `tono`: `neutro`|`error`|`acento`, `enlace`, `fuente`; hasta 3) y bloques por rol (data-model.md)
+- [X] T053 [P] [US2] Crear `frontend/src/features/tablero/consultas.ts` con TanStack Query en paralelo sobre `/me`, `/procesos`, `/procesos/{id}/preparacion`, `/procesos/{id}/cargas`, `/avisos`, `/procesos/{id}/reaperturas` y `/procesos/{id}/oferta/instituciones`, sin endpoint nuevo (R-13)
+- [X] T054 [P] [US2] Implementar `frontend/src/features/tablero/TableroAdministrador.tsx`: saludo, 3 cifras, proceso destacado con «N de 6» y «Continuar», mis procesos
+- [X] T055 [P] [US2] Implementar `frontend/src/features/tablero/TableroAprobador.tsx`: «Por aprobar» primero (ofertas, padrones, reaperturas) y avisos de integridad
+- [X] T056 [P] [US2] Implementar `frontend/src/features/tablero/TableroInstitucion.tsx`: «Su oferta en cada proceso»
+- [X] T057 [P] [US2] Implementar `frontend/src/features/tablero/TableroAuditor.tsx`: avisos y acceso a `/auditoria`, sin acciones de cambio salvo marcar avisos como leídos (`POST /avisos/{avisoId}/leer`, permitido en 001)
+- [X] T058 [US2] Implementar `frontend/src/features/tablero/Tablero.tsx` (elige el tablero por el orden de roles) y en `frontend/src/app/rutas.tsx` poner `/tablero` como inicio del personal, dentro de `Armazon`
 
 **Checkpoint**: US1 + US2 dan el armazón y los tableros funcionando con los datos de 001.
 
@@ -183,15 +183,15 @@ oscuro la primera visita entra en oscuro; la elección persiste tras recargar.
 
 ### Tests for User Story 3 (escribir primero)
 
-- [ ] T059 [P] [US3] Prueba del selector de tema en `frontend/tests/unit/app/selector-tema.test.tsx`: cambia `data-tema` y guarda `serums.tema`; sin elección sigue `matchMedia` en vivo; cambiar de tema con un `Dialogo` abierto lo deja abierto y con una carga de archivo en curso la deja seguir
-- [ ] T060 [P] [US3] Prueba e2e de accesibilidad en `frontend/tests/e2e/accesibilidad.spec.ts` para los proyectos `claro`, `oscuro` y `alto`: axe 0 fallas A/AA en armazón y tableros tras terminar animaciones; foco visible y no tapado; «Saltar al contenido» lleva a `#contenido`; los errores y avisos se anuncian por `aria-live`; ordenar o filtrar una tabla se anuncia (FR-016)
-- [ ] T061 [P] [US3] Prueba e2e de preferencia del dispositivo en `frontend/tests/e2e/temas.spec.ts`: `colorScheme: 'dark'` → oscuro en la primera visita; `forcedColors`/`prefers-contrast: more` → alto; elección de alto persiste tras cerrar y abrir
+- [X] T059 [P] [US3] Prueba del selector de tema en `frontend/tests/unit/app/selector-tema.test.tsx`: cambia `data-tema` y guarda `serums.tema`; sin elección sigue `matchMedia` en vivo; cambiar de tema con un `Dialogo` abierto lo deja abierto y con una carga de archivo en curso la deja seguir
+- [X] T060 [P] [US3] Prueba e2e de accesibilidad en `frontend/tests/e2e/accesibilidad.spec.ts` para los proyectos `claro`, `oscuro` y `alto`: axe 0 fallas A/AA en armazón y tableros tras terminar animaciones; foco visible y no tapado; «Saltar al contenido» lleva a `#contenido`; los errores y avisos se anuncian por `aria-live`; ordenar o filtrar una tabla se anuncia (FR-016)
+- [X] T061 [P] [US3] Prueba e2e de preferencia del dispositivo en `frontend/tests/e2e/temas.spec.ts`: `colorScheme: 'dark'` → oscuro en la primera visita; `forcedColors`/`prefers-contrast: more` → alto; elección de alto persiste tras cerrar y abrir
 
 ### Implementation for User Story 3
 
-- [ ] T062 [US3] Implementar el selector de tema en la cabecera, `frontend/src/app/SelectorTema.tsx`, con `Menu` y opciones claro, oscuro y alto contraste
-- [ ] T063 [US3] Revisar `frontend/src/diseno/tokens.css` en tema `alto`: superficies sólidas, 7:1 en texto y 4,5:1 en bordes, íconos y foco (SC-002); correr `sin-amarillo.mjs`
-- [ ] T064 [US3] Agregar región `aria-live` común en `frontend/src/app/Armazon.tsx` y usarla desde `Aviso vivo` y los cambios de orden y filtro de `Tabla`
+- [X] T062 [US3] Implementar el selector de tema en la cabecera, `frontend/src/app/SelectorTema.tsx`, con `Menu` y opciones claro, oscuro y alto contraste
+- [X] T063 [US3] Revisar `frontend/src/diseno/tokens.css` en tema `alto`: superficies sólidas, 7:1 en texto y 4,5:1 en bordes, íconos y foco (SC-002); correr `sin-amarillo.mjs`
+- [X] T064 [US3] Agregar región `aria-live` común en `frontend/src/app/Armazon.tsx` y usarla desde `Aviso vivo` y los cambios de orden y filtro de `Tabla`
 
 **Checkpoint**: las tres historias P1 están completas: sistema de diseño, armazón y accesibilidad.
 

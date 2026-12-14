@@ -1,0 +1,166 @@
+/* Barra lateral (FR-010): azul marino con íconos blancos, desplegada o contraída. */
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: var(--capa-barra);
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+  width: var(--barra-ancho);
+  height: 100dvh;
+  padding: var(--e-4) var(--e-3);
+  overflow-y: auto;
+  color: var(--sobre-barra);
+  background: var(--barra);
+  transition: width var(--t-media) var(--curva);
+}
+
+.barra[data-contraida='true'] {
+  width: var(--barra-contraida);
+  padding-inline: var(--e-2);
+}
+
+.cabecera {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.barra[data-contraida='true'] .cabecera {
+  flex-direction: column;
+}
+
+.logo {
+  display: inline-flex;
+  min-height: var(--toque);
+  padding: 0 var(--e-2);
+  border-radius: var(--r-s);
+  color: inherit;
+  text-decoration: none;
+}
+
+.contraer {
+  display: grid;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  border: var(--b-fino) solid var(--transparente);
+  border-radius: var(--r-s);
+  color: inherit;
+  background: var(--transparente);
+  cursor: pointer;
+}
+
+.contraer:hover,
+.enlace:hover {
+  background: var(--barra-activa);
+}
+
+.contraer:active,
+.enlace:active {
+  background: var(--barra-activa);
+  transform: translateY(1px);
+}
+
+.logo:focus-visible,
+.contraer:focus-visible,
+.enlace:focus-visible {
+  outline: var(--b-foco) solid var(--sobre-barra);
+  outline-offset: var(--b-fino);
+}
+
+.lista {
+  display: grid;
+  gap: var(--e-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enlace {
+  position: relative;
+  display: flex;
+  gap: var(--e-3);
+  align-items: center;
+  min-height: var(--toque);
+  padding: 0 var(--e-3);
+  border: var(--b-fino) solid var(--transparente);
+  border-radius: var(--r-pildora);
+  font-size: var(--f-s);
+  color: var(--sobre-barra-2);
+  text-decoration: none;
+}
+
+.enlace[aria-current='page'] {
+  font-weight: var(--peso-fuerte);
+  color: var(--sobre-barra);
+  background: var(--barra-activa);
+}
+
+.texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Pendientes en píldora azul (FR-011). */
+.cuenta {
+  margin-left: auto;
+  padding: 0 var(--e-2);
+  border-radius: var(--r-pildora);
+  font-size: var(--f-xs);
+  font-weight: var(--peso-fuerte);
+  font-variant-numeric: tabular-nums;
+  color: var(--blanco);
+  background: var(--contador);
+}
+
+/* Contraída: solo íconos; el nombre aparece como tooltip al pasar o enfocar. */
+.barra[data-contraida='true'] .enlace {
+  justify-content: center;
+  padding: 0;
+}
+
+.barra[data-contraida='true'] .texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.barra[data-contraida='true'] .cuenta {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+}
+
+.barra[data-contraida='true'] .enlace:hover::after,
+.barra[data-contraida='true'] .enlace:focus-visible::after {
+  content: attr(data-nombre);
+  position: fixed;
+  left: calc(var(--barra-contraida) + var(--e-2));
+  z-index: var(--capa-emergente);
+  padding: var(--e-1) var(--e-3);
+  border-radius: var(--r-s);
+  font-size: var(--f-xs);
+  font-weight: var(--peso-fuerte);
+  white-space: nowrap;
+  color: var(--fondo);
+  background: var(--texto);
+  box-shadow: var(--sombra);
+}
+
+:global(:root[data-tema='alto']) .barra {
+  border-right: var(--b-fino) solid var(--borde);
+}
+
+:global(:root[data-tema='alto']) .enlace[aria-current='page'] {
+  border-color: var(--sobre-barra);
+}
+
+:global(:root[data-tema='alto']) .cuenta {
+  border: var(--b-fino) solid var(--sobre-barra);
+}

@@ -1,0 +1,113 @@
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  min-width: var(--toque);
+  min-height: var(--toque);
+  padding: 0 var(--e-4);
+  border: var(--b-fino) solid var(--transparente);
+  border-radius: var(--r-s);
+  font: inherit;
+  font-size: var(--f-s);
+  font-weight: var(--peso-fuerte);
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--t-rapida) var(--curva),
+    border-color var(--t-rapida) var(--curva),
+    color var(--t-rapida) var(--curva);
+}
+
+.boton[data-tamano='grande'] {
+  min-height: calc(var(--toque) + var(--e-2));
+  padding: 0 var(--e-5);
+  font-size: var(--f-m);
+}
+
+.boton[data-solo-icono] {
+  padding: 0;
+}
+
+/* Primario */
+.boton[data-variante='primario'] {
+  background: var(--prim);
+  color: var(--sobre-prim);
+}
+
+.boton[data-variante='primario']:hover:not(:disabled) {
+  background: var(--prim-hover);
+  color: var(--sobre-prim-hover);
+}
+
+/* Secundario */
+.boton[data-variante='secundario'] {
+  background: var(--sup);
+  color: var(--texto);
+  border-color: var(--borde);
+}
+
+.boton[data-variante='secundario']:hover:not(:disabled) {
+  background: var(--sup-2);
+}
+
+/* Peligro */
+.boton[data-variante='peligro'] {
+  background: var(--rojo);
+  color: var(--blanco);
+  border-color: var(--solido-borde);
+}
+
+.boton[data-variante='peligro']:hover:not(:disabled) {
+  background: var(--rojo-hover);
+}
+
+/* Fantasma */
+.boton[data-variante='fantasma'] {
+  background: var(--transparente);
+  color: var(--acento);
+}
+
+.boton[data-variante='fantasma']:hover:not(:disabled) {
+  background: var(--info-fondo);
+}
+
+/* Foco, activo y deshabilitado (FR-004) */
+.boton:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}
+
+.boton:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.boton:disabled,
+.boton[aria-busy='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.boton[aria-busy='true'] {
+  opacity: 0.8;
+}
+
+:global(:root[data-tema='alto']) .boton {
+  border-color: var(--borde);
+}
+
+.giro {
+  width: var(--e-4);
+  height: var(--e-4);
+  border: var(--b-foco) solid currentcolor;
+  border-right-color: var(--transparente);
+  border-radius: var(--r-pildora);
+  animation: girar 800ms linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}

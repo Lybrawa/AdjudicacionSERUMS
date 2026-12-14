@@ -1,0 +1,13 @@
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+  margin-top: var(--e-3);
+}
+
+.pagina {
+  font-size: var(--f-s);
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}

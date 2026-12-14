@@ -21,7 +21,7 @@ Valores finales medidos en el prototipo aprobado (estilos calculados en el naveg
 | `--prim` | `#0f2a66` | `#1a55da` | `#ffffff` | Botón primario |
 | `--prim-hover` | `#1b3a80` | `#a8c3ff` | `#7fe3ff` | Botón primario al pasar |
 | `--sobre-prim` | `#ffffff` | `#ffffff` | `#000000` | Texto sobre `--prim` |
-| `--borde` | `#8a96a8` | `#5b6b85` | `#ffffff` | Bordes de campos (3:1) |
+| `--borde` | `#8794a6` | `#5b6b85` | `#ffffff` | Bordes de campos (3:1) |
 | `--linea` | `#dde3ec` | `#253553` | `#ffffff` | Separadores |
 | `--error` / `--error-fondo` | `#930e22` / `#fdf0f2` | `#ff9aa9` / `#2a1416` | `#ff8c8c` / `#000000` | Errores y peligro |
 | `--exito` / `--exito-fondo` | `#2f6a45` / `#eef8f1` | `#6fd394` / `#0f2a20` | `#8cffc1` / `#000000` | Éxito |

@@ -1,0 +1,54 @@
+/* Migas en una línea dentro de una píldora celeste (FR-011, idea «píldora» aprobada en v9). */
+.migas {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lista {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--e-1) var(--e-4);
+  list-style: none;
+  border-radius: var(--r-pildora);
+  font-size: var(--f-s);
+  background: var(--az-fondo);
+  outline: var(--b-fino) solid var(--az-borde);
+  outline-offset: calc(var(--b-fino) * -1);
+}
+
+.miga {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.miga + .miga::before {
+  content: '/';
+  color: var(--az-suave);
+}
+
+.enlace,
+.actual {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.enlace {
+  color: var(--az-suave);
+  text-decoration: none;
+}
+
+.enlace:hover {
+  text-decoration: underline;
+}
+
+.actual {
+  font-weight: var(--peso-fuerte);
+  color: var(--az);
+}

@@ -127,3 +127,18 @@ export async function llenarConfiguracion(page: Page) {
   }
 }
 
+
+/** El servidor de pruebas (Go + testcontainers) responde; sin Docker, las pruebas del armazón se saltan. */
+export async function apiDisponible(page: Page): Promise<boolean> {
+  try {
+    await page.request.get(`${API}/me`, { timeout: 2000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Espera a que terminen las animaciones de entrada antes de medir con axe. */
+export async function sinAnimaciones(page: Page) {
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)));
+}

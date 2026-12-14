@@ -1,0 +1,22 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "plugins": ["stylelint-declaration-strict-value"],
+  "ignoreFiles": ["src/diseno/tokens.css", "src/app/estilos.css", "dist/**", "coverage/**"],
+  "rules": {
+    "selector-class-pattern": null,
+    "custom-property-pattern": null,
+    "keyframes-name-pattern": null,
+    "no-descending-specificity": null,
+    "declaration-block-no-redundant-longhand-properties": null,
+    "media-feature-range-notation": null,
+    "selector-pseudo-class-no-unknown": [true, { "ignorePseudoClasses": ["global"] }],
+    "scale-unlimited/declaration-strict-value": [
+      ["/color$/", "fill", "stroke", "/^background/", "font-size", "/^margin/", "/^padding/", "gap", "row-gap", "column-gap", "border-radius", "box-shadow"],
+      {
+        "ignoreValues": ["0", "inherit", "transparent", "currentColor", "currentcolor", "none", "auto", "initial", "unset", "/^-?var\\(--/", "/^calc\\(/", "/^url\\(/", "/^0 auto$/", "/^auto 0$/", "/^0 0$/"],
+        "ignoreFunctions": false,
+        "message": "Use un token de src/diseno/tokens.css (var(--…)) en «${property}»; no un valor literal (FR-007, R-11)."
+      }
+    ]
+  }
+}

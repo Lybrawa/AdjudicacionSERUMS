@@ -1,0 +1,45 @@
+.insignia {
+  display: inline-flex;
+  gap: var(--e-2);
+  align-items: center;
+  max-width: 100%;
+  padding: var(--e-1) var(--e-3);
+  border: var(--b-fino) solid var(--solido-borde);
+  border-radius: var(--r-pildora);
+  font-size: var(--f-xs);
+  font-weight: var(--peso-fuerte);
+  line-height: var(--interlinea-titulo);
+  color: var(--blanco);
+  vertical-align: middle;
+}
+
+.insignia::before {
+  content: '';
+  flex: none;
+  width: var(--e-2);
+  height: var(--e-2);
+  border-radius: var(--r-pildora);
+  background: currentcolor;
+}
+
+.texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.insignia[data-tono='info'] {
+  background: var(--azul-solido);
+}
+
+.insignia[data-tono='exito'] {
+  background: var(--verde-solido);
+}
+
+.insignia[data-tono='error'] {
+  background: var(--rojo);
+}
+
+.insignia[data-tono='neutro'] {
+  background: var(--gris-solido);
+}

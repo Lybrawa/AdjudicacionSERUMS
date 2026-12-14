@@ -1,0 +1,66 @@
+.campo {
+  display: grid;
+  gap: var(--e-1);
+  max-width: var(--campo-max);
+}
+
+.etiqueta {
+  font-size: var(--f-s);
+  font-weight: var(--peso-fuerte);
+}
+
+.control {
+  width: 100%;
+  min-height: var(--toque);
+  padding: 0 var(--e-3);
+  border: var(--b-fino) solid var(--borde);
+  border-radius: var(--r-s);
+  font: inherit;
+  font-size: var(--f-m);
+  color: var(--texto);
+  background: var(--sup);
+  transition: border-color var(--t-rapida) var(--curva);
+}
+
+textarea.control {
+  padding: var(--e-3);
+  resize: vertical;
+}
+
+.control:hover:not(:disabled) {
+  border-color: var(--texto-2);
+}
+
+.control:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}
+
+.control:active:not(:disabled) {
+  border-color: var(--acento);
+}
+
+.control:disabled {
+  cursor: not-allowed;
+  color: var(--texto-2);
+  background: var(--sup-2);
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--error);
+  box-shadow: 0 0 0 var(--b-fino) var(--error);
+}
+
+.ayuda {
+  font-size: var(--f-xs);
+  color: var(--texto-2);
+}
+
+.error {
+  display: flex;
+  gap: var(--e-1);
+  align-items: center;
+  font-size: var(--f-xs);
+  font-weight: var(--peso-medio);
+  color: var(--error);
+}

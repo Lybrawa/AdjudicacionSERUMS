@@ -1,0 +1,50 @@
+.dialogo {
+  width: min(100% - var(--e-6), 34rem);
+  max-height: calc(100dvh - var(--e-6));
+  padding: var(--e-5);
+  border: var(--b-fino) solid var(--linea);
+  border-radius: var(--r-l);
+  color: var(--texto);
+  background: var(--sup);
+  box-shadow: var(--sombra);
+  overflow-y: auto;
+}
+
+.dialogo[open] {
+  animation: aparecer var(--t-media) var(--curva);
+}
+
+.dialogo::backdrop {
+  background: var(--velo);
+}
+
+.cabecera {
+  display: flex;
+  gap: var(--e-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.titulo {
+  margin: var(--e-2) 0 0;
+  font-size: var(--f-l);
+}
+
+.cuerpo {
+  margin: var(--e-3) 0 0;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  justify-content: flex-end;
+  margin-top: var(--e-5);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(var(--e-2)) scale(0.98);
+  }
+}

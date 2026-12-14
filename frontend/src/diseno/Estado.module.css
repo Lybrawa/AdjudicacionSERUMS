@@ -1,0 +1,40 @@
+.estado {
+  display: grid;
+  gap: var(--e-3);
+  justify-items: center;
+  padding: var(--e-6) var(--e-4);
+  text-align: center;
+  color: var(--texto-2);
+}
+
+.ilustracion {
+  display: grid;
+  place-items: center;
+  width: calc(var(--toque) + var(--e-4));
+  height: calc(var(--toque) + var(--e-4));
+  border-radius: var(--r-pildora);
+  color: var(--acento);
+  background: var(--info-fondo);
+}
+
+.estado[data-tipo='error'] .ilustracion {
+  color: var(--error);
+  background: var(--error-fondo);
+}
+
+.estado[data-tipo='cargando'] .ilustracion svg {
+  animation: girar 1s linear infinite;
+}
+
+.mensaje {
+  max-width: var(--texto-max);
+  margin: 0;
+  font-size: var(--f-m);
+  color: var(--texto);
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}

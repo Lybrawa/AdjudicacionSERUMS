@@ -1,0 +1,96 @@
+/* Armazón del personal (US2): barra lateral + cabecera + contenido. */
+.armazon {
+  display: flex;
+  min-height: 100dvh;
+}
+
+.saltar {
+  position: fixed;
+  top: calc(var(--e-7) * -2);
+  left: var(--e-4);
+  z-index: var(--capa-saltar);
+  padding: var(--e-2) var(--e-4);
+  border-radius: var(--r-s);
+  font-weight: var(--peso-fuerte);
+  color: var(--sobre-prim);
+  background: var(--prim);
+}
+
+.saltar:focus {
+  top: var(--e-4);
+}
+
+.principal {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cabecera {
+  position: sticky;
+  top: 0;
+  z-index: var(--capa-cabecera);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--cabecera-alto);
+  padding: var(--e-2) var(--e-5);
+  background: var(--vidrio);
+  backdrop-filter: var(--vidrio-desenfoque);
+  border-bottom: var(--b-fino) solid var(--linea);
+}
+
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  align-items: center;
+}
+
+/* Avatar azul con degradado e iniciales (FR-011). */
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  border-radius: var(--r-pildora);
+  font-size: var(--f-s);
+  font-weight: var(--peso-fuerte);
+  color: var(--blanco);
+  background: var(--avatar);
+}
+
+.quien {
+  display: grid;
+  margin: 0;
+  line-height: var(--interlinea-titulo);
+}
+
+.quien b {
+  font-size: var(--f-s);
+}
+
+.quien span {
+  font-size: var(--f-xs);
+  color: var(--texto-2);
+}
+
+.contenido {
+  flex: 1;
+  width: 100%;
+  max-width: var(--contenido-max);
+  margin-inline: auto;
+  padding: var(--e-5);
+}
+
+.contenido:focus {
+  outline: none;
+}
+
+:global(:root[data-tema='alto']) .cabecera {
+  border-bottom-color: var(--borde);
+}

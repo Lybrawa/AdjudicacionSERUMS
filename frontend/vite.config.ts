@@ -1,11 +1,30 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
+import type { Plugin } from 'vite';
+
+// En las pruebas, `x.module.css?raw` entrega el texto del archivo (Vitest procesaría el módulo CSS).
+const cssComoTexto: Plugin = {
+  name: 'css-como-texto',
+  enforce: 'pre',
+  async resolveId(fuente, importador) {
+    if (!fuente.endsWith('.css?raw')) return null;
+    const r = await this.resolve(fuente.slice(0, -4), importador, { skipSelf: true });
+    return r ? `\0css-texto:${r.id}.js` : null;
+  },
+  load(id) {
+    if (!id.startsWith('\0css-texto:')) return null;
+    return `export default ${JSON.stringify(readFileSync(id.slice('\0css-texto:'.length, -3), 'utf8'))};`;
+  },
+};
 
 const carpetas = [
   'api',
   'app',
   'components',
+  'diseno',
+  'features/tablero',
   'features/auditoria',
   'features/cargas',
   'features/correccion',
@@ -17,7 +36,7 @@ const carpetas = [
 
 // En desarrollo la API (BFF) corre en :8080; el proxy mantiene la cookie en el mismo origen.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), cssComoTexto],
   server: {
     port: 5173,
     proxy: {

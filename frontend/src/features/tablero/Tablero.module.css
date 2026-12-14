@@ -1,0 +1,32 @@
+.lista {
+  display: grid;
+  gap: var(--e-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.elemento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--e-3) 0;
+  border-bottom: var(--b-fino) solid var(--linea);
+}
+
+.elemento:last-child {
+  border-bottom: 0;
+}
+
+.principal {
+  margin: 0;
+  font-weight: var(--peso-medio);
+}
+
+.secundario {
+  margin: 0;
+  font-size: var(--f-xs);
+  color: var(--texto-2);
+}

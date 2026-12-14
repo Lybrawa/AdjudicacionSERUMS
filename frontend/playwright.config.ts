@@ -5,6 +5,21 @@ import path from 'node:path';
 // fuera de Git).
 export const DATOS_E2E = path.resolve(import.meta.dirname, '../backend/testdata/generados/e2e');
 
+const WEB = process.env.WEB_URL ?? 'http://localhost:5173';
+
+/** Deja elegido el tema antes de cargar la página, como si el usuario lo hubiera elegido (R-14). */
+function conTema(tema: 'claro' | 'oscuro' | 'alto') {
+  return { cookies: [], origins: [{ origin: WEB, localStorage: [{ name: 'serums.tema', value: tema }] }] };
+}
+
+// Pruebas de la 002 que solo leen pantallas: corren en cada tema y en los dos anchos de referencia.
+const SOLO_LECTURA = /(accesibilidad|tablero|temas|adaptable|zoom|movimiento|contraste-vidrio|tabla-grande)\.spec\.ts/;
+const TEMAS = ['claro', 'oscuro', 'alto'] as const;
+const ANCHOS = [
+  { nombre: '1280', viewport: { width: 1280, height: 800 } },
+  { nombre: '360', viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true },
+] as const;
+
 // Las pruebas comparten un único servidor con PostgreSQL real: van en serie y en orden.
 export default defineConfig({
   testDir: './tests/e2e',
@@ -14,11 +29,24 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: process.env.WEB_URL ?? 'http://localhost:5173',
+    baseURL: WEB,
     locale: 'es-PE',
     timezoneId: 'America/Lima',
     trace: 'retain-on-failure',
   },
+  projects: [
+    // Los recorridos de 001 cambian datos en un servidor compartido: corren una vez, en serie.
+    { name: 'funcional', testIgnore: [SOLO_LECTURA], use: { storageState: conTema('claro') } },
+    ...TEMAS.flatMap((tema) =>
+      ANCHOS.map(({ nombre, ...uso }) => ({
+        name: `${tema}-${nombre}`,
+        testMatch: SOLO_LECTURA,
+        use: { ...uso, storageState: conTema(tema) },
+      })),
+    ),
+    // Regresión visual (R-12): solo en Linux, dentro de la imagen oficial de Playwright.
+    { name: 'visual', testDir: './tests/visual', use: { viewport: { width: 1280, height: 800 } } },
+  ],
   webServer: process.env.WEB_URL
     ? undefined
     : [

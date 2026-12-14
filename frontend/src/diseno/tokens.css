@@ -1,0 +1,255 @@
+/*
+ * Tokens del sistema de diseño de SIGAP (002). Fuente única de colores, tipografía, espacios,
+ * radios, sombras, vidrio, tiempos y medidas (R-01, contracts/tokens.md). Ningún otro CSS escribe
+ * estos valores literales: lo verifican Stylelint y scripts/sin-amarillo.mjs (R-11).
+ * Valores del prototipo aprobado, versión 9 (2026-12-13). Sin amarillo ni ámbar (RI-012).
+ */
+
+/* ---------- Escalas sin tema ---------- */
+:root {
+  --fuente: 'Inter Variable', 'Inter', system-ui, 'Segoe UI', roboto, sans-serif;
+
+  /* Tipo: escala cerrada de 6 tamaños + título de página (FR-002). */
+  --f-xs: 13px;
+  --f-s: 14px;
+  --f-m: 16px;
+  --f-l: 20px;
+  --f-xl: 26px;
+  --f-xxl: 36px;
+  --f-titulo: clamp(2.25rem, 4vw, 3.25rem);
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-fuerte: 600;
+  --peso-titulo: 700;
+  --interlinea: 1.5;
+  --interlinea-titulo: 1.2;
+
+  /* Espacio: 7 pasos de 4 a 48 px (FR-003). */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 24px;
+  --e-6: 32px;
+  --e-7: 48px;
+
+  /* Radio: 4 pasos. */
+  --r-s: 8px;
+  --r-m: 14px;
+  --r-l: 28px;
+  --r-pildora: 999px;
+
+  /* Bordes. */
+  --b-fino: 1px;
+  --b-foco: 2px;
+  --b-acento: 4px;
+
+  /* Tiempo: nada supera 300 ms (RI-008). */
+  --t-rapida: 150ms;
+  --t-media: 220ms;
+  --t-entrada: 300ms;
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Medidas. */
+  --barra-ancho: 264px;
+  --barra-contraida: 76px;
+  --cabecera-alto: 64px;
+  --fila: 48px;
+  --fila-compacta: 36px;
+  --toque: 44px;
+  --toque-tabla: 24px;
+  --icono: 20px;
+  --icono-grande: 28px;
+  --contenido-max: 1280px;
+  --texto-max: 72ch;
+  --campo-max: 32rem;
+
+  /* Capas. */
+  --capa-fondo: -1;
+  --capa-barra: 20;
+  --capa-cabecera: 30;
+  --capa-saltar: 50;
+  --capa-emergente: 60;
+
+  /* Colores fijos que no cambian con el tema. */
+  --blanco: #fff;
+  --transparente: transparent;
+  --velo: rgb(5 10 20 / 55%);
+}
+
+/* ---------- Tema claro (también el valor por defecto) ---------- */
+:root,
+:root[data-tema='claro'] {
+  color-scheme: light;
+
+  --fondo: #eaf1f7;
+  --sup: #fff;
+  --sup-2: #f4f6f9;
+  --sup-3: #e7ecf3;
+  --texto: #0d1a2e;
+  --texto-2: #475467;
+  --acento: #2b62d6;
+  --prim: #0f2a66;
+  --prim-hover: #1b3a80;
+  --sobre-prim: #fff;
+  --sobre-prim-hover: #fff;
+  --borde: #8794a6;
+  --linea: #dde3ec;
+  --error: #930e22;
+  --error-fondo: #fdf0f2;
+  --exito: #2f6a45;
+  --exito-fondo: #eef8f1;
+  --info: #0f2a66;
+  --info-fondo: #e3eefa;
+  --foco: #2b62d6;
+  --azul-solido: #0f2a66;
+  --verde-solido: #3d7a52;
+  --gris-solido: #5b6474;
+  --rojo: #a33a48;
+  --rojo-hover: #8a2f3c;
+  --solido-borde: transparent;
+  --az: #2b62d6;
+  --az-suave: #2f5fc4;
+  --az-fondo: #e3edff;
+  --az-borde: #b9cdf5;
+  --contador: #2b62d6;
+  --avatar: linear-gradient(135deg, #3567d9, #1d4fc4);
+  --barra: #0c2a63;
+  --sobre-barra: #fff;
+  --sobre-barra-2: rgb(255 255 255 / 78%);
+  --barra-activa: rgb(255 255 255 / 16%);
+  --respaldo-fondo: #c9d9e6;
+  --vidrio: rgb(255 255 255 / 62%);
+  --vidrio-acceso: rgb(255 255 255 / 86%);
+  --vidrio-borde: transparent;
+  --vidrio-desenfoque: blur(24px) saturate(1.4);
+  --sombra: 0 1px 2px rgb(11 22 40 / 6%), 0 8px 24px rgb(11 22 40 / 8%);
+  --fila-par: rgb(13 26 46 / 3%);
+  --fila-hover: rgb(43 98 214 / 8%);
+}
+
+/* ---------- Tema oscuro ---------- */
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+
+  --fondo: #0a1220;
+  --sup: #111c2e;
+  --sup-2: #17243a;
+  --sup-3: #1e2d47;
+  --texto: #e8eef7;
+  --texto-2: #a9b6ca;
+  --acento: #8cb0ff;
+  --prim: #1a55da;
+  --prim-hover: #a8c3ff;
+  --sobre-prim: #fff;
+  --sobre-prim-hover: #0a1220;
+  --borde: #5b6b85;
+  --linea: #253553;
+  --error: #ff9aa9;
+  --error-fondo: #2a1416;
+  --exito: #6fd394;
+  --exito-fondo: #0f2a20;
+  --info: #a8c3ff;
+  --info-fondo: #13213d;
+  --foco: #8cb0ff;
+  --azul-solido: #1a55da;
+  --verde-solido: #2f6342;
+  --gris-solido: #4a5160;
+  --rojo: #7a2e38;
+  --rojo-hover: #93404b;
+  --solido-borde: transparent;
+  --az: #8cb0ff;
+  --az-suave: #a8c3ff;
+  --az-fondo: rgb(56 120 255 / 22%);
+  --az-borde: rgb(140 176 255 / 45%);
+  --contador: #2b62d6;
+  --avatar: linear-gradient(135deg, #3567d9, #1d4fc4);
+  --barra: #07101d;
+  --sobre-barra: #fff;
+  --sobre-barra-2: rgb(255 255 255 / 78%);
+  --barra-activa: rgb(255 255 255 / 12%);
+  --respaldo-fondo: #0b1220;
+  --vidrio: rgb(22 22 24 / 70%);
+  --vidrio-acceso: rgb(17 28 46 / 84%);
+  --vidrio-borde: rgb(255 255 255 / 10%);
+  --vidrio-desenfoque: blur(24px) saturate(1.4);
+  --sombra: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 35%);
+  --fila-par: rgb(255 255 255 / 3%);
+  --fila-hover: rgb(140 176 255 / 10%);
+}
+
+/* ---------- Alto contraste: superficies sólidas, sin vidrio ni video (RI-013) ---------- */
+:root[data-tema='alto'] {
+  color-scheme: dark;
+
+  --fondo: #000;
+  --sup: #000;
+  --sup-2: #000;
+  --sup-3: #000;
+  --texto: #fff;
+  --texto-2: #fff;
+  --acento: #7fe3ff;
+  --prim: #fff;
+  --prim-hover: #7fe3ff;
+  --sobre-prim: #000;
+  --sobre-prim-hover: #000;
+  --borde: #fff;
+  --linea: #fff;
+  --error: #ff8c8c;
+  --error-fondo: #000;
+  --exito: #8cffc1;
+  --exito-fondo: #000;
+  --info: #7fe3ff;
+  --info-fondo: #000;
+  --foco: #7fe3ff;
+  --azul-solido: #000;
+  --verde-solido: #000;
+  --gris-solido: #000;
+  --rojo: #000;
+  --rojo-hover: #000;
+  --solido-borde: #fff;
+  --az: #7fe3ff;
+  --az-suave: #fff;
+  --az-fondo: #000;
+  --az-borde: #fff;
+  --contador: #000;
+  --avatar: #000;
+  --barra: #000;
+  --sobre-barra: #fff;
+  --sobre-barra-2: #fff;
+  --barra-activa: #000;
+  --respaldo-fondo: #000;
+  --vidrio: #000;
+  --vidrio-acceso: #000;
+  --vidrio-borde: #fff;
+  --vidrio-desenfoque: none;
+  --sombra: none;
+  --fila-par: #000;
+  --fila-hover: #000;
+}
+
+/* Sin transparencia: el vidrio pasa a superficie sólida (FR-003a). */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --vidrio: var(--sup);
+    --vidrio-acceso: var(--sup);
+    --vidrio-desenfoque: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --vidrio: var(--sup);
+    --vidrio-acceso: var(--sup);
+    --vidrio-desenfoque: none;
+  }
+}
+
+/* Movimiento reducido: todas las duraciones a 0 (RI-008, FR-017). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-rapida: 0ms;
+    --t-media: 0ms;
+    --t-entrada: 0ms;
+  }
+}

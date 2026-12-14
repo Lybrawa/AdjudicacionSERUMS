@@ -1,0 +1,74 @@
+/* Logo SIGAP (RI-014): toma currentColor; azul marino en claro y blanco en oscuro. */
+.logo {
+  display: inline-flex;
+  gap: var(--e-3);
+  align-items: center;
+  color: var(--prim);
+}
+
+:global(:root[data-tema='oscuro']) .logo,
+:global(:root[data-tema='alto']) .logo,
+.logo[data-sobre-oscuro] {
+  color: var(--blanco);
+}
+
+.simbolo {
+  flex: none;
+  width: var(--e-6);
+  height: var(--e-6);
+  color: currentcolor;
+}
+
+.texto {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sigla {
+  font-size: var(--f-m);
+  font-weight: var(--peso-titulo);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* Indicador de carga: el trazo de la cordillera se dibuja y el punto late (R-10). */
+.logo[data-variante='carga'] .simbolo {
+  width: calc(var(--toque) * 1.6);
+  height: calc(var(--toque) * 1.6);
+}
+
+.logo[data-variante='carga'] path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: dibujar 1.2s var(--curva) infinite alternate;
+}
+
+.logo[data-variante='carga'] circle {
+  transform-origin: 22px 8.5px;
+  animation: latir 1.2s ease-in-out infinite;
+}
+
+@keyframes dibujar {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes latir {
+  50% {
+    opacity: 0.6;
+    transform: scale(1.3);
+  }
+}
+
+/* Con movimiento reducido: logo estático (RI-008). */
+@media (prefers-reduced-motion: reduce) {
+  .logo[data-variante='carga'] path {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+
+  .logo[data-variante='carga'] circle {
+    animation: none;
+  }
+}
