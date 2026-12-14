@@ -1,44 +1,36 @@
+/* Avisos de color sólido (regla global, 2026-12-14): fondo lleno del tema y texto blanco,
+   como las insignias. En alto contraste los tokens sólidos son negro con borde blanco. */
 .aviso {
   display: flex;
   gap: var(--e-3);
   align-items: flex-start;
   padding: var(--e-4);
-  border: var(--b-fino) solid;
-  border-left-width: var(--b-acento);
+  border: var(--b-fino) solid var(--solido-borde);
   border-radius: var(--r-m);
-  color: var(--texto);
+  color: var(--blanco);
 }
 
 .aviso[data-tono='info'] {
-  background: var(--info-fondo);
-  border-color: var(--acento);
+  background: var(--azul-solido);
 }
 
 .aviso[data-tono='exito'] {
-  background: var(--exito-fondo);
-  border-color: var(--exito);
+  background: var(--verde-solido);
 }
 
 .aviso[data-tono='error'] {
-  background: var(--error-fondo);
-  border-color: var(--error);
+  background: var(--rojo);
+}
+
+.aviso a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .icono {
   flex: none;
   margin-top: var(--e-1);
-}
-
-.aviso[data-tono='info'] .icono {
-  color: var(--acento);
-}
-
-.aviso[data-tono='exito'] .icono {
-  color: var(--exito);
-}
-
-.aviso[data-tono='error'] .icono {
-  color: var(--error);
+  color: inherit;
 }
 
 .texto {

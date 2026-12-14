@@ -65,8 +65,10 @@ h2 { font-size: 1.25rem; }
 :root[data-tema='alto'] .tabla th { border-bottom-width: var(--b-foco); }
 .paginacion { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
 
-.problema { border-left: 4px solid var(--error); background: var(--error-fondo); padding: 0.75rem 1rem; margin: 1rem 0; }
-.exito { border-left: 4px solid var(--exito); background: var(--exito-fondo); padding: 0.75rem 1rem; margin: 1rem 0; }
+/* Avisos de color sólido (regla global, 2026-12-14): fondo lleno y texto blanco */
+.problema { border: 1px solid var(--solido-borde); border-radius: 12px; background: var(--rojo); color: var(--blanco); padding: 0.75rem 1rem; margin: 1rem 0; }
+.exito { border: 1px solid var(--solido-borde); border-radius: 12px; background: var(--verde-solido); color: var(--blanco); padding: 0.75rem 1rem; margin: 1rem 0; }
+.problema a, .exito a { color: inherit; text-decoration: underline; }
 
 .estado { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid currentColor; font-size: 0.9rem; }
 .estado-ok { color: var(--exito); }
