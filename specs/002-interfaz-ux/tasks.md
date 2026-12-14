@@ -245,10 +245,15 @@ y los 40 escenarios manuales de 001 dan el mismo resultado.
 
 - [ ] T070 [US5] Ejecutar `frontend/tests/unit/*.test.tsx` y `frontend/tests/e2e/*.spec.ts` de 001 antes de tocar pantallas y guardar el resultado como línea base en `specs/002-interfaz-ux/checklists/linea-base-001.md`; solo se permite cambiar selectores, nunca lo que se comprueba (SC-003)
 - [ ] T071 [P] [US5] Prueba de mensajes en `frontend/tests/unit/diseno/mensaje-problema.test.tsx`: cada error de la API se muestra con qué pasó y qué hacer, en trato de «usted» y sin términos técnicos (FR-024)
+- [ ] T114 [P] [US6] Pruebas de la paginación en `frontend/tests/unit/diseno/tabla.test.tsx` y `paginacion.test.tsx` (FR-021a, RI-015): más de 25 filas → `Paginacion`; 25, 50 o 100 por página con `serums.por-pagina` recordado; `?pagina=` en la dirección; «Filas 26 a 50 de N»; primera, anterior, siguiente y última con nombre accesible y deshabilitadas en los bordes; filtrar u ordenar vuelve a la página 1 y lo anuncia; axe sin fallas en los 3 temas
+- [ ] T115 [P] [US6] Reescribir `frontend/tests/e2e/tabla-grande.spec.ts` (reemplaza T041): 40 000 filas en `/diseno`, cambiar de página, ordenar y filtrar en 200 ms o menos (FR-022); recargar conserva la página y el tamaño; «Atrás» vuelve a la página anterior
+- [ ] T116 [P] [US5] Pruebas de `Pasos` en `frontend/tests/unit/diseno/pasos.test.tsx` y e2e en `frontend/tests/e2e/pasos-proceso.spec.ts` (FR-023a): seis pasos con estado en texto e ícono; abre en el paso en curso; `aria-current="step"`; «Anterior» y «Siguiente»; volver a un paso completo; un paso bloqueado se ve, sus acciones están deshabilitadas y dicen el motivo; el foco va al contenido del paso y se anuncia «Paso N de 6»
 
 ### Implementation for User Story 5
 
-- [ ] T072 [P] [US5] Rehacer `frontend/src/features/procesos/*.tsx` (ListaProcesos, CrearProceso, DetalleProceso, ConfiguracionForm, HistorialConfiguracion, Huellas, Preparacion) solo con `src/diseno`
+- [ ] T117 [US6] Paginación en `frontend/src/diseno/Tabla.tsx` y `Paginacion.tsx` según `contracts/componentes.md` hasta que pase T114 y T115; quitar el modo virtual y `@tanstack/react-virtual` cuando nada lo use; agregar `serums.por-pagina` a `preferencias.ts` y a `contracts/preferencias.md`
+- [ ] T118 [US5] Componente `frontend/src/diseno/Pasos.tsx` (+ `Pasos.module.css`, exportado en `index.ts` y en `/diseno`) según `contracts/componentes.md` hasta que pase la parte unitaria de T116
+- [ ] T072 [P] [US5] Rehacer `frontend/src/features/procesos/*.tsx` (ListaProcesos, CrearProceso, DetalleProceso, ConfiguracionForm, HistorialConfiguracion, Huellas, Preparacion) solo con `src/diseno`; `DetalleProceso` en los seis pasos de FR-023a con `Pasos` (ruta `/procesos/:id/paso/:n`, historial y auditoría como enlaces del encabezado), hasta que pase la parte e2e de T116
 - [ ] T073 [P] [US5] Rehacer `frontend/src/features/oferta/*.tsx` (CargarOferta, ResultadoCarga, RevisarOferta, OfertaVigente, HistorialOferta, AvanceInstituciones, CargaInstitucion, TablaTotales)
 - [ ] T074 [P] [US5] Rehacer `frontend/src/features/padron/*.tsx` (CargarPadron, ComparacionPadron, DecisionPadron, EstadoPadron)
 - [ ] T075 [P] [US5] Rehacer `frontend/src/features/cargas/RegistroArchivos.tsx` y `frontend/src/features/correccion/*.tsx` (Correccion, RegistrarResolucion, VistaPreviaCambios, ConfirmarReapertura, HistorialReaperturas)
@@ -352,7 +357,7 @@ aparece antes que el video; una imagen que falla no deja ícono roto.
 - **US3 (Fase 6)**: depende de US1 y US6; sus pruebas pueden empezar en paralelo con US2, pero
   T064 toca `Armazon.tsx` y va después de T050.
 - **US4 (Fase 7)**: depende de US2 (barra) y de la `Tabla` (T042) para T068.
-- **US5 (Fase 8)**: depende de US1, US2 y US6.
+- **US5 (Fase 8)**: depende de US1, US2 y US6. T117 (paginación) y T118 (`Pasos`) van antes de T072–T076 (cambio del 2026-12-14, RI-015).
 - **US7 (Fase 9)**: depende solo de la base (tokens) y del logo (T036); puede ir en paralelo con
   US6, US2, US3, US4 y US5.
 - **US8 (Fase 10)**: solo toca `prototipo/`; puede ir en paralelo con todo y no bloquea el cierre.
@@ -372,7 +377,7 @@ aparece antes que el video; una imagen que falla no deja ícono roto.
 - US1: T020–T028 en paralelo; T029–T036 en paralelo (un archivo por componente).
 - US6: T040 y T041 en paralelo.
 - US2: T052–T057 en paralelo tras T048.
-- US5: T072–T076 en paralelo (una carpeta de `features` por tarea).
+- US5: T114–T116 en paralelo; luego T117 y T118; luego T072–T076 en paralelo (una carpeta de `features` por tarea).
 - US7 y US8 enteros en paralelo con el resto.
 
 ---

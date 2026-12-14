@@ -53,7 +53,7 @@ npm run visual               # regresión visual; en Windows usa la imagen de Pl
 | 15 | Teclado | Recorrer con Tab | Foco visible, «Saltar al contenido», orden de lectura | FR-016 |
 | 16 | Lector de pantalla | NVDA: provocar un error de carga | Se anuncia el error | US3-5 |
 | 17 | Lista desplegable | Abrir un filtro con teclado, elegir con flechas y Enter | Funciona y NVDA lee la opción; el filtro activo queda celeste | R-08 |
-| 18 | Tabla grande | Oferta de 15 000 plazas: compacta, filtrar, ordenar, recargar | No se traba; cabecera fija; sigue compacta | US6, FR-022 |
+| 18 | Tabla grande | Oferta de 15 000 plazas: compacta, 100 por página, ir a la página 3, filtrar, ordenar, recargar | Página en 200 ms o menos; filtrar vuelve a la página 1; al recargar sigue compacta y en la misma página | US6, FR-021a, FR-022 |
 | 19 | Texto al 200 % | Ampliar el texto del navegador | No se pierde contenido | US4-4 |
 | 20 | Movimiento reducido | Activar «reducir movimiento» | 0 animaciones y el video queda en su póster | SC-011, FR-017 |
 | 21 | Duración | Medir transiciones en DevTools | Ninguna dura más de 300 ms | RI-008 |

@@ -79,8 +79,10 @@
   const st = {
     rol: leer('rol') || 'admin',
     contraida: leer('barra') === 'contraida',
-    pestana: 'falta',
-    oferta: { q: '', reg: '', prof: '', orden: 'cod', dir: 1 },
+    paso: null,
+    nuevo: null,
+    oferta: { q: '', reg: '', prof: '', orden: 'cod', dir: 1, pag: 1 },
+    porPagina: +leer('por-pagina') || 25,
     avisoFiltro: 'todos',
   };
 
@@ -216,7 +218,8 @@
 
   /* ---------- Procesos ---------- */
   function procesos() {
-    const filas = D.procesos.map((p) => `<tr><td><a href="#proceso">${esc(p.nombre)}</a></td><td>${esc(p.fase)}</td><td>${insignia(p.estado)}</td>
+    const lista = st.nuevo ? [{ nombre: st.nuevo, fase: 'Configuración', estado: 'EN_PREPARACION', avance: 0, inicio: '—', falta: 'Falta registrar la configuración', nuevo: 1 }, ...D.procesos] : D.procesos;
+    const filas = lista.map((p) => `<tr><td><a href="#proceso" data-abrir="${p.nuevo ? 'nuevo' : 'demo'}">${esc(p.nombre)}</a></td><td>${esc(p.fase)}</td><td>${insignia(p.estado)}</td>
       <td class="num">${p.avance} %</td><td>${esc(p.inicio)}</td><td><span class="trunc" title="${esc(p.falta)}">${esc(p.falta)}</span></td></tr>`).join('');
     return armazon('procesos', miga([['Inicio', 'tablero'], ['Procesos', 'procesos']]), `
       <div class="encabezado"><div><h1>Procesos</h1><p>Cada proceso SERUMS tiene su configuración, su oferta y su padrón.</p></div>
@@ -225,47 +228,64 @@
         <thead><tr><th>Proceso</th><th>Fase</th><th>Estado</th><th class="num">Avance</th><th>Inicio</th><th>Qué falta</th></tr></thead><tbody>${filas}</tbody></table></div></div>`);
   }
 
-  /* ---------- Detalle de proceso (pestañas) ---------- */
+  /* ---------- Detalle de proceso en pasos (FR-023a, RI-015) ---------- */
+  const ESTADO_PASO = { hecho: ['check', 'Completo', 'i-ok'], actual: ['reloj', 'En curso', 'i-info'], '': ['candado', 'Bloqueado', 'i-neutro'] };
   function proceso() {
-    const tabs = [['falta', 'Qué falta'], ['config', 'Configuración'], ['oferta', 'Oferta'], ['padron', 'Padrón'], ['huellas', 'Huellas'], ['historial', 'Historial']];
     const lectura = st.rol !== 'admin';
-    const panel = {
-      falta: `<div class="par par-inv"><section class="tarjeta redonda" aria-labelledby="t-f"><h2 id="t-f">Pasos para convocar</h2>
-        <div class="barra-seg" aria-hidden="true">${D.pasos.map(([, e]) => `<i class="${e === 'hecho' ? 'si' : e === 'actual' ? 'medio' : ''}"></i>`).join('')}</div>
-        <ol class="pasos-conv">${D.pasos.map(([t, e, sub]) => {
-          const [ic, ins, cls] = e === 'hecho' ? ['check', '<span class="insignia i-ok">Completo</span>', 'hecho']
-            : e === 'actual' ? ['reloj', '<span class="insignia i-info">En curso</span>', 'actual'] : ['candado', '<span class="insignia i-neutro">Bloqueado</span>', 'bloq'];
-          return `<li class="${cls}">${ico(ic)}<div><b>${esc(t)}</b><span>${esc(sub)}</span></div>${ins}</li>`;
-        }).join('')}</ol></section>
-        <div class="lado"><section class="config-osc" aria-labelledby="t-cf"><h2 id="t-cf">Configuración</h2><dl>
-          <dt>Modalidad</dt><dd>Remunerada y equivalente</dd><dt>Inscripción</dt><dd>12/01 – 23/01/2027</dd><dt>Adjudicación</dt><dd>15/03/2027, sala virtual</dd>
-          <dt>Tiempo por turno</dt><dd>90 segundos</dd><dt>Plazas cargadas</dt><dd class="num">9 412</dd></dl></section>
-          <div class="aviso a-info">${ico('alerta')}<div><strong>Necesita a otro administrador</strong>Por seguridad, la segunda carga del padrón no puede hacerla la misma persona que hizo la primera.</div></div></div></div>`,
-      config: `<section class="tarjeta"><h2>Configuración</h2><p class="sec peq" style="margin:6px 0 16px">Los pesos y las reglas son parámetros del proceso (constitución, principio III).</p>
+    const nuevo = !!st.nuevo && st.abierto === 'nuevo';
+    const nombre = nuevo ? st.nuevo : 'SERUMS 2027-I';
+    const PASOS = nuevo ? D.pasos.map(([t], k) => [t, k === 0 ? 'actual' : '']) : D.pasos;
+    const enCurso = PASOS.findIndex(([, e]) => e === 'actual');
+    if (st.paso === null) st.paso = enCurso;
+    const n = st.paso;
+    const bloqueado = n !== 'historial' && PASOS[n][1] === '';
+    const motivo = bloqueado ? `Se habilita cuando se complete «${PASOS[n - 1][0]}».` : '';
+    const dis = bloqueado || lectura ? 'disabled' : '';
+    const paneles = [
+      `<section class="tarjeta"><h2>Configuración del proceso</h2><p class="sec peq" style="margin:6px 0 16px">Los pesos y las reglas son parámetros del proceso (constitución, principio III).</p>
         <form id="form-config" novalidate style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
-        <div class="campo"><label for="c1">Inicio de la convocatoria</label><input id="c1" type="text" value="15/03/2027" ${lectura ? 'readonly' : ''}><span class="ayuda">Formato dd/mm/aaaa</span></div>
-        <div class="campo"><label for="c2">Peso del promedio ponderado</label><input id="c2" type="number" value="60" ${lectura ? 'readonly' : ''}><span class="ayuda">Porcentaje del puntaje final</span></div>
-        <div class="campo"><label for="c3">Peso del examen</label><input id="c3" type="number" value="45" aria-invalid="true" aria-describedby="c3e" ${lectura ? 'readonly' : ''}><span class="falla" id="c3e">${ico('error')} Los pesos suman 105 %. Ajústelos para que sumen 100 %.</span></div>
+        <div class="campo"><label for="c1">Inicio de la convocatoria</label><input id="c1" type="text" value="${nuevo ? '' : '15/03/2027'}" placeholder="dd/mm/aaaa" ${lectura ? 'readonly' : ''}><span class="ayuda">Formato dd/mm/aaaa</span></div>
+        <div class="campo"><label for="c2">Peso del promedio ponderado</label><input id="c2" type="number" value="${nuevo ? '' : 60}" ${lectura ? 'readonly' : ''}><span class="ayuda">Porcentaje del puntaje final</span></div>
+        <div class="campo"><label for="c3">Peso del examen</label><input id="c3" type="number" value="${nuevo ? '' : 40}" ${lectura ? 'readonly' : ''}><span class="ayuda">Los dos pesos suman 100 %</span></div>
         <div class="campo"><label for="c4">Criterio de desempate</label><select id="c4" ${lectura ? 'disabled' : ''}><option>Mayor promedio ponderado</option><option>Mayor nota del examen</option></select></div>
-        ${lectura ? '' : '<div class="acciones" style="grid-column:1/-1"><button class="btn btn-prim" type="submit">Guardar configuración</button><button class="btn btn-sec" type="button">Descartar cambios</button></div>'}</form></section>`,
-      oferta: `<section class="tarjeta"><h2>Avance de carga por institución</h2><ul class="lista" style="margin-top:12px">${D.instituciones.map(([n, r, pl, av, e]) => `<li><div class="t"><b>${esc(n)}</b><span>${esc(r)} · <span class="num">${pl}</span> plazas</span>
-        <div class="progreso" role="progressbar" aria-label="Carga de ${esc(n)}" aria-valuenow="${av}" aria-valuemin="0" aria-valuemax="100" style="margin-top:8px"><i style="width:${av}%"></i></div></div>${insignia(e)}</li>`).join('')}</ul>
-        <a class="btn btn-sec" href="#oferta" style="margin-top:16px">Ver la oferta vigente completa</a></section>`,
-      padron: `<section class="tarjeta"><h2>Padrón de postulantes habilitados</h2><p class="sec" style="margin:6px 0 16px">El padrón de este proceso aún no se carga. Se habilita cuando se apruebe la oferta.</p>${ilus.carpeta}</section>`,
-      huellas: `<section class="tarjeta"><h2>Huellas de integridad</h2><p class="sec" style="margin:6px 0 16px">Se publican cuando la oferta y el padrón quedan confirmados.</p>
+        ${lectura ? '' : '<div class="acciones" style="grid-column:1/-1"><button class="btn btn-prim" type="submit">Guardar configuración</button></div>'}</form></section>`,
+      nuevo ? `<section class="tarjeta"><h2>Oferta de plazas</h2><p class="sec" style="margin:6px 0 16px">Cada institución carga su oferta. El avance aparece aquí.</p><div class="vacio" style="padding:8px">${ilus.carpeta}<h3>Sin cargas todavía</h3><p>Las instituciones podrán cargar cuando la configuración esté guardada.</p></div></section>`
+      : `<section class="tarjeta"><h2>Avance de carga por institución</h2><ul class="lista" style="margin-top:12px">${D.instituciones.map(([nom, r, pl, av, e]) => `<li><div class="t"><b>${esc(nom)}</b><span>${esc(r)} · <span class="num">${pl}</span> plazas</span>
+        <div class="progreso" role="progressbar" aria-label="Carga de ${esc(nom)}" aria-valuenow="${av}" aria-valuemin="0" aria-valuemax="100" style="margin-top:8px"><i style="width:${av}%"></i></div></div>${insignia(e)}</li>`).join('')}</ul>
+        <a class="btn btn-sec" href="#oferta" style="margin-top:16px">Ver la oferta completa</a></section>`,
+      `<section class="tarjeta"><h2>Aprobación de la oferta</h2><p class="sec" style="margin:6px 0 16px">El Aprobador DIGEP revisa la oferta consolidada y la aprueba u observa.</p>
+        <div class="acciones"><button class="btn btn-sec" ${dis}>Observar</button><button class="btn btn-prim" ${dis}>${ico('check')} Aprobar oferta</button></div></section>`,
+      `<section class="tarjeta"><h2>Padrón de postulantes</h2><p class="sec" style="margin:6px 0 16px">Dos administradores distintos cargan el padrón y el sistema compara las dos cargas.</p><div class="vacio" style="padding:8px">${ilus.carpeta}</div>
+        <div class="acciones"><button class="btn btn-prim" ${dis}>${ico('cargas')} Cargar el padrón</button></div></section>`,
+      `<section class="tarjeta"><h2>Aprobación del padrón</h2><p class="sec" style="margin:6px 0 16px">El Aprobador DIGEP confirma el padrón después de la doble carga.</p>
+        <div class="acciones"><button class="btn btn-prim" ${dis}>${ico('check')} Aprobar padrón</button></div></section>`,
+      `<section class="tarjeta"><h2>Huellas de integridad</h2><p class="sec" style="margin:6px 0 16px">Se publican cuando la oferta y el padrón quedan confirmados.</p>
         <div class="aviso a-info">${ico('huella')}<div><strong>Sin huellas todavía</strong><span class="peq">La primera se genera al aprobar la oferta.</span></div></div></section>`,
-      historial: `<section class="tarjeta"><h2>Historial de la configuración</h2><ul class="lista" style="margin-top:12px">
-        <li>${ico('reloj')}<div class="t"><b>Cambió el criterio de desempate</b><span>ana.quispe · 05/12/2026 11:20</span></div></li>
-        <li>${ico('reloj')}<div class="t"><b>Creó el proceso</b><span>ana.quispe · 01/12/2026 08:02</span></div></li></ul></section>`,
-    };
-    const acc = st.rol === 'admin' ? `<div class="acciones"><button class="btn btn-sec" data-tab="config">Editar configuración</button><button class="btn btn-prim" disabled>Convocar proceso</button></div>` : '';
-    const cuerpo = `<div class="encabezado"><div><div class="tit"><h1>SERUMS 2027-I</h1>${insignia('EN_PREPARACION')}</div><p>Proceso en preparación · fase de oferta</p></div>${acc}</div>
-      <div class="pestanas" role="tablist" aria-label="Secciones del proceso">${tabs.map(([k, t]) => `<button role="tab" id="tab-${k}" aria-selected="${st.pestana === k}" aria-controls="pan" tabindex="${st.pestana === k ? 0 : -1}" data-tab="${k}">${t}</button>`).join('')}</div>
-      <div id="pan" role="tabpanel" aria-labelledby="tab-${st.pestana}">${panel[st.pestana]}</div>`;
-    return armazon('proceso', miga([['Inicio', 'tablero'], ['Procesos', 'procesos'], ['SERUMS 2027-I', 'proceso']]), cuerpo);
+    ];
+    const historial = `<section class="tarjeta"><h2>Historial y auditoría</h2><ul class="lista" style="margin-top:12px">
+        ${nuevo ? `<li>${ico('reloj')}<div class="t"><b>Creó el proceso</b><span>ana.quispe · hoy</span></div></li></ul></section>` : `<li>${ico('reloj')}<div class="t"><b>Cambió el criterio de desempate</b><span>ana.quispe · 05/12/2026 11:20</span></div></li>
+        <li>${ico('reloj')}<div class="t"><b>Creó el proceso</b><span>ana.quispe · 01/12/2026 08:02</span></div></li></ul></section>`}`;
+    const nav = `<nav class="pasos-nav" aria-label="Pasos del proceso"><ol>${PASOS.map(([t, e], k) => {
+      const [ic, txt, cls] = ESTADO_PASO[e];
+      return `<li><button type="button" data-paso="${k}" class="p-${e || 'bloq'}" ${k === n ? 'aria-current="step"' : ''}><span class="p-num">${e === 'hecho' ? ico('check') : e === '' ? ico('candado') : k + 1}</span><span class="p-t"><b>${esc(t)}</b><span class="insignia ${cls}">${txt}</span></span></button></li>`;
+    }).join('')}</ol></nav>`;
+    const pie = n === 'historial' ? `<div class="pasos-pie"><button class="btn btn-sec" data-paso="${enCurso}">${ico('contraer')} Volver al paso en curso</button></div>`
+      : `<div class="pasos-pie">${n > 0 ? `<button class="btn btn-sec" data-paso="${n - 1}">${ico('contraer')} Anterior: ${esc(D.pasos[n - 1][0])}</button>` : '<span></span>'}
+        <span class="sec peq">Paso ${n + 1} de ${D.pasos.length}</span>
+        ${n < D.pasos.length - 1 ? `<button class="btn btn-prim" data-paso="${n + 1}">Siguiente: ${esc(D.pasos[n + 1][0])} ${ico('der')}</button>` : '<span></span>'}</div>`;
+    const creado = nuevo && st.recienCreado ? `<div class="aviso a-ok" role="status">${ico('check')}<div><strong>Proceso ${esc(nombre)} creado</strong><span class="peq">Empiece por la configuración. Los demás pasos se habilitan en orden.</span></div></div>` : '';
+    st.recienCreado = false;
+    const cuerpo = `${creado}<div class="encabezado"><div><div class="tit"><h1>${esc(nombre)}</h1>${insignia('EN_PREPARACION')}</div><p>Proceso en preparación · paso ${enCurso + 1} de ${D.pasos.length}</p></div>
+        <div class="acciones"><button class="btn btn-sec" data-paso="historial" ${n === 'historial' ? 'aria-current="page"' : ''}>${ico('reloj')} Historial</button></div></div>
+      ${nav}
+      <div class="paso-cuerpo" id="paso-cuerpo" tabindex="-1">
+        ${bloqueado ? `<div class="aviso a-info">${ico('candado')}<div><strong>Este paso aún no está disponible</strong><span class="peq">${esc(motivo)} Puede revisarlo, pero sus acciones están bloqueadas.</span></div></div>` : ''}
+        ${n === 'historial' ? historial : paneles[n]}
+      </div>${pie}`;
+    return armazon('proceso', miga([['Inicio', 'tablero'], ['Procesos', 'procesos'], [nombre, 'proceso']]), cuerpo);
   }
 
-  /* ---------- Oferta de 15 000 plazas: tabla virtual (US6) ---------- */
+  /* ---------- Oferta de 15 000 plazas: tabla paginada (US6, FR-021a) ---------- */
   let ofertaFiltrada = [];
   function filtrarOferta() {
     const { q, reg, prof, orden, dir } = st.oferta;
@@ -288,13 +308,13 @@
           <button data-densidad="comoda" aria-pressed="${!compacta}">Cómoda</button><button data-densidad="compacta" aria-pressed="${compacta}">Compacta</button></div>
       </div>
       <div class="tabla-caja">
-        <div class="virtual" id="virtual" tabindex="0" aria-label="Tabla de la oferta, desplazable">
+        <div class="scroll" id="caja-oferta">
           <table aria-rowcount="0" id="t-oferta"><caption class="oculto">Oferta de plazas</caption>
             <thead><tr>${cols.map(([k, t, c]) => `<th class="${c}" aria-sort="${st.oferta.orden === k ? (st.oferta.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button data-orden="${k}">${esc(t)} ${ico('ordenar')}</button></th>`).join('')}</tr></thead>
             <tbody id="cuerpo-oferta"></tbody></table>
           <div id="vacio-oferta" hidden class="vacio">${ilus.carpeta}<h2>No hay plazas con esos filtros</h2><p>Ninguna plaza coincide con la búsqueda. Quite un filtro o cambie el texto.</p><button class="btn btn-sec" id="quitar-filtros">Quitar los filtros</button></div>
         </div>
-        <div class="tabla-pie"><span id="conteo" aria-live="polite"></span><span>Cabecera fija al desplazarse · la densidad se recuerda en este dispositivo</span></div>
+        <div class="tabla-pie" id="pie-oferta"></div>
       </div>`;
     return armazon('oferta', miga([['Inicio', 'tablero'], ['Procesos', 'procesos'], ['Oferta de plazas', 'oferta']]), cuerpo, { ancho: true });
   }
@@ -347,31 +367,28 @@
   }
   document.addEventListener('click', (e) => { document.querySelectorAll('.lista-d.abierta').forEach((c) => { if (!c.contains(e.target)) c.cerrar(false); }); });
   function pintarFilas() {
-    const v = $('#virtual'); const tb = $('#cuerpo-oferta'); if (!v || !tb) return;
-    const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fila')) || 48;
-    const total = ofertaFiltrada.length;
+    const tb = $('#cuerpo-oferta'); if (!tb) return;
+    const total = ofertaFiltrada.length, tam = st.porPagina;
+    const paginas = Math.max(1, Math.ceil(total / tam));
+    st.oferta.pag = Math.min(Math.max(1, st.oferta.pag), paginas);
+    const ini = (st.oferta.pag - 1) * tam, fin = Math.min(total, ini + tam);
     $('#t-oferta').setAttribute('aria-rowcount', total + 1);
     $('#vacio-oferta').hidden = total > 0;
-    const ini = Math.max(0, Math.floor(v.scrollTop / h) - 10);
-    const fin = Math.min(total, ini + Math.ceil(v.clientHeight / h) + 20);
+    $('#vacio-oferta').style.display = total > 0 ? 'none' : '';
     const filas = [];
     for (let i = ini; i < fin; i++) {
       const o = ofertaFiltrada[i];
       filas.push(`<tr aria-rowindex="${i + 2}"><td class="num">${o.cod}</td><td><span class="trunc" title="${esc(o.est)}">${esc(o.est)}</span></td><td>${o.reg}</td><td>${o.prof}</td><td>${o.mod}</td><td class="num"><span class="gd">GD-${o.gd}</span></td><td class="num">${o.plazas}</td></tr>`);
     }
-    tb.innerHTML = `<tr aria-hidden="true" style="height:${ini * h}px"><td colspan="7" style="height:${ini * h}px;padding:0;border:0"></td></tr>${filas.join('')}<tr aria-hidden="true"><td colspan="7" style="height:${(total - fin) * h}px;padding:0;border:0"></td></tr>`;
-    $('#conteo').textContent = `${total.toLocaleString('es-PE')} plazas`;
-    recortarBajoEncabezado();
-  }
-  /* El encabezado fijo es transparente (vidrio): la parte de cada fila que pasa por debajo se recorta. */
-  function recortarBajoEncabezado() {
-    const v = $('#virtual'); if (!v) return;
-    const tope = v.getBoundingClientRect().top + ($('#t-oferta thead')?.offsetHeight || 44);
-    v.querySelectorAll('tbody tr[aria-rowindex]').forEach((tr) => {
-      const r = tr.getBoundingClientRect(); const corte = Math.max(0, Math.min(r.height, tope - r.top));
-      const cp = corte > 0 ? `inset(${corte}px 0 0 0)` : '';
-      tr.querySelectorAll('td').forEach((td) => { td.style.clipPath = cp; });
-    });
+    tb.innerHTML = filas.join('');
+    const f = (x) => x.toLocaleString('es-PE');
+    const p = st.oferta.pag;
+    const b = (dest, et, ic, off) => `<button type="button" class="btn btn-sec btn-ico" data-pag="${dest}" aria-label="${et}" title="${et}" ${off ? 'disabled' : ''}>${ic}</button>`;
+    $('#pie-oferta').innerHTML = total === 0 ? '' : `<span id="conteo" aria-live="polite">Filas ${f(ini + 1)} a ${f(fin)} de ${f(total)}</span>
+      <div class="pag-tam"><label for="por-pagina">Filas por página</label><select id="por-pagina">${[25, 50, 100].map((t) => `<option ${t === tam ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <nav class="paginacion" aria-label="Paginación">${b(1, 'Primera página', ico('contraer') + ico('contraer'), p === 1)}${b(p - 1, 'Página anterior', ico('contraer'), p === 1)}
+        <span class="pag-actual">Página ${f(p)} de ${f(paginas)}</span>${b(p + 1, 'Página siguiente', ico('der'), p === paginas)}${b(paginas, 'Última página', ico('der') + ico('der'), p === paginas)}</nav>`;
+    mejorarSelects();
   }
 
   /* ---------- Carga con errores ---------- */
@@ -524,7 +541,7 @@
     segunda: ['Subir la segunda carga de nuevo', 'Debe subirla un administrador distinto de quien hizo la primera. El sistema vuelve a comparar las dos cargas fila por fila.', 'Entendido', 'btn-prim'],
     ajustes: ['Ajustes de visualización', () => `<div style="display:grid;gap:16px"><div class="campo"><label for="tema-ajustes">Tema</label><select id="tema-ajustes">${OPC_TEMA.replace(`value="${document.documentElement.dataset.tema}"`, `value="${document.documentElement.dataset.tema}" selected`)}</select></div>
       <div class="campo"><label for="densidad-ajustes">Densidad de las tablas</label><select id="densidad-ajustes"><option value="comoda">Cómoda</option><option value="compacta" ${document.documentElement.dataset.densidad === 'compacta' ? 'selected' : ''}>Compacta</option></select><span class="ayuda">Se recuerda en este dispositivo.</span></div></div>`, 'Listo', 'btn-prim'],
-    nuevo: ['Crear proceso', '<div class="campo"><label for="np">Nombre del proceso</label><input id="np" type="text" value="SERUMS 2027-II"></div>', 'Crear', 'btn-prim'],
+    nuevo: ['Crear proceso', '<div style="display:grid;gap:16px;grid-template-columns:1fr 1fr"><div class="campo"><label for="np-anio">Año</label><input id="np-anio" type="number" value="2027" min="2020" max="2100"></div><div class="campo"><label for="np-per">Periodo</label><select id="np-per"><option>I</option><option selected>II</option></select></div></div><p class="sec peq" style="margin-top:12px">El proceso se crea en preparación. Después registra su configuración.</p>', 'Crear proceso', 'btn-prim'],
   };
   function abrirDialogo(k) {
     const [t, c0, ok, cls] = DIALOGOS[k];
@@ -534,7 +551,17 @@
     d.innerHTML = `<form method="dialog"><div class="cuerpo"><h2 id="dlg-t">${t}</h2><div>${cuerpo}</div></div>
       <div class="pie">${k === 'ajustes' ? '' : '<button class="btn btn-sec" value="no">Cancelar</button>'}<button class="btn ${cls}" value="si">${ok}</button></div></form>`;
     d.showModal();
-    d.onclose = () => { if (d.returnValue === 'si') anunciar(`${ok}: acción registrada en el prototipo.`); };
+    d.onclose = () => {
+      if (d.returnValue !== 'si') return;
+      if (k === 'nuevo') {
+        st.nuevo = `SERUMS ${$('#np-anio').value || 2027}-${$('#np-per').value}`;
+        st.paso = 0; st.recienCreado = true; st.abierto = 'nuevo';
+        if (location.hash === '#proceso') pintar(); else location.hash = 'proceso';
+        anunciar(`Proceso ${st.nuevo} creado. Paso 1 de 6: Configuración del proceso.`);
+        return;
+      }
+      anunciar(`${ok}: acción registrada en el prototipo.`);
+    };
   }
 
   /* ---------- Rutas (hash simple, sin #/ruta) ---------- */
@@ -558,7 +585,7 @@
     $('#proto-rol').value = st.rol;
     $('#proto').hidden = false;
     mejorarSelects();
-    if (ruta === 'oferta' && $('#virtual')) { filtrarOferta(); pintarFilas(); $('#virtual').addEventListener('scroll', () => requestAnimationFrame(pintarFilas), { passive: true }); }
+    if (ruta === 'oferta' && $('#t-oferta')) { filtrarOferta(); pintarFilas(); }
     videoFondo();
     const h1 = $('[data-titulo]') || $('h1'); document.title = `${h1 ? h1.textContent : 'Prototipo'} · SIGAP`;
   }
@@ -634,6 +661,7 @@
       arm.classList.remove('menu-abierto'); $('#abrir-menu')?.setAttribute('aria-expanded', 'false'); return;
     }
     const b = e.target.closest('button, a'); if (!b) return;
+    if (b.dataset.abrir) { st.abierto = b.dataset.abrir; st.paso = null; }
     if (b.matches('.salir-barra')) { e.preventDefault(); salirAnimado(); return; }
     const logoBarra = b.matches('.barra .logo') && st.contraida && matchMedia('(min-width: 768px)').matches;
     if (b.id === 'contraer' || logoBarra) {
@@ -653,11 +681,15 @@
     } else if (b.id === 'ver-clave') {
       const c = $('#c'); const ver = c.type === 'password'; c.type = ver ? 'text' : 'password';
       b.setAttribute('aria-pressed', String(ver)); const et = ver ? 'Ocultar contraseña' : 'Mostrar contraseña'; b.setAttribute('aria-label', et); b.title = et; b.classList.remove('parpadea'); void b.offsetWidth; b.classList.add('parpadea');
-    } else if (b.dataset.tab) {
-      st.pestana = b.dataset.tab; pintar(); $(`#tab-${st.pestana}`).focus();
+    } else if (b.dataset.paso) {
+      st.paso = b.dataset.paso === 'historial' ? 'historial' : +b.dataset.paso; pintar(); $('#paso-cuerpo').focus();
+      anunciar(st.paso === 'historial' ? 'Historial del proceso' : `Paso ${st.paso + 1} de ${D.pasos.length}: ${D.pasos[st.paso][0]}`);
+    } else if (b.dataset.pag) {
+      st.oferta.pag = +b.dataset.pag; pintarFilas(); $('#caja-oferta').scrollIntoView({ block: 'nearest' });
+      const destino = $(`[data-pag]:not([disabled])`); anunciar($('#conteo').textContent); (document.activeElement === document.body && destino) && destino.focus();
     } else if (b.dataset.orden) {
       const k = b.dataset.orden; st.oferta.dir = st.oferta.orden === k ? -st.oferta.dir : 1; st.oferta.orden = k;
-      const y = $('#virtual').scrollTop; pintar(); $('#virtual').scrollTop = y; pintarFilas();
+      st.oferta.pag = 1; pintar(); pintarFilas();
       $(`[data-orden="${k}"]`).focus(); anunciar(`Ordenado por ${b.textContent.trim()}, ${st.oferta.dir > 0 ? 'ascendente' : 'descendente'}`);
     } else if (b.dataset.densidad) {
       document.documentElement.dataset.densidad = b.dataset.densidad; guardar('densidad', b.dataset.densidad);
@@ -683,11 +715,12 @@
       pintarFilas(); anunciar(`Densidad ${t.value}`);
     }
     else if (t.id === 'proto-rol') { st.rol = t.value; guardar('rol', t.value); location.hash = 'tablero'; pintar(); anunciar(`Viendo como ${D.usuarios[st.rol].rol}`); }
-    else if (t.id === 'f-reg' || t.id === 'f-prof') { t.classList.toggle('activo', !!t.value); st.oferta[t.id === 'f-reg' ? 'reg' : 'prof'] = t.value; filtrarOferta(); $('#virtual').scrollTop = 0; pintarFilas(); }
+    else if (t.id === 'f-reg' || t.id === 'f-prof') { t.classList.toggle('activo', !!t.value); st.oferta[t.id === 'f-reg' ? 'reg' : 'prof'] = t.value; filtrarOferta(); st.oferta.pag = 1; pintarFilas(); anunciar(`${ofertaFiltrada.length.toLocaleString('es-PE')} resultados, página 1`); }
+    else if (t.id === 'por-pagina') { st.porPagina = +t.value; guardar('por-pagina', t.value); st.oferta.pag = 1; pintarFilas(); $('#por-pagina + .lista-d-btn, .pag-tam .lista-d-btn')?.focus(); }
   });
   let tq;
   document.addEventListener('input', (e) => {
-    if (e.target.id === 'f-q') { clearTimeout(tq); tq = setTimeout(() => { st.oferta.q = e.target.value; filtrarOferta(); $('#virtual').scrollTop = 0; pintarFilas(); }, 150); }
+    if (e.target.id === 'f-q') { clearTimeout(tq); tq = setTimeout(() => { st.oferta.q = e.target.value; filtrarOferta(); st.oferta.pag = 1; pintarFilas(); }, 150); }
   });
   /* Entrada animada al iniciar sesión: botón que carga → el acceso se aleja → círculo que cubre la pantalla
      → logo que se dibuja con saludo → se revela el tablero. Sin animación si el sistema pide menos movimiento. */
@@ -733,6 +766,7 @@
   }
   document.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (e.target.getAttribute('method') === 'dialog') { e.target.closest('dialog').close(e.submitter?.value || ''); return; }
     if (e.target.id === 'form-acceso') {
       const u = $('#u'), c = $('#c'); let ok = true;
       [[u, '#u-e', 'Escriba su usuario.'], [c, '#c-e', 'Escriba su contraseña.']].forEach(([i, s, m]) => {

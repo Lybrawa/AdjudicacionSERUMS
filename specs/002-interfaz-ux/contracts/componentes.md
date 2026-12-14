@@ -13,7 +13,7 @@ desarrollo). Un componente nuevo se añade aquí antes de usarse.
 | `Lista` | `etiqueta`, `opciones`, `valor`, `alCambiar`, `activo?` | Patrón «select-only combobox» de APG (R-08); `activo` pinta el resaltado celeste |
 | `Casilla` | `etiqueta`, `marcada`, `alCambiar` | `<input type="checkbox">` nativo con estilo |
 | `SubirArchivo` | `etiqueta`, `aceptar`, `tamanoMaximo`, `alElegir` | Arrastrar o elegir; anuncia el archivo elegido; mismas validaciones de 001 |
-| `Tabla<T>` | `titulo`, `columnas` (`titulo`, `celda`, `numerica?`, `ancho?`, `ordenable?`), `filas`, `clave`, `vacio`, `virtual?` | `<caption>`, `scope="col"`, `aria-sort`; cabecera fija; virtual desde 200 filas (R-07); densidad de la preferencia; números a la derecha con `tabular-nums` |
+| `Tabla<T>` | `titulo`, `columnas` (`titulo`, `celda`, `numerica?`, `ancho?`, `ordenable?`), `filas`, `clave`, `vacio`, `porPagina?` | `<caption>`, `scope="col"`, `aria-sort`; más de 25 filas → `Paginacion` debajo (FR-021a, R-07); la página va en `?pagina=` y el tamaño en la preferencia `serums.por-pagina`; ordenar o filtrar vuelve a la página 1 y se anuncia; densidad de la preferencia; números a la derecha con `tabular-nums` |
 | `Dialogo` | `titulo`, `abierto`, `alCerrar`, `acciones` | `<dialog>` modal nativo, foco atrapado y devuelto, Esc cierra |
 | `Aviso` | `tono`: `info` \| `exito` \| `error`; `titulo`; `vivo?` | Ícono + texto (nunca solo color); `vivo` usa `role="status"` o `role="alert"` según el tono |
 | `Estado` | `tipo`: `cargando` \| `vacio` \| `error`; `mensaje`; `accion?` | Ilustración decorativa + texto; `cargando` con `aria-busy` |
@@ -23,7 +23,8 @@ desarrollo). Un componente nuevo se añade aquí antes de usarse.
 | `Migas` | `pares: [texto, ruta][]` | `<nav aria-label="Migas de pan">`, una línea, último con `aria-current="page"`, píldora azul |
 | `Tarjeta` | `titulo?`, `vidrio?`, `acciones?` | `<section aria-labelledby>`; `vidrio` según RI-013 |
 | `TarjetaCifra` | `titulo`, `valor`, `tono`, `enlace` | Cifra grande con enlace descriptivo |
-| `Paginacion` | `pagina`, `total`, `alCambiar` | `<nav aria-label="Paginación">` |
+| `Paginacion` | `pagina`, `total`, `porPagina`, `alCambiar`, `alCambiarTamano` | `<nav aria-label="Paginación">`; «Filas 26 a 50 de 15 000»; primera, anterior, siguiente y última con nombre accesible; selector de 25, 50 o 100 filas (FR-021a) |
+| `Pasos` | `pasos` (`titulo`, `estado`: `completo`/`actual`/`bloqueado`, `motivo?`, `ruta`), `actual` | `<nav aria-label="Pasos del proceso">` con `<ol>`; el paso visto lleva `aria-current="step"`; estado en texto e ícono, no solo color; «Anterior» y «Siguiente» al pie; un paso bloqueado se puede ver y sus acciones muestran el motivo (FR-023a) |
 | `Icono` | `nombre`, `etiqueta?` \| `decorativo` | Exige uno de los dos (FR-005) |
 | `Logo` | `variante`: `normal` \| `carga` | SVG propio SIGAP; `carga` dibuja el trazo (R-10); texto alternativo con el nombre completo |
 | `FondoVideo` | `escena`: `acceso` \| `personal` | `aria-hidden`; póster primero; pausa por preferencia o movimiento reducido; no se monta en alto contraste |

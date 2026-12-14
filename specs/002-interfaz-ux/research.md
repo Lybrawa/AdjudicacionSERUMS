@@ -70,9 +70,15 @@ prototipo aprobado (etapa 1, versión 9 del artefacto privado, 2026-12-13) en `p
 - **Alternativas**: superficies sólidas en tablas y formularios, como decía RI-013 original
   (contradice el prototipo aprobado); fondo estático sin video (rechazado por el responsable).
 
-## R-07 · Tablas grandes con desplazamiento virtual
+## R-07 · Tablas grandes: paginación (antes desplazamiento virtual)
 
-- **Decisión**: el componente `Tabla` usa `@tanstack/react-virtual` (MIT) para listas de más de
+- **Cambio (2026-12-14)**: al revisar el MVP, el responsable pidió paginar (FR-021a, RI-015).
+  `Tabla` pasa a paginar en el cliente toda lista de más de 25 filas (25, 50 o 100 por página);
+  buscar, filtrar y ordenar trabajan sobre todas las filas ya cargadas, y solo se dibuja la página
+  visible, así que 40 000 filas siguen respondiendo en menos de 200 ms (FR-022). Se quita
+  `@tanstack/react-virtual` cuando ninguna tabla lo use. La decisión original queda abajo como
+  registro.
+- **Decisión original**: el componente `Tabla` usa `@tanstack/react-virtual` (MIT) para listas de más de
   200 filas, con cabecera fija, `table-layout: fixed`, columnas numéricas a la derecha y densidad
   cómoda o compacta (`data-densidad`). Las filas que pasan bajo la cabecera transparente se
   recortan como en el prototipo. Para menos filas se mantiene la paginación local de 001.

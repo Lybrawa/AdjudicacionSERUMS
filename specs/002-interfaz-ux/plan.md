@@ -9,7 +9,7 @@
 Se lleva a la aplicación web real el prototipo aprobado (etapa 1, versión 9): un sistema de diseño
 con tokens CSS por tema (claro, oscuro y alto contraste), componentes React propios, la tipografía
 Inter y los íconos Tabler; el armazón del personal con barra lateral, migas en píldora y tablero por
-rol; el vidrio sobre el fondo en video del valle andino; tablas virtuales con densidad elegible; y
+rol; el vidrio sobre el fondo en video del valle andino; tablas paginadas con densidad elegible (R-07, cambio del 2026-12-14); y
 un tema propio de Keycloak para el inicio de sesión. Las pantallas de 001 se rehacen con esas
 piezas sin cambiar su comportamiento. Tres verificaciones automáticas (estilo, regresión visual y
 accesibilidad en los tres temas) impiden que las funcionalidades futuras rompan la interfaz. No se
@@ -21,7 +21,7 @@ cambia el servidor ni la base de datos.
 de sesión). El servidor Go 1.26 no cambia.
 
 **Primary Dependencies**: las de 001 (React 19, Vite 8, React Router 7, TanStack Query 5) más
-`@tanstack/react-virtual` (tablas grandes, R-07), `@fontsource-variable/inter` (R-03) y
+`@tanstack/react-virtual` (tablas grandes, R-07; se retira al paginar), `@fontsource-variable/inter` (R-03) y
 `@tabler/icons-react` (R-04). Desarrollo: `stylelint` con `stylelint-declaration-strict-value`
 y `vitest-axe` (axe en las pruebas de componentes) (R-11). Todas con licencia libre (MIT, MPL u OFL), costo USD 0.
 
@@ -41,7 +41,7 @@ Safari); Keycloak 26 en contenedor.
 Keycloak.
 
 **Performance Goals**: contenido principal del personal en menos de 2 s y del postulante en menos
-de 3 s con 4G (SC-010); tablas de 40 000 filas sin trabarse (FR-022); animaciones de 300 ms o menos
+de 3 s con 4G (SC-010); cambiar de página, filtrar u ordenar 40 000 filas en 200 ms o menos (FR-022); animaciones de 300 ms o menos
 (RI-008).
 
 **Constraints**: WCAG 2.2 AA en los tres temas (RNF-14); sin amarillo ni ámbar (RI-012); sin marca

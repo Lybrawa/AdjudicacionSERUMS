@@ -73,6 +73,21 @@ Revisión con la checklist de UX y accesibilidad (`checklists/ux.md`), aprobada 
 - Q: ¿Cómo se mide el contraste sobre vidrio con video de fondo? → A: Con el vidrio sobre el color
   de respaldo y sobre el fotograma más claro y el más oscuro del fondo.
 
+### Session 2026-12-14
+
+Revisión del MVP en el navegador por el responsable del proyecto.
+
+- Q: ¿Las tablas largas se desplazan o se paginan? → A: Se paginan. Toda tabla de más de 25 filas
+  muestra 25, 50 o 100 filas por página; el usuario elige y el sistema lo recuerda. Buscar,
+  filtrar y ordenar actúan sobre todas las filas. Reemplaza el desplazamiento virtual de 40 000
+  filas (FR-021a, FR-022, RI-015).
+- Q: ¿Cómo se organiza el detalle de un proceso, que hoy es una página muy larga? → A: En los seis
+  pasos de la preparación, cada uno en su propia página con «Anterior» y «Siguiente». Se puede
+  volver a cualquier paso ya hecho. Un paso futuro se puede ver, pero sus acciones quedan
+  bloqueadas hasta completar el anterior (FR-023a, RI-015).
+- Q: ¿Cuándo se construye? → A: La spec y el prototipo se actualizan ahora. El código va en la
+  fase 8, cuando se rehacen esas pantallas.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Una identidad visual común para todo el sistema (Priority: P1)
@@ -230,6 +245,9 @@ recorrido manual sobre las pantallas rediseñadas.
    la nueva interfaz, **Then** el resultado y los mensajes son los mismos que antes del rediseño.
 3. **Given** un error que devuelve la API, **When** se muestra, **Then** dice qué pasó y qué puede
    hacer el usuario, en trato de «usted» y sin términos técnicos.
+4. **Given** un proceso en el paso «Oferta de plazas», **When** el administrador abre su detalle,
+   **Then** ve los seis pasos con su estado, está en el paso actual, puede volver a
+   «Configuración del proceso» y ver «Padrón de postulantes» con sus acciones bloqueadas y el motivo.
 
 ---
 
@@ -237,21 +255,24 @@ recorrido manual sobre las pantallas rediseñadas.
 
 El personal revisa tablas de hasta 15 000 plazas y 40 000 postulantes. Las tablas se muestran en
 densidad cómoda por defecto y el usuario puede pasar a compacta para ver más filas; el sistema
-recuerda su elección. La cabecera queda fija al desplazarse, los números se alinean para
-compararlos y se puede buscar, filtrar y ordenar sin perder el lugar.
+recuerda su elección. Las tablas largas se dividen en páginas de 25, 50 o 100 filas, los números
+se alinean para compararlos y se puede buscar, filtrar y ordenar sin perder el lugar.
 
 **Why this priority**: las tablas son la herramienta principal del personal en 001 y en 003 a
 005; una mala tabla vuelve lenta y propensa a errores la revisión de la oferta y el padrón.
 
-**Independent Test**: se abre la oferta de 15 000 plazas, se cambia a densidad compacta, se
-filtra y se ordena, y se recarga la página.
+**Independent Test**: se abre la oferta de 15 000 plazas, se cambia a densidad compacta y a 100
+filas por página, se va a la página 3, se filtra y se ordena, y se recarga la página.
 
 **Acceptance Scenarios**:
 
 1. **Given** una tabla en densidad cómoda, **When** el usuario elige compacta, **Then** se ven más
    filas en la misma pantalla y al recargar sigue compacta.
-2. **Given** una tabla de 15 000 filas, **When** se desplaza, **Then** la cabecera queda visible y
-   el desplazamiento no se traba.
+2. **Given** una tabla de 15 000 filas, **When** se abre, **Then** muestra la primera página de
+   25 filas, dice cuántas filas hay en total y permite ir a otra página o cambiar a 50 o 100 filas
+   por página; al recargar sigue en la misma página y con el mismo tamaño.
+5. **Given** una tabla en la página 4, **When** se filtra o se ordena, **Then** vuelve a la página 1
+   y lo anuncia a los lectores de pantalla.
 3. **Given** una columna de puntajes o cantidades, **When** se muestra, **Then** los números están
    alineados a la derecha con cifras de igual ancho.
 4. **Given** una tabla sin resultados para un filtro, **When** se aplica, **Then** se explica que
@@ -393,6 +414,7 @@ comprueba que no queda ninguna animación; se mide la carga de las pantallas con
 | RI-012 | Ningún tema (claro, oscuro ni alto contraste) usa amarillo ni ámbar; el foco y los avisos usan azul o cian, blanco y rojo, y las advertencias se distinguen por ícono y texto, no solo por color. Las insignias de estado y los filtros activos llevan texto o ícono además del color (WCAG 1.4.1). | Responsable del proyecto (2026-12-12) |
 | RI-013 | El vidrio translúcido sobre foto o video de fondo se usa en el inicio de sesión, en todas las pantallas del personal (tableros, tablas y formularios incluidos) y en las pantallas del postulante; la sala de adjudicación usa superficies sólidas. Las pantallas que lo usan se pueden cambiar con aprobación previa en el prototipo (RI-010). | Responsable del proyecto (2026-12-12; ampliado al aprobar el prototipo, versión 9, el 2026-12-13) |
 | RI-014 | El sistema usa un logo propio: el símbolo de cordillera y la sigla **SIGAP** (Sistema Integrado de Gestión y Adjudicación de Plazas), sin bajada. El nombre completo queda como texto alternativo. El logo es blanco en tema oscuro y azul marino en tema claro. «SERUMS» solo nombra el proceso y nunca aparece solo como marca. | Responsable del proyecto (2026-12-12; sigla SIGAP el 2026-12-13); constitución, principio IV |
+| RI-015 | Las tablas de más de 25 filas se paginan (25, 50 o 100 filas) en lugar de desplazarse sin fin, y el detalle de un proceso se recorre en seis pasos con «Anterior» y «Siguiente», con vuelta libre a los pasos hechos. | Responsable del proyecto (2026-12-14, al revisar el MVP) |
 
 ### Riesgos de seguridad
 
@@ -507,14 +529,28 @@ Exigidos por la constitución (principio VII). Las mitigaciones se detallan en e
   recordar la elección. (RI-007)
 - **FR-021**: Las tablas MUST mantener visible la cabecera al desplazarse, alinear los números a la
   derecha y permitir buscar, filtrar y ordenar sin perder el lugar.
-- **FR-022**: Las tablas de hasta 40 000 filas MUST desplazarse sin trabarse: a 50 cuadros por
-  segundo o más, medido con el panel de rendimiento del navegador en un equipo de escritorio
-  típico.
+- **FR-021a**: Toda tabla de más de 25 filas MUST dividirse en páginas de 25, 50 o 100 filas
+  (25 por defecto); el sistema MUST recordar el tamaño elegido y llevar la página en la dirección
+  para que «Atrás» y la recarga vuelvan al mismo lugar. Buscar, filtrar y ordenar MUST actuar sobre
+  todas las filas y volver a la página 1. La paginación MUST indicar «Filas 26 a 50 de 15 000» y
+  ofrecer primera, anterior, siguiente y última página, con nombres accesibles. (RI-015)
+- **FR-022**: En las tablas de hasta 40 000 filas, cambiar de página, filtrar u ordenar MUST
+  mostrar el resultado en 200 ms o menos, medido en un equipo de escritorio típico con los datos
+  ya cargados.
 
 **Pantallas de 001 e inicio de sesión**
 
 - **FR-023**: Todas las pantallas existentes de 001 MUST rehacerse con el sistema de diseño y el
   nuevo armazón, sin cambiar su comportamiento, sus permisos ni sus reglas. (RI-001)
+- **FR-023a**: El detalle de un proceso MUST organizarse en los seis pasos de la preparación
+  (Configuración del proceso, Oferta de plazas, Aprobación de la oferta, Padrón de postulantes,
+  Aprobación del padrón y Huellas de integridad), uno por página, con una barra de pasos que
+  muestra el estado de cada uno (completo, en curso o bloqueado) y botones «Anterior» y
+  «Siguiente». El usuario MUST poder volver a cualquier paso completo y ver un paso futuro, cuyas
+  acciones MUST quedar bloqueadas con el motivo («Se habilita cuando se apruebe la oferta»). Al
+  abrir un proceso MUST mostrarse el paso en curso. El historial y la auditoría quedan fuera de los
+  pasos, como enlaces del encabezado. Los pasos no cambian las reglas ni los permisos de 001.
+  (RI-015)
 - **FR-024**: Los mensajes al usuario MUST tratarlo de «usted», usar frases cortas sin términos
   técnicos y, en los errores, decir qué pasó y cómo resolverlo. (RI-006)
 - **FR-025**: La pantalla de inicio de sesión MUST mostrar la identidad, los temas, el aviso de

@@ -1564,3 +1564,61 @@ body:has(#fondo-personal:not([hidden])) .armazon { background: transparent !impo
 :root:not([data-tema="alto"]) .usuario .avatar { background: linear-gradient(135deg, #3567d9, #1d4fc4); color: #fff; }
 :root:not([data-tema="alto"]) .barra nav .cuenta { background: #2b62d6; color: #fff; }
 
+
+/* ===== Paginación de tablas (FR-021a, RI-015; revisión del MVP, 2026-12-14) ===== */
+.tabla-pie { gap: 12px 24px; }
+.pag-tam { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.pag-tam label { font-size: 13px; font-weight: 600; }
+.pag-tam .lista-d-btn { min-height: 40px; border-radius: 999px; }
+.paginacion { display: flex; gap: 4px; align-items: center; }
+.paginacion .btn-ico { width: 40px; min-height: 40px; padding: 0; justify-content: center; border-radius: 999px; }
+.paginacion .btn-ico .ico + .ico { margin-left: -12px; }
+.paginacion .btn-ico[disabled] { opacity: .45; cursor: not-allowed; }
+.pag-actual { padding: 0 8px; font-size: var(--f-s); font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
+
+/* ===== Detalle del proceso en pasos (FR-023a, RI-015) ===== */
+.pasos-nav ol { list-style: none; margin: 0; padding: 8px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; border-radius: 24px; }
+:root[data-tema="claro"] .pasos-nav ol, :root:not([data-tema]) .pasos-nav ol { background: rgba(255, 255, 255, 0.62); box-shadow: 0 1px 2px rgba(11, 22, 40, 0.06), 0 8px 24px rgba(11, 22, 40, 0.08); -webkit-backdrop-filter: blur(24px) saturate(1.35); backdrop-filter: blur(24px) saturate(1.35); }
+:root[data-tema="oscuro"] .pasos-nav ol { background: rgba(22, 22, 24, 0.7); -webkit-backdrop-filter: blur(24px) saturate(1.35); backdrop-filter: blur(24px) saturate(1.35); }
+:root[data-tema="alto"] .pasos-nav ol { background: #000; border: 2px solid #fff; }
+.pasos-nav button { all: unset; box-sizing: border-box; display: flex; gap: 10px; align-items: center; width: 100%; min-height: 64px; padding: 8px 12px; border-radius: 16px; cursor: pointer; color: var(--texto); }
+.pasos-nav button:hover { background: rgba(127, 127, 127, 0.1); }
+.pasos-nav button:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.pasos-nav button[aria-current="step"] { background: var(--sup); box-shadow: 0 1px 2px rgba(11, 22, 40, 0.06), 0 4px 12px rgba(11, 22, 40, 0.06); }
+:root[data-tema="alto"] .pasos-nav button[aria-current="step"] { outline: 2px solid #fff; }
+.p-num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; font-size: 13px; font-weight: 700; border: 1.5px solid currentColor; }
+.p-num .ico { width: 16px; height: 16px; }
+.p-hecho .p-num { background: var(--exito); border-color: var(--exito); color: #fff; }
+.p-actual .p-num { background: var(--acento); border-color: var(--acento); color: #fff; }
+.p-bloq .p-num, .p-bloq b { color: var(--texto-2); }
+.p-t { display: grid; gap: 2px; min-width: 0; }
+.p-t b { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.p-t .insignia { justify-self: start; }
+.paso-cuerpo { display: grid; gap: 16px; }
+.paso-cuerpo:focus { outline: none; }
+.pasos-pie { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+@media (max-width: 1100px) {
+  .pasos-nav ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .pasos-nav ol { grid-template-columns: 1fr; }
+  .pasos-nav button { min-height: 52px; }
+  .pasos-pie .btn { flex: 1 1 100%; justify-content: center; }
+}
+
+/* ===== Avisos con color sólido (regla global, 2026-12-14) =====
+   Todo aviso de color (info, éxito, error) va relleno, como las insignias:
+   fondo sólido del tema y texto blanco. Alto contraste conserva negro con borde. */
+:root:not([data-tema="alto"]) .aviso.a-info,
+:root:not([data-tema="alto"]) .aviso.a-ok,
+:root:not([data-tema="alto"]) .aviso.a-error { color: #fff; border-color: transparent; }
+:root:not([data-tema="alto"]) .aviso.a-info { background: var(--azul-solido); }
+:root:not([data-tema="alto"]) .aviso.a-ok { background: var(--verde-solido); }
+:root:not([data-tema="alto"]) .aviso.a-error { background: var(--rojo); }
+:root:not([data-tema="alto"]) .aviso.a-info .ico,
+:root:not([data-tema="alto"]) .aviso.a-ok .ico,
+:root:not([data-tema="alto"]) .aviso.a-error .ico { color: #fff; }
+:root:not([data-tema="alto"]) .aviso.a-info :is(a, .peq, span),
+:root:not([data-tema="alto"]) .aviso.a-ok :is(a, .peq, span),
+:root:not([data-tema="alto"]) .aviso.a-error :is(a, .peq, span) { color: #fff; }
+:root:not([data-tema="alto"]) .aviso :is(a) { text-decoration: underline; }
