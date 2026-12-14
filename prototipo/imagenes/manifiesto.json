@@ -1,0 +1,168 @@
+{
+  "acceso-dia": {
+    "ancho": 2720,
+    "alto": 1530,
+    "respaldo": "#8e8a83",
+    "amarillo": 0.0,
+    "variantes": [
+      {
+        "archivo": "acceso-dia-480.webp",
+        "ancho": 480,
+        "alto": 270,
+        "kb": 39
+      },
+      {
+        "archivo": "acceso-dia-960.webp",
+        "ancho": 960,
+        "alto": 540,
+        "kb": 129
+      },
+      {
+        "archivo": "acceso-dia-1344.webp",
+        "ancho": 1344,
+        "alto": 756,
+        "kb": 219
+      },
+      {
+        "archivo": "acceso-dia-1920.webp",
+        "ancho": 1920,
+        "alto": 1080,
+        "kb": 390
+      },
+      {
+        "archivo": "acceso-dia-2720.webp",
+        "ancho": 2720,
+        "alto": 1530,
+        "kb": 428
+      }
+    ]
+  },
+  "acceso-noche": {
+    "ancho": 2720,
+    "alto": 1530,
+    "respaldo": "#32353b",
+    "amarillo": 0.0015,
+    "variantes": [
+      {
+        "archivo": "acceso-noche-480.webp",
+        "ancho": 480,
+        "alto": 270,
+        "kb": 32
+      },
+      {
+        "archivo": "acceso-noche-960.webp",
+        "ancho": 960,
+        "alto": 540,
+        "kb": 105
+      },
+      {
+        "archivo": "acceso-noche-1344.webp",
+        "ancho": 1344,
+        "alto": 756,
+        "kb": 177
+      },
+      {
+        "archivo": "acceso-noche-1920.webp",
+        "ancho": 1920,
+        "alto": 1080,
+        "kb": 285
+      },
+      {
+        "archivo": "acceso-noche-2720.webp",
+        "ancho": 2720,
+        "alto": 1530,
+        "kb": 512
+      }
+    ]
+  },
+  "fondo-claro": {
+    "ancho": 1536,
+    "alto": 864,
+    "respaldo": "#9aa6a4",
+    "amarillo": 0.0,
+    "variantes": [
+      {
+        "archivo": "fondo-claro-480.webp",
+        "ancho": 480,
+        "alto": 270,
+        "kb": 24
+      },
+      {
+        "archivo": "fondo-claro-960.webp",
+        "ancho": 960,
+        "alto": 540,
+        "kb": 80
+      },
+      {
+        "archivo": "fondo-claro-1344.webp",
+        "ancho": 1344,
+        "alto": 756,
+        "kb": 140
+      },
+      {
+        "archivo": "fondo-claro-1536.webp",
+        "ancho": 1536,
+        "alto": 864,
+        "kb": 153
+      }
+    ]
+  },
+  "fondo-oscuro": {
+    "ancho": 1536,
+    "alto": 864,
+    "respaldo": "#131e29",
+    "amarillo": 0.0,
+    "variantes": [
+      {
+        "archivo": "fondo-oscuro-480.webp",
+        "ancho": 480,
+        "alto": 270,
+        "kb": 14
+      },
+      {
+        "archivo": "fondo-oscuro-960.webp",
+        "ancho": 960,
+        "alto": 540,
+        "kb": 41
+      },
+      {
+        "archivo": "fondo-oscuro-1344.webp",
+        "ancho": 1344,
+        "alto": 756,
+        "kb": 67
+      },
+      {
+        "archivo": "fondo-oscuro-1536.webp",
+        "ancho": 1536,
+        "alto": 864,
+        "kb": 71
+      }
+    ]
+  },
+  "proceso-posta": {
+    "ancho": 1152,
+    "alto": 864,
+    "respaldo": "#536667",
+    "amarillo": 0.0021,
+    "variantes": [
+      {
+        "archivo": "proceso-posta-480.webp",
+        "ancho": 480,
+        "alto": 360,
+        "kb": 56
+      },
+      {
+        "archivo": "proceso-posta-960.webp",
+        "ancho": 960,
+        "alto": 720,
+        "kb": 183
+      },
+      {
+        "archivo": "proceso-posta-1152.webp",
+        "ancho": 1152,
+        "alto": 864,
+        "kb": 214
+      }
+    ]
+  }
+}

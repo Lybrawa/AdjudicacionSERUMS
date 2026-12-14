@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGAP · Prototipo</title>
+<meta name="claude:search" content="Prototipo navegable académico de la interfaz de un sistema de adjudicación de plazas de servicio rural en salud. Se recorren el inicio de sesión, los tableros de cada rol, la barra lateral que se contrae, tablas grandes con densidad elegible y el sistema de diseño en temas claro, oscuro y alto contraste. Estilo formal en azul marino con paneles de vidrio sobre fotos de niebla.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilos.css">
+<script>
+  /* Tema antes de pintar: elección guardada o preferencia del dispositivo (FR-015). */
+  { let t = null; try { t = localStorage.getItem('serums.tema'); } catch (e) {}
+    const r = document.documentElement;
+    const dev = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches) ? 'oscuro' : 'claro';
+    r.dataset.tema = t || (matchMedia('(prefers-contrast: more)').matches ? 'alto' : dev);
+    try { r.dataset.densidad = localStorage.getItem('serums.densidad') || 'comoda'; } catch (e) { r.dataset.densidad = 'comoda'; } }
+</script>
+</head>
+<body>
+<a class="saltar" href="#contenido-principal" id="saltar">Saltar al contenido</a>
+<div id="app"><p style="padding:24px">Cargando el prototipo…</p></div>
+<div id="anuncio" role="status" aria-live="polite"></div>
+<details class="proto" id="proto">
+  <summary>Controles del prototipo</summary>
+  <div class="campo"><label for="proto-rol">Ver como</label>
+    <select id="proto-rol">
+      <option value="admin">Administrador funcional</option>
+      <option value="digep">Aprobador DIGEP</option>
+      <option value="institucion">Institución ofertante</option>
+      <option value="auditor">Auditor</option>
+    </select></div>
+  <a href="#acceso">Inicio de sesión</a>
+  <a href="#sesion-cerrada">Sesión cerrada por inactividad</a>
+  <a href="#sistema">Sistema de diseño</a>
+  <p class="sec" style="font-size:12px">Datos sintéticos. Estos controles no son parte del sistema.</p>
+</details>
+<script src="datos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
