@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorApi, peticion, urlDescarga } from '../../api/cliente';
 import { useOperacion } from '../../api/consultas';
-import { CampoTexto } from '../../components/CampoTexto';
 import { MensajeProblema } from '../../components/MensajeProblema';
-import { SubirArchivo } from '../../components/SubirArchivo';
-import { textoEstado } from '../../components/Estado';
+import { Aviso, Boton, BotonEnlace, Campo, SubirArchivo, textoEstado } from '../../diseno';
+import estilos from './Padron.module.css';
 import { ResultadoCarga } from '../oferta/ResultadoCarga';
 import type { ResultadoCarga as Resultado } from '../oferta/api';
 import { SHA256, type PadronVersion } from './api';
@@ -56,43 +55,46 @@ export function CargarPadron({ procesoId, versionProceso, esSegunda }: Props) {
 
   const version = resultado?.padron_version as PadronVersion | undefined;
   return (
-    <div>
-      <p>
+    <div className={estilos.pila}>
+      <p className={estilos.texto}>
         {esSegunda
           ? 'Ya hay una primera carga. Esta es la segunda carga: debe hacerla otro Administrador funcional con su propia copia del archivo de la entidad evaluadora.'
-          : 'Esta será la primera de las dos cargas. Después, otro Administrador funcional debe subir su propia copia.'}{' '}
-        <a href={urlDescarga('/plantillas/padron')} download>
-          Plantilla .xlsx
-        </a>{' '}
-        ·{' '}
-        <a href={urlDescarga('/plantillas/padron?formato=csv')} download>
-          Plantilla .csv
-        </a>
+          : 'Esta será la primera de las dos cargas. Después, otro Administrador funcional debe subir su propia copia.'}
       </p>
-      <form onSubmit={enviar}>
-        <fieldset disabled={cargar.isPending}>
-          <legend>Cargar padrón de postulantes habilitados</legend>
-          <SubirArchivo etiqueta="Archivo de padrón" onCambio={setArchivo} />
-          <CampoTexto
-            etiqueta="SHA-256 declarado (opcional)"
-            ayuda="El que entregó la entidad evaluadora junto con el archivo; si no coincide, la carga se rechaza."
-            error={errorSha}
-            value={sha}
-            onChange={(e) => setSha(e.target.value)}
-            spellCheck={false}
-            autoComplete="off"
-          />
-          <button type="submit" className="boton boton-primario" disabled={!archivo}>
-            {cargar.isPending ? 'Validando…' : 'Cargar padrón'}
-          </button>
-        </fieldset>
+      <div className={estilos.acciones}>
+        <BotonEnlace variante="secundario" icono="descargar" href={urlDescarga('/plantillas/padron')} download>
+          Plantilla .xlsx
+        </BotonEnlace>
+        <BotonEnlace variante="secundario" icono="descargar" href={urlDescarga('/plantillas/padron?formato=csv')} download>
+          Plantilla .csv
+        </BotonEnlace>
+      </div>
+      <form onSubmit={enviar} className={estilos.pila} aria-label="Cargar padrón de postulantes habilitados">
+        <SubirArchivo etiqueta="Archivo de padrón" alElegir={setArchivo} deshabilitado={cargar.isPending} />
+        <Campo
+          etiqueta="SHA-256 declarado (opcional)"
+          ayuda="El que entregó la entidad evaluadora junto con el archivo; si no coincide, la carga se rechaza."
+          error={errorSha}
+          value={sha}
+          disabled={cargar.isPending}
+          onChange={(e) => setSha(e.target.value)}
+          spellCheck={false}
+          autoComplete="off"
+        />
+        <div className={estilos.acciones}>
+          <Boton type="submit" icono="subir" cargando={cargar.isPending} disabled={!archivo}>
+            Cargar padrón
+          </Boton>
+        </div>
       </form>
       <MensajeProblema error={cargar.error} />
       {resultado && resultado.estado === 'ACEPTADA' && version && (
-        <p role="status">
-          Carga aceptada con {resultado.filas_totales} registros. Padrón: {textoEstado(version.estado)}
-          {version.coinciden === false ? '; las dos cargas no coinciden.' : '.'}
-        </p>
+        <div role="status">
+          <Aviso tono="exito">
+            Carga aceptada con {resultado.filas_totales} registros. Padrón: {textoEstado(version.estado)}
+            {version.coinciden === false ? '; las dos cargas no coinciden.' : '.'}
+          </Aviso>
+        </div>
       )}
       {resultado && resultado.estado !== 'ACEPTADA' && <ResultadoCarga resultado={resultado} />}
     </div>

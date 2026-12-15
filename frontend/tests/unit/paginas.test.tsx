@@ -224,19 +224,23 @@ describe('EstadoPadron (historia 3)', () => {
 describe('ComparacionPadron y CargarPadron: casos restantes', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('pagina las diferencias de 50 en 50 (FR-039)', async () => {
+  it('pagina las diferencias de 25 en 25 por defecto (FR-039, FR-021a)', async () => {
     const dif = { clave: '12345678|MEDICINA', tipo: 'VALORES_DISTINTOS', campos: ['universidad'], valores_a: { universidad: 'U1' }, valores_b: {} };
     const llamadas = simularApi({
       'GET /procesos/p1/padron/versiones/v1/comparacion': { status: 200, cuerpo: { coinciden: false, total: 120, elementos: [dif] } },
     });
     montar(<ComparacionPadron procesoId="p1" versionId="v1" />);
-    expect(await screen.findByText('Página 1 de 3')).toBeInTheDocument();
+    expect(await screen.findByText('Página 1 de 5')).toBeInTheDocument();
     expect(screen.getByText('universidad: —')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    expect(await screen.findByText('Página 2 de 3')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Anterior' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
+    expect(await screen.findByText('Página 2 de 5')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Página anterior' }));
+    expect(await screen.findByText('Página 1 de 5')).toBeInTheDocument();
+    expect(llamadas.some((l) => l.url.includes('pagina=2&tamano=25'))).toBe(true);
+    // Con 50 filas por página son 3 páginas y vuelve a la primera.
+    await userEvent.selectOptions(screen.getByLabelText('Filas por página'), '50');
     expect(await screen.findByText('Página 1 de 3')).toBeInTheDocument();
-    expect(llamadas.some((l) => l.url.includes('pagina=2'))).toBe(true);
+    expect(llamadas.some((l) => l.url.includes('tamano=50'))).toBe(true);
   });
 
   it('un error que no es de validación se muestra como problema', async () => {

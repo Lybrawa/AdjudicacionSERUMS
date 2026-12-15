@@ -17,15 +17,21 @@ interface Props<T> {
   columnas: ColumnaLigera<T>[];
   filas: readonly T[];
   clave: (fila: T) => string;
+  /**
+   * Tabla ancha (muchas columnas): su caja se desplaza de lado, con foco de teclado y nombre, para
+   * que también se recorra sin ratón (axe `scrollable-region-focusable`).
+   */
+  desplazable?: boolean;
 }
 
 /**
  * Tabla corta del tablero (prototipo v9, T110): cabecera con regla, filas altas y sin fondo, sobre
  * una tarjeta de vidrio. Para listas largas, ordenables o con densidad, use `Tabla`.
  */
-export function TablaLigera<T>({ titulo, columnas, filas, clave }: Props<T>) {
+export function TablaLigera<T>({ titulo, columnas, filas, clave, desplazable }: Props<T>) {
+  const caja = desplazable ? { role: 'region', 'aria-label': titulo, tabIndex: 0 } : {};
   return (
-    <div className={estilos.caja}>
+    <div className={estilos.caja} data-desplazable={desplazable || undefined} {...caja}>
       <table className={estilos.tabla}>
         <caption className="solo-lector">{titulo}</caption>
         <thead>

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useConsulta } from '../../api/consultas';
 import { MensajeProblema } from '../../components/MensajeProblema';
+import { Aviso, Estado, Paginacion, TablaLigera, usePreferencias } from '../../diseno';
+import estilos from './Padron.module.css';
 import { clavesPadron, type Comparacion, type DiferenciaPadron } from './api';
-
-const TAMANO = 50;
 
 const tipos: Record<string, string> = {
   SOLO_EN_A: 'Solo en la carga A',
@@ -16,7 +16,7 @@ function Valores({ d, lado }: { d: DiferenciaPadron; lado: 'a' | 'b' }) {
   if (d.tipo === 'SOLO_EN_A') return <>{lado === 'a' ? 'Presente' : 'Ausente'}</>;
   if (d.tipo === 'SOLO_EN_B') return <>{lado === 'b' ? 'Presente' : 'Ausente'}</>;
   return (
-    <ul className="lista-simple">
+    <ul className={estilos.valores}>
       {(d.campos ?? []).map((c) => (
         <li key={c}>
           {c}: {valores?.[c] ?? '—'}
@@ -29,64 +29,52 @@ function Valores({ d, lado }: { d: DiferenciaPadron; lado: 'a' | 'b' }) {
 /** Registros que difieren entre las dos cargas, con el valor de cada una (FR-039, FR-040). */
 export function ComparacionPadron({ procesoId, versionId }: { procesoId: string; versionId: string }) {
   const [pagina, setPagina] = useState(1);
+  const { porPagina, elegirPorPagina } = usePreferencias();
   const q = useConsulta<Comparacion>(
-    clavesPadron.comparacion(procesoId, versionId, pagina),
+    [...clavesPadron.comparacion(procesoId, versionId, pagina), porPagina],
     `/procesos/${procesoId}/padron/versiones/${versionId}/comparacion`,
-    { consulta: { pagina, tamano: TAMANO } },
+    { consulta: { pagina, tamano: porPagina } },
   );
-  if (q.isPending) return <p role="status">Comparando cargas…</p>;
+  if (q.isPending) return <Estado tipo="cargando" mensaje="Comparando cargas…" />;
   if (q.error) return <MensajeProblema error={q.error} />;
   const c = q.data;
-  const paginas = Math.max(1, Math.ceil(c.total / TAMANO));
   return (
-    <div>
-      <p>
+    <div className={estilos.pila}>
+      <Aviso tono={c.coinciden ? 'exito' : 'error'}>
         {c.coinciden
           ? 'Las dos cargas coinciden registro por registro.'
           : `Las dos cargas no coinciden: ${c.total} ${c.total === 1 ? 'registro difiere' : 'registros difieren'}.`}
-      </p>
+      </Aviso>
       {c.elementos.length > 0 && (
-        <table className="tabla">
-          <caption>Diferencias entre la carga A y la carga B</caption>
-          <thead>
-            <tr>
-              <th scope="col">Documento</th>
-              <th scope="col">Profesión</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Carga A</th>
-              <th scope="col">Carga B</th>
-            </tr>
-          </thead>
-          <tbody>
-            {c.elementos.map((d) => (
-              <tr key={`${d.numero_documento}-${d.profesion}`}>
-                <td>{d.numero_documento}</td>
-                <td>{d.profesion}</td>
-                <td>{tipos[d.tipo] ?? d.tipo}</td>
-                <td>
-                  <Valores d={d} lado="a" />
-                </td>
-                <td>
-                  <Valores d={d} lado="b" />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TablaLigera
+          desplazable
+          titulo="Diferencias entre la carga A y la carga B"
+          filas={c.elementos}
+          clave={(d) => `${d.numero_documento}-${d.profesion}`}
+          columnas={[
+            { titulo: 'Documento', celda: (d) => d.numero_documento },
+            { titulo: 'Profesión', celda: (d) => d.profesion },
+            { titulo: 'Tipo', celda: (d) => tipos[d.tipo] ?? d.tipo },
+            { titulo: 'Carga A', celda: (d) => <Valores d={d} lado="a" /> },
+            { titulo: 'Carga B', celda: (d) => <Valores d={d} lado="b" /> },
+          ]}
+        />
       )}
-      {paginas > 1 && (
-        <nav className="paginacion" aria-label="Paginación de diferencias">
-          <button type="button" className="boton" disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>
-            Anterior
-          </button>
-          <span aria-live="polite">
-            Página {pagina} de {paginas}
-          </span>
-          <button type="button" className="boton" disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>
-            Siguiente
-          </button>
-        </nav>
-      )}
+      <Paginacion
+        etiqueta="Paginación de diferencias"
+        pagina={pagina}
+        total={c.total}
+        porPagina={porPagina}
+        alCambiar={setPagina}
+        alCambiarTamano={
+          c.total > 0
+            ? (t) => {
+                elegirPorPagina(t);
+                setPagina(1);
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }

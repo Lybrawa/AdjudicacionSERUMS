@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { ErrorApi, peticion } from '../../api/cliente';
 import { useOperacion } from '../../api/consultas';
-import { CampoTexto } from '../../components/CampoTexto';
 import { MensajeProblema } from '../../components/MensajeProblema';
+import { Aviso, Boton, Campo } from '../../diseno';
 import type { OfertaVersion } from './api';
+import estilos from './Oferta.module.css';
 
 interface Props {
   procesoId: string;
@@ -32,55 +33,61 @@ export function RevisarOferta({ procesoId, version, usuario }: Props) {
   const error = aprobar.error ?? devolver.error;
 
   if (version.creado_por === usuario) {
-    return <p>Usted cargó esta oferta: otro Aprobador DIGEP debe revisarla (RN-010).</p>;
+    return <Aviso tono="info">Usted cargó esta oferta: otro Aprobador DIGEP debe revisarla (RN-010).</Aviso>;
   }
-  if (hecho) return <p role="status">{hecho}</p>;
+  if (hecho) {
+    return (
+      <div role="status">
+        <Aviso tono="exito">{hecho}</Aviso>
+      </div>
+    );
+  }
 
   return (
-    <div className="decision">
-      <p>
+    <div className={estilos.decision}>
+      <p className={estilos.texto}>
         Revise los totales y el detalle de la versión {version.numero}, cargada por {version.creado_por}. Al aprobarla
         deja de ser editable.
       </p>
-      <CampoTexto
+      <Campo
         etiqueta="Número de resolución"
         ayuda="La resolución directoral de la DIGEP que aprueba la oferta (RN-009)."
         value={resolucion}
         onChange={(e) => setResolucion(e.target.value)}
       />
-      <div className="acciones">
-        <button
-          type="button"
-          className="boton boton-primario"
+      <div className={estilos.acciones}>
+        <Boton
+          icono="aprobar"
+          cargando={aprobar.isPending}
           disabled={resolucion.trim().length < 3 || ocupado}
           onClick={() => aprobar.mutate(resolucion.trim(), { onSuccess: () => setHecho('Oferta aprobada.') })}
         >
-          {aprobar.isPending ? 'Aprobando…' : 'Aprobar oferta'}
-        </button>
+          Aprobar oferta
+        </Boton>
       </div>
-      <CampoTexto
+      <Campo
         etiqueta="Observaciones"
         ayuda="Al menos 5 caracteres; quien cargó la oferta las verá y deberá subir una versión corregida."
         multilinea
         value={observaciones}
         onChange={(e) => setObservaciones(e.target.value)}
       />
-      <div className="acciones">
-        <button
-          type="button"
-          className="boton"
+      <div className={estilos.acciones}>
+        <Boton
+          variante="secundario"
+          cargando={devolver.isPending}
           disabled={observaciones.trim().length < 5 || ocupado}
-          onClick={() =>
-            devolver.mutate(observaciones.trim(), { onSuccess: () => setHecho('Oferta devuelta con observaciones.') })
-          }
+          onClick={() => devolver.mutate(observaciones.trim(), { onSuccess: () => setHecho('Oferta devuelta con observaciones.') })}
         >
-          {devolver.isPending ? 'Devolviendo…' : 'Devolver oferta'}
-        </button>
+          Devolver oferta
+        </Boton>
       </div>
       {error instanceof ErrorApi && error.codigo === 'VERSION_REEMPLAZADA' ? (
-        <p role="alert" className="problema">
-          Se cargó una oferta nueva mientras revisaba: esta versión ya no es la vigente. Revise la versión nueva.
-        </p>
+        <div role="alert">
+          <Aviso tono="error">
+            Se cargó una oferta nueva mientras revisaba: esta versión ya no es la vigente. Revise la versión nueva.
+          </Aviso>
+        </div>
       ) : (
         <MensajeProblema error={error} />
       )}

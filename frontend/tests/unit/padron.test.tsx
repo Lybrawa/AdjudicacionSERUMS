@@ -81,7 +81,8 @@ describe('CargarPadron', () => {
     await userEvent.type(screen.getByLabelText(/SHA-256 declarado/), 'AB'.repeat(32));
     await userEvent.click(screen.getByRole('button', { name: 'Cargar padrón' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Esperando segunda carga');
+    // 002: el selector de archivo también anuncia el archivo elegido (role=status).
+    expect(await screen.findByText(/Padrón: Esperando segunda carga/)).toBeInTheDocument();
     const post = llamadas.find((l) => l.metodo === 'POST')!;
     expect((post.init?.headers as Record<string, string>)['If-Match']).toBe('"4"');
     const datos = post.init?.body as FormData;
@@ -106,7 +107,7 @@ describe('Comparación y decisión', () => {
 
   it('muestra cada diferencia con el valor de la carga A y de la B', async () => {
     simularApi({
-      'GET /procesos/p1/padron/versiones/v1/comparacion?pagina=1&tamano=50': {
+      'GET /procesos/p1/padron/versiones/v1/comparacion?pagina=1&tamano=25': {
         status: 200,
         cuerpo: {
           coinciden: false,

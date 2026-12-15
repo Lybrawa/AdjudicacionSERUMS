@@ -4,6 +4,11 @@
   overflow-x: auto;
 }
 
+.caja[data-desplazable]:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}
+
 .tabla {
   width: 100%;
   border-collapse: collapse;

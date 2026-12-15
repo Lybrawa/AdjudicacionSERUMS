@@ -1,7 +1,7 @@
 import { tieneRol, useConsulta, type Usuario } from '../../api/consultas';
-import { Estado } from '../../components/Estado';
 import { MensajeProblema } from '../../components/MensajeProblema';
-import { Tabla } from '../../components/Tabla';
+import { Estado, Insignia, Tabla } from '../../diseno';
+import estilos from './Padron.module.css';
 import { fechaHora } from '../procesos/api';
 import { TablaTotales } from '../oferta/TablaTotales';
 import { CargarPadron } from './CargarPadron';
@@ -28,7 +28,7 @@ export function EstadoPadron({ procesoId, versionProceso, usuario, editable, par
     clavesPadron.versiones(procesoId),
     `/procesos/${procesoId}/padron/versiones`,
   );
-  if (q.isPending) return <p role="status">Cargando padrón…</p>;
+  if (q.isPending) return <Estado tipo="cargando" mensaje="Cargando padrón…" />;
   if (q.error) return <MensajeProblema error={q.error} />;
   const versiones = q.data;
   const enCurso = versiones.find(
@@ -39,16 +39,16 @@ export function EstadoPadron({ procesoId, versionProceso, usuario, editable, par
   const aprobador = tieneRol(usuario, 'aprobador_digep');
 
   return (
-    <div>
+    <div className={estilos.pila}>
       {parte !== 'decision' && editable && admin && enCurso?.estado !== 'PENDIENTE_APROBACION' && (
         <CargarPadron procesoId={procesoId} versionProceso={versionProceso} esSegunda={!!enCurso} />
       )}
       {enCurso && (
-        <section aria-label="Padrón en curso">
-          <h3>
-            Padrón en curso: versión {enCurso.numero} <Estado valor={enCurso.estado} />
+        <section aria-label="Padrón en curso" className={estilos.pila}>
+          <h3 className={estilos.subtitulo}>
+            Padrón en curso: versión {enCurso.numero} <Insignia estado={enCurso.estado} />
           </h3>
-          <p>
+          <p className={estilos.secundario}>
             Carga A: {enCurso.carga_a.subido_por}, {fechaHora(enCurso.carga_a.subido_en)}
             {enCurso.carga_b
               ? ` · Carga B: ${enCurso.carga_b.subido_por}, ${fechaHora(enCurso.carga_b.subido_en)}`
@@ -65,17 +65,17 @@ export function EstadoPadron({ procesoId, versionProceso, usuario, editable, par
         </section>
       )}
       <>
-        <h3>Padrón aprobado</h3>
+        <h3 className={estilos.subtitulo}>Padrón aprobado</h3>
         {vigente ? (
           <>
-            <p>
+            <p className={estilos.secundario}>
               Versión {vigente.numero}, aprobada por {vigente.decidido_por} el{' '}
               {fechaHora(vigente.decidido_en ?? undefined)}
             </p>
             {vigente.totales && <TablaTotales totales={vigente.totales} />}
           </>
         ) : (
-          <p>El proceso aún no tiene padrón aprobado.</p>
+          <Estado tipo="vacio" mensaje="El proceso aún no tiene padrón aprobado." />
         )}
         <Tabla
           titulo="Versiones del padrón"
@@ -84,7 +84,7 @@ export function EstadoPadron({ procesoId, versionProceso, usuario, editable, par
           vacio="Aún no hay cargas del padrón."
           columnas={[
             { titulo: 'Versión', celda: (v) => v.numero },
-            { titulo: 'Estado', celda: (v) => <Estado valor={v.estado} /> },
+            { titulo: 'Estado', celda: (v) => <Insignia estado={v.estado} /> },
             { titulo: 'Carga A', celda: (v) => v.carga_a.subido_por },
             { titulo: 'Carga B', celda: (v) => v.carga_b?.subido_por ?? '—' },
             {

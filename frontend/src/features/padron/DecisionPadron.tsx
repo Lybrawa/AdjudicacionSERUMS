@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { peticion } from '../../api/cliente';
 import { useOperacion } from '../../api/consultas';
-import { CampoTexto } from '../../components/CampoTexto';
 import { MensajeProblema } from '../../components/MensajeProblema';
+import { Boton, Campo } from '../../diseno';
 import type { PadronVersion } from './api';
+import estilos from './Padron.module.css';
 
 interface Props {
   procesoId: string;
@@ -24,38 +25,28 @@ export function DecisionPadron({ procesoId, version }: Props) {
   const motivoValido = motivo.trim().length >= 5;
 
   return (
-    <div className="decision">
-      <p>
+    <div className={estilos.decision}>
+      <p className={estilos.texto}>
         {version.coinciden
           ? 'Las dos cargas coinciden. Quien hizo alguna de ellas no puede aprobar.'
           : 'Las dos cargas no coinciden: el padrón no puede aprobarse; recházalo con un motivo para volver a cargarlo dos veces.'}
       </p>
-      <div className="acciones">
-        <button
-          type="button"
-          className="boton boton-primario"
-          disabled={!version.coinciden || ocupado}
-          onClick={() => aprobar.mutate(undefined)}
-        >
-          {aprobar.isPending ? 'Aprobando…' : 'Aprobar padrón'}
-        </button>
+      <div className={estilos.acciones}>
+        <Boton icono="aprobar" cargando={aprobar.isPending} disabled={!version.coinciden || ocupado} onClick={() => aprobar.mutate(undefined)}>
+          Aprobar padrón
+        </Boton>
       </div>
-      <CampoTexto
+      <Campo
         etiqueta="Motivo del rechazo"
         ayuda="Al menos 5 caracteres. Ambas cargas quedarán no aprobadas."
         multilinea
         value={motivo}
         onChange={(e) => setMotivo(e.target.value)}
       />
-      <div className="acciones">
-        <button
-          type="button"
-          className="boton"
-          disabled={!motivoValido || ocupado}
-          onClick={() => rechazar.mutate(motivo.trim())}
-        >
-          {rechazar.isPending ? 'Rechazando…' : 'Rechazar padrón'}
-        </button>
+      <div className={estilos.acciones}>
+        <Boton variante="peligro" cargando={rechazar.isPending} disabled={!motivoValido || ocupado} onClick={() => rechazar.mutate(motivo.trim())}>
+          Rechazar padrón
+        </Boton>
       </div>
       <MensajeProblema error={aprobar.error ?? rechazar.error} />
     </div>

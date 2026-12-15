@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { ErrorApi, peticion, urlDescarga } from '../../api/cliente';
 import { useOperacion } from '../../api/consultas';
 import { MensajeProblema } from '../../components/MensajeProblema';
-import { SubirArchivo } from '../../components/SubirArchivo';
+import { Boton, BotonEnlace, SubirArchivo } from '../../diseno';
+import estilos from './Oferta.module.css';
 import { ResultadoCarga } from './ResultadoCarga';
 import type { ResultadoCarga as Resultado } from './api';
 
@@ -46,27 +47,27 @@ export function CargarOferta({ procesoId, versionProceso, institucion }: Props) 
   }
 
   return (
-    <div>
-      <p>
+    <div className={estilos.pila}>
+      <p className={estilos.texto}>
         Descargue la plantilla, complete una fila por plaza y súbala completa. Si una sola fila tiene un
         error no se incorpora nada.
-        {institucion && ` Solo puede incluir plazas de ${institucion}; las filas de otra institución se rechazan.`}{' '}
-        <a href={urlDescarga('/plantillas/oferta')} download>
-          Plantilla .xlsx
-        </a>{' '}
-        ·{' '}
-        <a href={urlDescarga('/plantillas/oferta?formato=csv')} download>
-          Plantilla .csv
-        </a>
+        {institucion && ` Solo puede incluir plazas de ${institucion}; las filas de otra institución se rechazan.`}
       </p>
-      <form onSubmit={enviar}>
-        <fieldset disabled={cargar.isPending}>
-          <legend>Cargar oferta de plazas</legend>
-          <SubirArchivo etiqueta="Archivo de oferta" onCambio={setArchivo} />
-          <button type="submit" className="boton boton-primario" disabled={!archivo}>
-            {cargar.isPending ? 'Validando…' : 'Cargar oferta'}
-          </button>
-        </fieldset>
+      <div className={estilos.acciones}>
+        <BotonEnlace variante="secundario" icono="descargar" href={urlDescarga('/plantillas/oferta')} download>
+          Plantilla .xlsx
+        </BotonEnlace>
+        <BotonEnlace variante="secundario" icono="descargar" href={urlDescarga('/plantillas/oferta?formato=csv')} download>
+          Plantilla .csv
+        </BotonEnlace>
+      </div>
+      <form onSubmit={enviar} className={estilos.pila} aria-label="Cargar oferta de plazas">
+        <SubirArchivo etiqueta="Archivo de oferta" alElegir={setArchivo} deshabilitado={cargar.isPending} />
+        <div className={estilos.acciones}>
+          <Boton type="submit" icono="subir" cargando={cargar.isPending} disabled={!archivo}>
+            Cargar oferta
+          </Boton>
+        </div>
       </form>
       <MensajeProblema error={cargar.error} />
       {resultado && <ResultadoCarga resultado={resultado} />}

@@ -52,7 +52,8 @@ describe('CargarOferta', () => {
     await userEvent.upload(screen.getByLabelText('Archivo de oferta'), new File(['x'], 'oferta.csv', { type: 'text/csv' }));
     await userEvent.click(screen.getByRole('button', { name: 'Cargar oferta' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Carga aceptada');
+    // 002: el selector de archivo también anuncia el archivo elegido (role=status).
+    expect(await screen.findByText(/Carga aceptada: 2 filas/)).toBeInTheDocument();
     const post = llamadas.find((l) => l.metodo === 'POST')!;
     expect((post.init?.headers as Record<string, string>)['If-Match']).toBe('"3"');
     expect(post.init?.body).toBeInstanceOf(FormData);
@@ -128,7 +129,7 @@ describe('OfertaVigente e historial', () => {
         status: 200,
         cuerpo: { id: 'v1', numero: 1, ambito: 'NACIONAL', estado: 'BORRADOR', creado_por: 'admin1', creado_en: '2026-11-21T15:00:00Z', totales },
       },
-      'GET /procesos/p1/oferta/versiones/v1/plazas?pagina=1&tamano=50': {
+      'GET /procesos/p1/oferta/versiones/v1/plazas?pagina=1&tamano=25': {
         status: 200,
         cuerpo: {
           total: 1,

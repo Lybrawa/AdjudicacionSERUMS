@@ -53,6 +53,18 @@ describe('TablaLigera y EnlaceCirculo', () => {
   });
 });
 
+describe('TablaLigera desplazable', () => {
+  it('la caja de una tabla ancha es una región con nombre que recibe el foco', async () => {
+    const { container } = conRutas(
+      <TablaLigera desplazable titulo="Plazas" filas={[{ id: 'a' }]} clave={(f) => f.id} columnas={[{ titulo: 'Código', celda: (f) => f.id }]} />,
+    );
+    const caja = screen.getByRole('region', { name: 'Plazas' });
+    expect(caja).toHaveAttribute('tabindex', '0');
+    expect(within(caja).getByRole('table', { name: 'Plazas' })).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
 describe('TarjetaFoto', () => {
   it('nombre con prefijo para lectores, chip, avance por pasos y botón claro', async () => {
     const { container } = conRutas(<TarjetaFoto chip="Paso 2 de 6" titulo="2027-I" tituloOculto="SERUMS " avance={{ actual: 2, total: 6, etiqueta: 'Avance' }} enlace={{ a: '/p', texto: 'Continuar' }} />,

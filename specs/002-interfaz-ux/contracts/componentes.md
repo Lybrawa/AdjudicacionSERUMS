@@ -14,6 +14,7 @@ desarrollo). Un componente nuevo se añade aquí antes de usarse.
 | `Casilla` | `etiqueta`, `marcada`, `alCambiar` | `<input type="checkbox">` nativo con estilo |
 | `SubirArchivo` | `etiqueta`, `aceptar`, `tamanoMaximo`, `alElegir` | Arrastrar o elegir; anuncia el archivo elegido; mismas validaciones de 001 |
 | `Tabla<T>` | `titulo`, `columnas` (`titulo`, `celda`, `numerica?`, `ancho?`, `ordenable?`), `filas`, `clave`, `vacio`, `porPagina?` | `<caption>`, `scope="col"`, `aria-sort`; más de 25 filas → `Paginacion` debajo (FR-021a, R-07); la página va en `?pagina=` y el tamaño en la preferencia `serums.por-pagina`; ordenar o filtrar vuelve a la página 1 y se anuncia; densidad de la preferencia; números a la derecha con `tabular-nums` |
+| `TablaLigera<T>` | `titulo`, `columnas` (`titulo`, `celda`, `numerica?`, `tituloOculto?`, `principal?`), `filas`, `clave`, `desplazable?` | Tabla corta sin orden ni paginación propia (tablero, totales, páginas que trae el servidor junto con `Paginacion`); `<caption>` para lectores; con `desplazable` la caja es `role="region"` con nombre y `tabindex="0"` |
 | `Dialogo` | `titulo`, `abierto`, `alCerrar`, `acciones` | `<dialog>` modal nativo, foco atrapado y devuelto, Esc cierra |
 | `Aviso` | `tono`: `info` \| `exito` \| `error`; `titulo`; `vivo?` | Ícono + texto (nunca solo color); `vivo` usa `role="status"` o `role="alert"` según el tono |
 | `Estado` | `tipo`: `cargando` \| `vacio` \| `error`; `mensaje`; `accion?` | Ilustración decorativa + texto; `cargando` con `aria-busy` |
