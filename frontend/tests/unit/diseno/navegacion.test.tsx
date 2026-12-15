@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { axe } from 'vitest-axe';
-import { Menu, Migas, Paginacion, Pestanas } from '../../../src/diseno';
+import { Menu, Migas, Pestanas } from '../../../src/diseno';
 import cssMigas from '../../../src/diseno/Migas.module.css?raw';
 import cssPestanas from '../../../src/diseno/Pestanas.module.css?raw';
 import { conRutas, tieneEstados } from './apoyo-diseno';
@@ -139,27 +139,5 @@ describe('Migas (FR-011)', () => {
     expect(cssMigas).toMatch(/text-overflow:\s*ellipsis/);
     expect(cssMigas).toMatch(/white-space:\s*nowrap/);
     expect(cssMigas).toMatch(/var\(--az-fondo\)/);
-  });
-});
-
-describe('Paginacion', () => {
-  it('anterior y siguiente con la página anunciada', async () => {
-    const alCambiar = vi.fn();
-    const { container, rerender } = render(<Paginacion pagina={1} total={3} alCambiar={alCambiar} />);
-    expect(screen.getByRole('navigation', { name: 'Paginación' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Anterior/ })).toBeDisabled();
-    expect(screen.getByText('Página 1 de 3')).toHaveAttribute('aria-live', 'polite');
-    await userEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
-    expect(alCambiar).toHaveBeenCalledWith(2);
-    rerender(<Paginacion pagina={3} total={3} alCambiar={alCambiar} />);
-    expect(screen.getByRole('button', { name: /Siguiente/ })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: /Anterior/ }));
-    expect(alCambiar).toHaveBeenCalledWith(2);
-    expect(await axe(container)).toHaveNoViolations();
-  });
-
-  it('con una sola página no se muestra', () => {
-    const { container } = render(<Paginacion pagina={1} total={1} alCambiar={() => {}} />);
-    expect(container).toBeEmptyDOMElement();
   });
 });

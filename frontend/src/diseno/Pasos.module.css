@@ -1,0 +1,156 @@
+/* Recorrido en pasos (FR-023a), igual al prototipo v9: barra de vidrio con seis pasos. */
+.pasos {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.barra ol {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--e-1);
+  margin: 0;
+  padding: var(--e-2);
+  list-style: none;
+  border: var(--b-fino) solid var(--vidrio-borde);
+  border-radius: var(--r-l);
+  background: var(--vidrio);
+  backdrop-filter: var(--vidrio-desenfoque);
+  box-shadow: var(--sombra);
+}
+
+.enlace {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  min-height: var(--paso-alto);
+  padding: var(--e-2) var(--e-3);
+  border-radius: var(--r-m);
+  color: var(--texto);
+  text-decoration: none;
+  transition: background-color var(--t-rapida) var(--curva);
+}
+
+.enlace:hover {
+  background: var(--fila-hover);
+}
+
+.enlace:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}
+
+.enlace[aria-current='step'] {
+  background: var(--sup);
+  box-shadow: var(--sombra);
+  outline: var(--b-fino) solid var(--solido-borde);
+}
+
+.numero {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--paso-marca);
+  height: var(--paso-marca);
+  border: var(--b-foco) solid currentcolor;
+  border-radius: var(--r-pildora);
+  font-size: var(--f-xs);
+  font-weight: var(--peso-fuerte);
+}
+
+.numero svg {
+  width: var(--icono-chico);
+  height: var(--icono-chico);
+}
+
+.enlace[data-estado='completo'] .numero {
+  border-color: var(--verde-solido);
+  color: var(--blanco);
+  background: var(--verde-solido);
+}
+
+.enlace[data-estado='actual'] .numero {
+  border-color: var(--azul-solido);
+  color: var(--blanco);
+  background: var(--azul-solido);
+}
+
+.enlace[data-estado='bloqueado'] .numero,
+.enlace[data-estado='bloqueado'] .nombre {
+  color: var(--texto-2);
+}
+
+.texto {
+  display: grid;
+  gap: var(--e-1);
+  min-width: 0;
+}
+
+.texto > :last-child {
+  justify-self: start;
+}
+
+.nombre {
+  font-size: var(--f-s);
+  font-weight: var(--peso-fuerte);
+  line-height: var(--interlinea-titulo);
+}
+
+.cuerpo {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.titulo {
+  margin: 0;
+}
+
+.titulo:focus {
+  outline: none;
+}
+
+.campos {
+  display: grid;
+  gap: var(--e-4);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cuenta {
+  font-size: var(--f-s);
+  color: var(--texto-2);
+}
+
+.siguiente svg {
+  order: 1;
+}
+
+@media (max-width: 1100px) {
+  .barra ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767.98px) {
+  .barra ol {
+    grid-template-columns: 1fr;
+  }
+
+  .pie > a {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .cuenta {
+    order: -1;
+  }
+}

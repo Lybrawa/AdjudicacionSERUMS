@@ -1,39 +1,58 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
-// FR-022 (T041): la tabla con 40 000 filas sintéticas se desplaza con fluidez, la cabecera sigue
-// a la vista y la densidad elegida persiste. Usa la página /diseno (solo en desarrollo, sin sesión).
+// FR-021a, FR-022 (T115, reemplaza T041): 40 000 filas sintéticas en /diseno (solo en desarrollo,
+// sin sesión). Cambiar de página, ordenar y filtrar se ven en 200 ms o menos; la página va en la
+// dirección, así que recargar y «Atrás» vuelven al mismo lugar.
+
+/** Hace clic dentro de la página y mide hasta el cuadro siguiente al cambio (incluye el pintado). */
+function medir(control: Locator) {
+  return control.evaluate(async (el) => {
+    const inicio = performance.now();
+    (el as HTMLElement).click();
+    await new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo)));
+    return performance.now() - inicio;
+  });
+}
+
 test.describe('Tabla grande', () => {
-  test('40 000 filas: desplazamiento ≥ 50 cuadros por segundo con la cabecera a la vista', async ({ page }) => {
+  test('40 000 filas: cambiar de página, ordenar y filtrar en 200 ms o menos', async ({ page }) => {
     await page.goto('/diseno?filas=40000');
-    const tabla = page.getByRole('table', { name: /Plazas sintéticas/ });
-    await expect(tabla).toHaveAttribute('aria-rowcount', '40001');
-    const caja = page.locator('[data-virtual="true"] > div[data-virtual]');
+    const rango = page.getByText(/^Filas \d/);
+    await expect(rango).toHaveText('Filas 1 a 25 de 40 000');
+    await expect(page.getByRole('table', { name: /Plazas sintéticas/ }).locator('tbody tr')).toHaveCount(25);
 
-    const cps = await caja.evaluate(async (el) => {
-      const duracion = 2000;
-      const inicio = performance.now();
-      let cuadros = 0;
-      await new Promise<void>((listo) => {
-        const paso = (t: number) => {
-          cuadros++;
-          // Desplazamiento rápido de rueda o de dedo: unos 3 000 px por segundo.
-          el.scrollTop = ((t - inicio) / 1000) * 3000;
-          if (t - inicio < duracion) requestAnimationFrame(paso);
-          else listo();
-        };
-        requestAnimationFrame(paso);
-      });
-      return (cuadros * 1000) / (performance.now() - inicio);
-    });
-    expect(cps).toBeGreaterThanOrEqual(50);
+    const tiempos: Record<string, number> = {};
+    tiempos.siguiente = await medir(page.getByRole('button', { name: 'Página siguiente' }));
+    await expect(rango).toHaveText('Filas 26 a 50 de 40 000');
+    tiempos.ultima = await medir(page.getByRole('button', { name: 'Última página' }));
+    await expect(rango).toHaveText('Filas 39 976 a 40 000 de 40 000');
+    tiempos.ordenar = await medir(page.getByRole('columnheader', { name: /Plazas/ }).getByRole('button'));
+    await expect(rango).toHaveText('Filas 1 a 25 de 40 000');
+    await page.getByRole('combobox', { name: 'Región', exact: true }).click();
+    tiempos.filtrar = await medir(page.getByRole('option', { name: 'Cusco' }));
+    await expect(rango).toHaveText(/^Filas 1 a 25 de 6\s66[67]$/);
 
-    // La cabecera queda pegada arriba de la caja después de desplazar.
-    const [arribaCaja, arribaCabecera] = await Promise.all([
-      caja.evaluate((el) => el.getBoundingClientRect().top),
-      tabla.locator('thead th').first().evaluate((el) => el.getBoundingClientRect().top),
-    ]);
-    expect(Math.abs(arribaCabecera - arribaCaja)).toBeLessThanOrEqual(1);
-    await expect(tabla.locator('thead th').first()).toBeVisible();
+    for (const [accion, ms] of Object.entries(tiempos)) expect(ms, accion).toBeLessThanOrEqual(200);
+  });
+
+  test('recargar conserva la página y el tamaño; «Atrás» vuelve a la página anterior', async ({ page }) => {
+    await page.goto('/diseno?filas=40000');
+    await page.getByRole('combobox', { name: 'Filas por página' }).selectOption('50');
+    await page.getByRole('button', { name: 'Página siguiente' }).click();
+    await page.getByRole('button', { name: 'Página siguiente' }).click();
+    await expect(page).toHaveURL(/pagina=3/);
+    const rango = page.getByText(/^Filas \d/);
+    await expect(rango).toHaveText('Filas 101 a 150 de 40 000');
+
+    await page.reload();
+    await expect(rango).toHaveText('Filas 101 a 150 de 40 000');
+    await expect(page.getByRole('combobox', { name: 'Filas por página' })).toHaveValue('50');
+
+    await page.getByRole('button', { name: 'Página siguiente' }).click();
+    await expect(rango).toHaveText('Filas 151 a 200 de 40 000');
+    await page.goBack();
+    await expect(page).toHaveURL(/pagina=3/);
+    await expect(rango).toHaveText('Filas 101 a 150 de 40 000');
   });
 
   test('la densidad compacta persiste tras recargar', async ({ page }) => {

@@ -5,6 +5,8 @@ import path from 'node:path';
 import { DATOS_E2E } from '../../playwright.config';
 
 const API = 'http://127.0.0.1:8080/api/v1';
+/** Web bajo prueba: la misma que usa playwright.config.ts. */
+const WEB = process.env.WEB_URL ?? 'http://localhost:5173';
 
 /** Inicia la sesión del usuario de prueba en el navegador (reemplaza el inicio con Keycloak). */
 export async function entrarComo(page: Page, usuario: string) {
@@ -13,7 +15,7 @@ export async function entrarComo(page: Page, usuario: string) {
   const { nombre, valor } = (await r.json()) as { nombre: string; valor: string };
   await page.context().clearCookies();
   await page.context().addCookies([
-    { name: nombre, value: valor, url: 'http://localhost:5173', httpOnly: true, sameSite: 'Strict' },
+    { name: nombre, value: valor, url: WEB, httpOnly: true, sameSite: 'Strict' },
   ]);
 }
 
@@ -26,6 +28,8 @@ export async function abrir(page: Page, usuario: string, ruta: string) {
 
 /** 0 violaciones WCAG 2.2 AA en la pantalla actual (RNF-14, RNF-15). */
 export async function sinViolaciones(page: Page, pantalla: string) {
+  // El armazón aparece con un fundido de 300 ms (R-10): axe mide cuando ya terminó.
+  await sinAnimaciones(page);
   const r = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -66,9 +70,9 @@ export async function pedirApi(
   cabeceras: Record<string, string> = {},
   multipart?: Record<string, string | { name: string; mimeType: string; buffer: Buffer }>,
 ) {
-  const me = await page.request.get('http://localhost:5173/api/v1/me');
+  const me = await page.request.get(`${WEB}/api/v1/me`);
   const csrf = me.headers()['x-csrf-token'] ?? '';
-  return page.request.fetch(`http://localhost:5173/api/v1${ruta}`, {
+  return page.request.fetch(`${WEB}/api/v1${ruta}`, {
     method: metodo,
     ...(multipart ? { multipart } : { data }),
     headers: { 'X-CSRF-Token': csrf, ...cabeceras },

@@ -1,10 +1,11 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useInRouterContext, useSearchParams } from 'react-router';
 import { Estado } from './Estado';
 import { Icono } from './Icono';
 import { Paginacion } from './Paginacion';
 import { anunciar } from './RegionViva';
-import { usePreferencias, type Densidad } from './preferencias';
+import { cifra } from './formato';
+import { usePreferencias, type Densidad, type PorPagina } from './preferencias';
 import estilos from './Tabla.module.css';
 
 export interface Columna<T> {
@@ -27,94 +28,136 @@ interface Props<T> {
   vacio?: string;
   /** Acción del estado vacío, por ejemplo «Quitar filtro» (US6-4). */
   accionVacio?: ReactNode;
-  /** Fuerza o evita el modo virtual; por defecto, desde 200 filas (R-07). */
-  virtual?: boolean;
-  tamanoPagina?: number;
+  /** Fija las filas por página; sin él se usa la preferencia `serums.por-pagina` y se puede elegir. */
+  porPagina?: PorPagina;
+  /** Parámetro de la dirección con la página; distinto si hay dos tablas paginadas en la pantalla. */
+  parametro?: string;
   controlDensidad?: boolean;
 }
 
-export const UMBRAL_VIRTUAL = 200;
-/** Alto de fila en píxeles por densidad; debe coincidir con --fila y --fila-compacta. */
-const ALTO_FILA: Record<Densidad, number> = { comoda: 48, compacta: 36 };
+/** Desde cuántas filas la tabla se divide en páginas (FR-021a). */
+export const UMBRAL_PAGINAS = 25;
+
 const DENSIDADES: [Densidad, string][] = [
   ['comoda', 'Cómoda'],
   ['compacta', 'Compacta'],
 ];
 
 type Orden = { columna: number; sentido: 'ascending' | 'descending' } | null;
+type IrA = (pagina: number, reemplazar?: boolean) => void;
 
+// Un solo Collator: ordenar 40 000 filas con localeCompare tarda varias veces más (FR-022).
+const colador = new Intl.Collator('es', { numeric: true });
 const comparar = (a: string | number, b: string | number) =>
-  typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'es', { numeric: true });
+  typeof a === 'number' && typeof b === 'number' ? a - b : colador.compare(String(a), String(b));
 
 /**
  * Tabla del sistema (US6): `<caption>`, `scope="col"`, `aria-sort`, cabecera fija, columnas de
- * ancho fijo y densidad elegible. Bajo 200 filas pagina como 001; desde 200 es virtual.
+ * ancho fijo y densidad elegible. Con más de 25 filas se divide en páginas de 25, 50 o 100; la
+ * página va en la dirección (`?pagina=`) para que «Atrás» y la recarga vuelvan al mismo lugar.
  */
-export function Tabla<T>({ titulo, columnas, filas, clave, vacio = 'No hay datos para mostrar.', accionVacio, virtual, tamanoPagina = 50, controlDensidad = true }: Props<T>) {
-  const { densidad, elegirDensidad } = usePreferencias();
-  const [orden, setOrden] = useState<Orden>(null);
+export function Tabla<T>(props: Props<T>) {
+  return useInRouterContext() ? <TablaEnDireccion {...props} /> : <TablaSuelta {...props} />;
+}
+
+function TablaEnDireccion<T>(props: Props<T>) {
+  const parametro = props.parametro ?? 'pagina';
+  const [busqueda, setBusqueda] = useSearchParams();
+  const pagina = Math.max(1, Math.floor(Number(busqueda.get(parametro))) || 1);
+  const irA = useCallback<IrA>(
+    (n, reemplazar = false) =>
+      setBusqueda(
+        (antes) => {
+          const nueva = new URLSearchParams(antes);
+          if (n <= 1) nueva.delete(parametro);
+          else nueva.set(parametro, String(n));
+          return nueva;
+        },
+        { replace: reemplazar, preventScrollReset: true },
+      ),
+    [parametro, setBusqueda],
+  );
+  return <Cuerpo {...props} pagina={pagina} irA={irA} />;
+}
+
+/** Fuera de un enrutador (pruebas, vistas sueltas) la página vive en el estado del componente. */
+function TablaSuelta<T>(props: Props<T>) {
   const [pagina, setPagina] = useState(1);
-  const enfocada = useRef<string | null>(null);
+  return <Cuerpo {...props} pagina={pagina} irA={setPagina} />;
+}
+
+function Cuerpo<T>({
+  titulo,
+  columnas,
+  filas,
+  clave,
+  vacio = 'No hay datos para mostrar.',
+  accionVacio,
+  porPagina,
+  controlDensidad = true,
+  pagina,
+  irA,
+}: Props<T> & { pagina: number; irA: IrA }) {
+  const { densidad, elegirDensidad, porPagina: preferido, elegirPorPagina } = usePreferencias();
+  const tamano = porPagina ?? preferido;
+  const [orden, setOrden] = useState<Orden>(null);
+  const [anuncioLocal, setAnuncioLocal] = useState('');
   const caja = useRef<HTMLDivElement>(null);
-  const esVirtual = virtual ?? filas.length >= UMBRAL_VIRTUAL;
 
   const ordenadas = useMemo(() => {
     const valor = orden && columnas[orden.columna].ordenable;
     if (!orden || !valor) return filas;
     const signo = orden.sentido === 'ascending' ? 1 : -1;
-    return [...filas].sort((a, b) => signo * comparar(valor(a), valor(b)));
+    // Se calcula el valor una vez por fila, no en cada comparación.
+    const claves = filas.map((f) => valor(f));
+    const indices = filas.map((_, i) => i).sort((a, b) => signo * comparar(claves[a], claves[b]));
+    return indices.map((i) => filas[i]);
   }, [filas, orden, columnas]);
-  const claves = useMemo(() => ordenadas.map((f, i) => clave(f, i)), [ordenadas, clave]);
 
-  const totalPaginas = Math.max(1, Math.ceil(ordenadas.length / tamanoPagina));
-  const paginaActual = Math.min(pagina, totalPaginas);
+  const paginada = filas.length > UMBRAL_PAGINAS;
+  const totalPaginas = paginada ? Math.max(1, Math.ceil(filas.length / tamano)) : 1;
+  const actual = Math.min(pagina, totalPaginas);
+  const sufijo = (n: number) => (paginada ? ` Página ${n} de ${cifra(totalPaginas)}.` : '');
 
-  // react-virtual devuelve funciones que cambian sin cambiar de identidad; no se memoriza este componente.
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const virtualizador = useVirtualizer({
-    count: esVirtual ? ordenadas.length : 0,
-    getScrollElement: () => caja.current,
-    estimateSize: () => ALTO_FILA[densidad],
-    overscan: 6,
-    // Sin flushSync en cada evento de desplazamiento: React agrupa los cambios (FR-022).
-    useFlushSync: false,
-  });
+  // Anuncia por la región común del armazón; fuera de él, por la propia (T064).
+  const decir = useCallback((texto: string) => {
+    if (!anunciar(texto)) setAnuncioLocal(texto);
+  }, []);
 
-  // Al ordenar o filtrar, la última fila enfocada sigue a la vista (FR-021).
-  useLayoutEffect(() => {
-    const k = enfocada.current;
-    if (!k) return;
-    const i = claves.indexOf(k);
-    if (i < 0) return;
-    if (esVirtual && caja.current) {
-      // Desplaza lo justo para que la fila quede entera a la vista.
-      const el = caja.current;
-      const alto = ALTO_FILA[densidad];
-      const arriba = i * alto;
-      const visible = el.clientHeight - alto; // descuenta la cabecera fija
-      if (arriba < el.scrollTop) el.scrollTop = arriba;
-      else if (arriba + alto > el.scrollTop + visible) el.scrollTop = arriba + alto - visible;
-    } else if (!esVirtual) setPagina(Math.floor(i / tamanoPagina) + 1);
-    // Solo cuando cambian las filas o su orden.
+  // Filtrar cambia las filas: se vuelve a la página 1 y se anuncia (FR-021a). No al montar, para
+  // que una recarga con ?pagina=3 se quede en la página 3.
+  const firma = filas.length === 0 ? '0' : `${filas.length}|${clave(filas[0], 0)}|${clave(filas[filas.length - 1], filas.length - 1)}`;
+  const firmaPrevia = useRef(firma);
+  useEffect(() => {
+    if (firmaPrevia.current === firma) return;
+    firmaPrevia.current = firma;
+    // Fuera del cuerpo del efecto: mover la página es otro cambio de estado (o de la dirección).
+    const espera = window.setTimeout(() => {
+      if (pagina !== 1) irA(1, true);
+      if (paginada) decir(`${cifra(filas.length)} filas.${sufijo(1)}`);
+    }, 0);
+    return () => window.clearTimeout(espera);
+    // Solo cuando cambian las filas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [claves]);
+  }, [firma]);
 
-  useLayoutEffect(() => {
-    if (esVirtual) virtualizador.measure();
-  }, [densidad, esVirtual, virtualizador]);
-
-  const alEnfocar = (e: FocusEvent) => {
-    const fila = (e.target as HTMLElement).closest<HTMLElement>('tr[data-clave]');
-    if (fila) enfocada.current = fila.dataset.clave!;
-  };
-
-  const [anuncioLocal, setAnuncioLocal] = useState('');
-  // Ordenar se anuncia por la región común del armazón; fuera de él, por la propia (T064).
   const ordenarPor = (c: number) => {
     const sentido = orden?.columna === c && orden.sentido === 'ascending' ? 'descending' : 'ascending';
     setOrden({ columna: c, sentido });
-    const texto = `Ordenado por ${columnas[c].titulo}, ${sentido === 'ascending' ? 'de menor a mayor' : 'de mayor a menor'}.`;
-    if (!anunciar(texto)) setAnuncioLocal(texto);
+    if (pagina !== 1) irA(1, true);
+    decir(`Ordenado por ${columnas[c].titulo}, ${sentido === 'ascending' ? 'de menor a mayor' : 'de mayor a menor'}.${sufijo(1)}`);
+  };
+
+  const cambiarPagina = (n: number) => {
+    irA(n);
+    // Si la cabecera quedó arriba, fuera de la vista, se vuelve al inicio de la tabla.
+    const el = caja.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView?.({ block: 'start' });
+  };
+
+  const cambiarTamano = (t: PorPagina) => {
+    elegirPorPagina(t);
+    if (pagina !== 1) irA(1, true);
   };
 
   const densidadControl = controlDensidad && (
@@ -135,42 +178,15 @@ export function Tabla<T>({ titulo, columnas, filas, clave, vacio = 'No hay datos
     );
   }
 
-  const fila = (f: T, i: number, indice?: number) => <Fila key={claves[i]} clave={claves[i]} fila={f} columnas={columnas} indice={indice} />;
-
-  let cuerpo: ReactNode;
-  if (esVirtual) {
-    const items = virtualizador.getVirtualItems();
-    const arriba = items[0]?.start ?? 0;
-    const abajo = virtualizador.getTotalSize() - (items.at(-1)?.end ?? 0);
-    cuerpo = (
-      <>
-        {arriba > 0 && <tr aria-hidden="true" className={estilos.relleno} style={{ height: arriba }} />}
-        {items.map((v) => fila(ordenadas[v.index], v.index, v.index + 2))}
-        {abajo > 0 && <tr aria-hidden="true" className={estilos.relleno} style={{ height: abajo }} />}
-      </>
-    );
-  } else {
-    const desde = (paginaActual - 1) * tamanoPagina;
-    cuerpo = ordenadas.slice(desde, desde + tamanoPagina).map((f, j) => fila(f, desde + j));
-  }
+  const desde = paginada ? (actual - 1) * tamano : 0;
+  const visibles = paginada ? ordenadas.slice(desde, desde + tamano) : ordenadas;
 
   return (
-    <div className={estilos.tabla} data-densidad={densidad} data-virtual={esVirtual}>
+    <div className={estilos.tabla} data-densidad={densidad}>
       {densidadControl && <div className={estilos.barra}>{densidadControl}</div>}
       {/* Caja que se desplaza sola en pantallas chicas (US4-3, FR-018): se enfoca con el teclado. */}
-      <div
-        ref={caja}
-        className={estilos.desplazable}
-        data-virtual={esVirtual || undefined}
-        role="region"
-        aria-label={`${titulo} (se desplaza)`}
-        tabIndex={0}
-      >
-        <table
-          className={estilos.table}
-          aria-rowcount={esVirtual ? ordenadas.length + 1 : undefined}
-          style={{ '--columnas': columnas.length } as CSSProperties}
-        >
+      <div ref={caja} className={estilos.desplazable} role="region" aria-label={`${titulo} (se desplaza)`} tabIndex={0}>
+        <table className={estilos.table} style={{ '--columnas': columnas.length } as CSSProperties}>
           <caption className={estilos.titulo}>{titulo}</caption>
           {columnas.some((c) => c.ancho) && (
             <colgroup>
@@ -180,7 +196,7 @@ export function Tabla<T>({ titulo, columnas, filas, clave, vacio = 'No hay datos
             </colgroup>
           )}
           <thead>
-            <tr aria-rowindex={esVirtual ? 1 : undefined}>
+            <tr>
               {columnas.map((c, i) => {
                 const sentido = orden?.columna === i ? orden.sentido : 'none';
                 return (
@@ -198,13 +214,27 @@ export function Tabla<T>({ titulo, columnas, filas, clave, vacio = 'No hay datos
               })}
             </tr>
           </thead>
-          <tbody onFocus={alEnfocar}>{cuerpo}</tbody>
+          <tbody>
+            {visibles.map((f, j) => {
+              const k = clave(f, desde + j);
+              return <Fila key={k} clave={k} fila={f} columnas={columnas} />;
+            })}
+          </tbody>
         </table>
       </div>
       <p className="solo-lector" aria-live="polite">
         {anuncioLocal}
       </p>
-      {!esVirtual && <Paginacion pagina={paginaActual} total={totalPaginas} alCambiar={setPagina} etiqueta={`Paginación de ${titulo}`} />}
+      {paginada && (
+        <Paginacion
+          pagina={actual}
+          total={filas.length}
+          porPagina={tamano}
+          alCambiar={cambiarPagina}
+          alCambiarTamano={porPagina ? undefined : cambiarTamano}
+          etiqueta={`Paginación de ${titulo}`}
+        />
+      )}
     </div>
   );
 }
@@ -213,13 +243,12 @@ interface PropsFila<T> {
   clave: string;
   fila: T;
   columnas: Columna<T>[];
-  indice?: number;
 }
 
-/** Fila memorizada: al desplazar solo se montan las filas que entran a la vista. */
-const Fila = memo(function Fila<T>({ clave, fila, columnas, indice }: PropsFila<T>) {
+/** Fila memorizada: cambiar de densidad o de anuncio no vuelve a dibujar las celdas. */
+const Fila = memo(function Fila<T>({ clave, fila, columnas }: PropsFila<T>) {
   return (
-    <tr data-clave={clave} aria-rowindex={indice}>
+    <tr data-clave={clave}>
       {columnas.map((c) => (
         <td key={c.titulo} data-numerica={c.numerica || undefined}>
           {c.celda(fila)}

@@ -9,12 +9,16 @@ import { useEffect, useSyncExternalStore } from 'react';
 export type Tema = 'claro' | 'oscuro' | 'alto';
 export type Densidad = 'comoda' | 'compacta';
 export type Barra = 'desplegada' | 'contraida';
+/** Filas por página de las tablas (FR-021a). */
+export type PorPagina = 25 | 50 | 100;
+export const TAMANOS_PAGINA: readonly PorPagina[] = [25, 50, 100];
 
 export const CLAVES = {
   tema: 'serums.tema',
   densidad: 'serums.densidad',
   barra: 'serums.barra',
   pausaFondo: 'serums.fondo-pausa',
+  porPagina: 'serums.por-pagina',
 } as const;
 
 const TEMAS: readonly Tema[] = ['claro', 'oscuro', 'alto'];
@@ -76,6 +80,7 @@ export interface EstadoPreferencias {
   densidad: Densidad;
   barra: Barra;
   pausaFondo: boolean;
+  porPagina: PorPagina;
 }
 
 function leerTodo(): EstadoPreferencias {
@@ -87,6 +92,7 @@ function leerTodo(): EstadoPreferencias {
     // En tableta (768–1 279 px) la barra empieza contraída mientras el usuario no elija (US4-5).
     barra: valido(almacen.leer(CLAVES.barra), BARRAS) ?? (consulta(CONSULTA_TABLETA) ? 'contraida' : 'desplegada'),
     pausaFondo: almacen.leer(CLAVES.pausaFondo) === '1',
+    porPagina: (TAMANOS_PAGINA as readonly number[]).includes(Number(almacen.leer(CLAVES.porPagina))) ? (Number(almacen.leer(CLAVES.porPagina)) as PorPagina) : 25,
   };
 }
 
@@ -133,6 +139,10 @@ const acciones = {
   elegirBarra(barra: Barra) {
     almacen.escribir(CLAVES.barra, barra);
     publicar({ barra });
+  },
+  elegirPorPagina(porPagina: PorPagina) {
+    almacen.escribir(CLAVES.porPagina, String(porPagina));
+    publicar({ porPagina });
   },
   elegirPausaFondo(pausa: boolean) {
     almacen.escribir(CLAVES.pausaFondo, pausa ? '1' : null);

@@ -5,6 +5,7 @@ import {
   Boton,
   BotonEnlace,
   Campo,
+  cifra,
   Casilla,
   Dialogo,
   Estado,
@@ -14,6 +15,7 @@ import {
   Menu,
   Migas,
   Paginacion,
+  Pasos,
   Pestanas,
   SubirArchivo,
   Tabla,
@@ -21,6 +23,7 @@ import {
   TarjetaCifra,
   usePreferencias,
   type Columna,
+  type Paso,
   type Tema,
 } from '../diseno';
 
@@ -50,6 +53,16 @@ const COLUMNAS: Columna<Plaza>[] = [
   { titulo: 'Plazas', celda: (f) => f.plazas, numerica: true, ordenable: (f) => f.plazas, ancho: '18%' },
 ];
 
+/** Los seis pasos del detalle de un proceso (FR-023a), para ver la barra en /diseno?paso=N. */
+const PASOS_EJEMPLO: Paso[] = [
+  { titulo: 'Configuración del proceso', estado: 'completo', ruta: '/diseno?paso=1' },
+  { titulo: 'Oferta de plazas', estado: 'completo', ruta: '/diseno?paso=2' },
+  { titulo: 'Aprobación de la oferta', estado: 'actual', ruta: '/diseno?paso=3' },
+  { titulo: 'Padrón de postulantes', estado: 'bloqueado', motivo: 'Se habilita cuando se apruebe la oferta.', ruta: '/diseno?paso=4' },
+  { titulo: 'Aprobación del padrón', estado: 'bloqueado', motivo: 'Se habilita cuando se cargue el padrón.', ruta: '/diseno?paso=5' },
+  { titulo: 'Huellas de integridad', estado: 'bloqueado', motivo: 'Se habilita cuando se apruebe el padrón.', ruta: '/diseno?paso=6' },
+];
+
 const PROFESIONES = [
   ['', 'Todas'],
   ['MED', 'Medicina'],
@@ -75,17 +88,30 @@ export default function PaginaDiseno() {
   const [dialogo, setDialogo] = useState(false);
   const [pestana, setPestana] = useState('botones');
   const [pagina, setPagina] = useState(1);
+  const [porPagina, setPorPagina] = useState(25);
   const [parametros] = useSearchParams();
+  const paso = Math.min(Math.max(Number(parametros.get('paso')) || 3, 1), PASOS_EJEMPLO.length) - 1;
   const pedidas = Number(parametros.get('filas'));
   const cuantas = Math.min(pedidas || 60, 100_000);
   const plazas = useMemo(() => plazasSinteticas(cuantas), [cuantas]);
-  const tabla = <Tabla titulo={`Plazas sintéticas (${cuantas.toLocaleString('es-PE')})`} columnas={COLUMNAS} filas={plazas} clave={(f) => f.codigo} />;
+  const [region, setRegion] = useState('');
+  const filtradas = useMemo(() => (region ? plazas.filter((p) => p.region === region) : plazas), [plazas, region]);
+  const tabla = (
+    <Tabla
+      titulo={`Plazas sintéticas (${cifra(cuantas)})`}
+      columnas={COLUMNAS}
+      filas={filtradas}
+      clave={(f) => f.codigo}
+      vacio={`Ninguna plaza en ${region}.`}
+    />
+  );
 
-  // Con ?filas=N la página muestra solo la tabla: así se mide su desplazamiento (tabla-grande.spec.ts).
+  // Con ?filas=N la página muestra solo la tabla y su filtro: así se mide (tabla-grande.spec.ts, FR-022).
   if (pedidas) {
     return (
       <main id="contenido" className="pila texto-ancho">
         <h1>Tabla grande</h1>
+        <Lista etiqueta="Región" opciones={[['', 'Todas'], ...REGIONES.map((r) => [r, r] as [string, string])]} valor={region} alCambiar={setRegion} activo={region !== ''} />
         {tabla}
       </main>
     );
@@ -110,6 +136,7 @@ export default function PaginaDiseno() {
           { id: 'botones', titulo: 'Botones' },
           { id: 'formularios', titulo: 'Formularios' },
           { id: 'mensajes', titulo: 'Mensajes' },
+          { id: 'pasos', titulo: 'Pasos' },
         ]}
         activa={pestana}
         alCambiar={setPestana}
@@ -175,6 +202,15 @@ export default function PaginaDiseno() {
             <Estado tipo="error" mensaje="El servicio no responde." accion={<Boton variante="secundario">Reintentar</Boton>} />
           </div>
         )}
+        {pestana === 'pasos' && (
+          <Pasos pasos={PASOS_EJEMPLO} actual={paso}>
+            <Campo etiqueta="Resolución de aprobación" ayuda="Número y fecha de la resolución." />
+            <div className="fila">
+              <Boton>Aprobar</Boton>
+              <Boton variante="secundario">Devolver</Boton>
+            </div>
+          </Pasos>
+        )}
       </Pestanas>
 
       <div className="rejilla">
@@ -184,7 +220,7 @@ export default function PaginaDiseno() {
       </div>
       <Tarjeta titulo="Tarjeta de vidrio" vidrio>
         <p>Superficie translúcida sobre el fondo; sólida en alto contraste.</p>
-        <Paginacion pagina={pagina} total={4} alCambiar={setPagina} />
+        <Paginacion pagina={pagina} total={95} porPagina={porPagina} alCambiar={setPagina} alCambiarTamano={(t) => { setPorPagina(t); setPagina(1); }} />
       </Tarjeta>
       {tabla}
       <Logo variante="carga" />

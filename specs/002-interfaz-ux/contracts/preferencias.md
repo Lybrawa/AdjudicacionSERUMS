@@ -8,6 +8,7 @@ Se guardan en `localStorage` del dispositivo, con las mismas claves del prototip
 | `serums.densidad` | `comoda` \| `compacta` | `comoda` | `Tabla` vía `data-densidad` en `<html>` |
 | `serums.barra` | `desplegada` \| `contraida` | `desplegada` | `BarraLateral` (solo de 768 px para arriba) |
 | `serums.fondo-pausa` | `1` \| ausente | Se reproduce, salvo con `prefers-reduced-motion` | `FondoVideo` |
+| `serums.por-pagina` | `25` \| `50` \| `100` | `25` | `Tabla` y `Paginacion` (FR-021a); al cambiarlo la tabla vuelve a la página 1 |
 
 ## Atributos en `<html>`
 

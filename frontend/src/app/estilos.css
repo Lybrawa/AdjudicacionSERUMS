@@ -44,9 +44,7 @@ h2 { font-size: 1.25rem; }
    el prototipo v9 mientras tanto: caja de vidrio con desplazamiento, cabecera en versalitas. */
 .tabla {
   position: relative;
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
+  width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   padding: var(--e-1) var(--e-2) var(--e-2);
@@ -113,3 +111,10 @@ legend { font-weight: 700; padding: 0 0.25rem; }
 .campo select { min-width: 44px; }
 fieldset { min-inline-size: 0; }
 .campo input, .campo select, .campo textarea { max-width: 100%; box-sizing: border-box; }
+
+/* Provisional hasta rehacer estas pantallas (T072–T076): en celular la tabla vieja se desplaza en
+   su caja; en escritorio no, porque una tabla que se desplaza sin poder enfocarse falla axe. */
+@media (max-width: 767.98px), (max-height: 500px) {
+  .tabla { display: block; max-width: 100%; overflow-x: auto; }
+}
+.problema .estado, .exito .estado { color: inherit; }

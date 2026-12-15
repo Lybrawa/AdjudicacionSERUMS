@@ -53,6 +53,7 @@ describe('usePreferencias (contracts/preferencias.md)', () => {
       densidad: 'serums.densidad',
       barra: 'serums.barra',
       pausaFondo: 'serums.fondo-pausa',
+      porPagina: 'serums.por-pagina',
     });
   });
 

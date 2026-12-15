@@ -56,18 +56,6 @@
   overflow: auto;
 }
 
-/* Modo virtual (R-07): alto fijo y desplazamiento propio. */
-.desplazable[data-virtual] {
-  position: relative;
-  height: min(62vh, 40rem);
-}
-
-/* Con 40 000 filas el desenfoque se recalcula en cada cuadro: vidrio casi opaco y sin blur (FR-022). */
-.tabla:has(.desplazable[data-virtual]) {
-  background: var(--vidrio-denso);
-  backdrop-filter: none;
-}
-
 .table {
   width: 100%;
   table-layout: fixed;
@@ -113,11 +101,6 @@ th {
   border-bottom: var(--b-fino) solid var(--linea-cab);
 }
 
-/* Con desplazamiento propio la cabecera necesita fondo para tapar las filas. */
-.desplazable[data-virtual] th {
-  background: var(--cab-fija);
-}
-
 td {
   border-bottom: var(--b-fino) solid var(--linea-fila);
 }
@@ -135,13 +118,6 @@ tbody tr {
 
 tbody tr:hover {
   background: var(--fila-hover);
-}
-
-.relleno td,
-tr.relleno {
-  height: auto;
-  padding: 0;
-  border: 0;
 }
 
 .ordenar {

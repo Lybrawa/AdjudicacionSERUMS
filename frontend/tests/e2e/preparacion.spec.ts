@@ -63,7 +63,7 @@ test('3. admin1 no puede crear otra vez el proceso 2026-II', async ({ page }) =>
   await page.getByLabel('Año').fill('2026');
   await page.getByLabel('Periodo').selectOption('II');
   await page.getByRole('button', { name: 'Crear proceso' }).click();
-  await expect(page.getByRole('alert')).toContainText('PROCESO_DUPLICADO');
+  await expect(page.getByRole('alert').filter({ hasText: 'PROCESO_DUPLICADO' })).toBeVisible();
   await sinViolaciones(page, 'rechazo al crear un proceso');
 });
 
@@ -74,7 +74,7 @@ test('4. admin1 sube la oferta con errores: nada se incorpora y el reporte trae 
   await expect(resultado.getByRole('alert')).toContainText('No se incorporó ninguna fila');
   await sinViolaciones(page, 'resultado de una carga con errores');
   const href = await resultado.getByRole('link', { name: /reporte de errores/ }).getAttribute('href');
-  const reporte = await (await page.request.get(`http://localhost:5173${href}`)).text();
+  const reporte = await (await page.request.get(`${process.env.WEB_URL ?? 'http://localhost:5173'}${href}`)).text();
   // El reporte (fila, columna, valor, motivo) trae exactamente los errores sembrados.
   const lineas = reporte.replace(/^\uFEFF/, '').trim().split(/\r?\n/).slice(1);
   const sembrados = esperado().errores_oferta;

@@ -58,6 +58,10 @@
   --fila-compacta: 36px;
   --toque: 44px;
   --toque-tabla: 24px;
+  /* Barra de pasos (FR-023a): alto de cada paso, marca circular e ícono dentro de ella. */
+  --paso-alto: 64px;
+  --paso-marca: 28px;
+  --icono-chico: 16px;
   --columna-min: 8rem;
   --icono: 20px;
   --icono-grande: 28px;
@@ -147,7 +151,7 @@
   --rojo: #a33a48;
   --rojo-hover: #8a2f3c;
   --solido-borde: transparent;
-  --az: #2b62d6;
+  --az: #2457c2;
   --az-suave: #2f5fc4;
   --az-fondo: #e3edff;
   --az-borde: #b9cdf5;
