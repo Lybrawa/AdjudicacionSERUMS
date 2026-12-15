@@ -1,6 +1,7 @@
 import { useConsulta } from '../../api/consultas';
 import { MensajeProblema } from '../../components/MensajeProblema';
-import { Tabla } from '../../components/Tabla';
+import { Estado, Tabla } from '../../diseno';
+import estilos from './HistorialConfiguracion.module.css';
 import { claves, fechaHora, type Configuracion } from './api';
 
 function valor(v: unknown): string {
@@ -13,12 +14,13 @@ export function HistorialConfiguracion({ procesoId }: { procesoId: string }) {
     [...claves.proceso(procesoId), 'configuracion', 'versiones'],
     `/procesos/${procesoId}/configuracion/versiones`,
   );
-  if (q.isPending) return <p role="status">Cargando historial…</p>;
+  if (q.isPending) return <Estado tipo="cargando" mensaje="Cargando historial…" />;
   if (q.error) return <MensajeProblema error={q.error} />;
   return (
-    <>
+    <div className={estilos.historial}>
       <Tabla
         titulo="Versiones de la configuración"
+        parametro="pagina-configuracion"
         filas={q.data}
         clave={(v) => String(v.numero)}
         vacio="Aún no hay versiones."
@@ -31,20 +33,20 @@ export function HistorialConfiguracion({ procesoId }: { procesoId: string }) {
         ]}
       />
       {q.data.map((v) => (
-        <details key={v.numero}>
-          <summary>Reglas de la versión {v.numero}</summary>
-          <dl className="lista-reglas">
+        <details key={v.numero} className={estilos.version}>
+          <summary className={estilos.resumen}>Reglas de la versión {v.numero}</summary>
+          <dl className={estilos.reglas}>
             {v.reglas.map((r) => (
               <div key={r.clave}>
                 <dt>{r.clave}</dt>
                 <dd>
-                  {valor(r.valor)} <span className="ayuda">({r.norma})</span>
+                  {valor(r.valor)} <span className={estilos.norma}>({r.norma})</span>
                 </dd>
               </div>
             ))}
           </dl>
         </details>
       ))}
-    </>
+    </div>
   );
 }

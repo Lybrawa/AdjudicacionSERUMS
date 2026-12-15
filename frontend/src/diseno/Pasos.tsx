@@ -70,7 +70,7 @@ export function Pasos({ pasos, actual, children, etiqueta = 'Pasos del proceso' 
                   </span>
                   <span className={estilos.texto}>
                     <span className={estilos.nombre}>
-                      <span className="solo-lector">Paso {i + 1}: </span>
+                      <span className="solo-lector">{`Paso ${i + 1}: `}</span>
                       {p.titulo}
                     </span>
                     <Insignia texto={texto} tono={tono} />

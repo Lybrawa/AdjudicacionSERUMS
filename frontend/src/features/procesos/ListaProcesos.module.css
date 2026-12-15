@@ -1,0 +1,12 @@
+/* Encabezado de la lista de procesos: título a la izquierda y «Nuevo proceso» a la derecha. */
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.titulo {
+  margin: 0;
+}

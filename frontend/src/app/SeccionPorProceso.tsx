@@ -16,7 +16,7 @@ export function SeccionPorProceso({ seccion }: { seccion: Seccion }) {
     {
       titulo: 'Acción',
       celda: (p: Proceso) => (
-        <BotonEnlace a={`/procesos/${p.id}#${seccion.ancla}`} variante="fantasma">
+        <BotonEnlace a={`/procesos/${p.id}/${seccion.ancla}`} variante="fantasma">
           Abrir{' '}<span className="solo-lector">{seccion.nombre.toLowerCase()} del proceso {p.nombre}</span>
         </BotonEnlace>
       ),

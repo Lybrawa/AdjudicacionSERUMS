@@ -1,0 +1,16 @@
+/* Huellas de integridad (paso 6): tabla por cierre y resultado de la verificación. */
+.huellas {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.valor {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--f-s);
+  word-break: break-all;
+}
+
+.resultados {
+  margin: 0;
+  padding-left: var(--e-4);
+}

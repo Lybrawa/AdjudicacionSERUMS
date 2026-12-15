@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorApi, peticion } from '../../api/cliente';
 import { useConsulta, useOperacion } from '../../api/consultas';
-import { CampoTexto } from '../../components/CampoTexto';
 import { MensajeProblema } from '../../components/MensajeProblema';
+import { Aviso, Boton, Campo } from '../../diseno';
+import estilos from './ConfiguracionForm.module.css';
 import {
   ETAPAS,
   claves,
@@ -167,35 +168,34 @@ function Formulario({ procesoId, editable, catalogo, hitos, vigente, guardada, o
     setFechas((f) => ({ ...f, [hito]: { ...{ inicio: '', fin: '' }, ...f[hito], [campo]: valor } }));
 
   return (
-    <form onSubmit={enviar} noValidate={false} aria-describedby="estado-configuracion">
-      <p id="estado-configuracion">
+    <form onSubmit={enviar} noValidate={false} aria-describedby="estado-configuracion" className={estilos.formulario}>
+      <p id="estado-configuracion" className={estilos.estado}>
         {vigente
           ? `Versión vigente: ${vigente.numero}${vigente.completa ? ' (completa)' : ' (incompleta)'}.`
           : 'El proceso aún no tiene configuración.'}
       </p>
       {vigente && !vigente.completa && vigente.faltantes && vigente.faltantes.length > 0 && (
-        <div className="aviso">
-          <p>Para que la configuración esté completa falta:</p>
-          <ul>
+        <Aviso tono="info" titulo="Para que la configuración esté completa falta:">
+          <ul className={estilos.faltantes}>
             {vigente.faltantes.map((f) => (
               <li key={f}>{f}</li>
             ))}
           </ul>
-        </div>
+        </Aviso>
       )}
 
-      <fieldset disabled={!editable || guardar.isPending}>
-        <legend>Reglas del proceso</legend>
+      <fieldset disabled={!editable || guardar.isPending} className={estilos.bloque}>
+        <legend className={estilos.leyenda}>Reglas del proceso</legend>
         {catalogo.map((k) => (
-          <div key={k.clave} className="grupo-regla">
-            <CampoTexto
+          <div key={k.clave} className={estilos.grupo}>
+            <Campo
               etiqueta={k.clave}
               ayuda={[k.descripcion, ayudaTipo[k.tipo_valor]].filter(Boolean).join(' · ')}
               inputMode={k.tipo_valor === 'decimal' ? 'decimal' : k.tipo_valor === 'entero' ? 'numeric' : undefined}
               value={valores[k.clave] ?? ''}
               onChange={(e) => setValores((v) => ({ ...v, [k.clave]: e.target.value }))}
             />
-            <CampoTexto
+            <Campo
               etiqueta={`Norma de ${k.clave}`}
               ayuda="Norma, resolución o numeral del instructivo que sustenta el valor."
               value={normas[k.clave] ?? ''}
@@ -205,22 +205,22 @@ function Formulario({ procesoId, editable, catalogo, hitos, vigente, guardada, o
         ))}
       </fieldset>
 
-      <h3>Cronograma</h3>
+      <h3 className={estilos.subtitulo}>Cronograma</h3>
       {ETAPAS.map(([etapa, titulo]) => (
-        <fieldset key={etapa} disabled={!editable || guardar.isPending}>
-          <legend>{titulo}</legend>
+        <fieldset key={etapa} disabled={!editable || guardar.isPending} className={estilos.bloque}>
+          <legend className={estilos.leyenda}>{titulo}</legend>
           {hitos
             .filter((h) => h.etapa === etapa)
             .map((h) => (
-              <div key={h.codigo} className="grupo-regla">
-                <CampoTexto
+              <div key={h.codigo} className={estilos.grupo}>
+                <Campo
                   etiqueta={`${h.nombre}: inicio`}
                   ayuda={ayudaHito(h)}
                   type="datetime-local"
                   value={fechas[h.codigo]?.inicio ?? ''}
                   onChange={(e) => fecha(h.codigo, 'inicio', e.target.value)}
                 />
-                <CampoTexto
+                <Campo
                   etiqueta={`${h.nombre}: fin`}
                   type="datetime-local"
                   value={fechas[h.codigo]?.fin ?? ''}
@@ -234,7 +234,7 @@ function Formulario({ procesoId, editable, catalogo, hitos, vigente, guardada, o
       {editable && (
         <>
           {numeroVisto >= 1 && (
-            <CampoTexto
+            <Campo
               etiqueta="Motivo del cambio"
               multilinea
               required
@@ -243,11 +243,15 @@ function Formulario({ procesoId, editable, catalogo, hitos, vigente, guardada, o
             />
           )}
           <MensajeProblema error={guardar.error} />
-          {guardada !== null && <p role="status">Versión {guardada} guardada.</p>}
-          <div className="acciones">
-            <button type="submit" className="boton boton-primario" disabled={guardar.isPending}>
-              {guardar.isPending ? 'Guardando…' : `Guardar versión ${numeroVisto + 1}`}
-            </button>
+          {guardada !== null && (
+            <Aviso tono="exito" vivo>
+              Versión {guardada} guardada.
+            </Aviso>
+          )}
+          <div className={estilos.acciones}>
+            <Boton type="submit" cargando={guardar.isPending}>
+              {`Guardar versión ${numeroVisto + 1}`}
+            </Boton>
           </div>
         </>
       )}

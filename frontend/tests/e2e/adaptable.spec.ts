@@ -65,7 +65,8 @@ test.describe('pantallas de 001 en cada ancho', () => {
   test('el detalle de un proceso no se desplaza de lado', async ({ page }) => {
     await abrir(page, 'admin1', '/procesos');
     await page.getByRole('table').getByRole('link').first().click();
-    await expect(page).toHaveURL(/\/procesos\/[^/]+$/);
+    // 002 (FR-023a): el detalle abre en el paso en curso.
+    await expect(page).toHaveURL(/\/procesos\/[^/]+\/paso\/\d$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await sinAnimaciones(page);
     expect(await sobranteHorizontal(page)).toBeLessThanOrEqual(1);

@@ -1,0 +1,46 @@
+/* Formulario de la configuración (paso 1): reglas y cronograma en bloques, como en el prototipo v9. */
+.formulario {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.estado {
+  margin: 0;
+  color: var(--texto-2);
+}
+
+.faltantes {
+  margin: 0;
+  padding-left: var(--e-4);
+}
+
+.bloque {
+  display: grid;
+  gap: var(--e-4);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--e-4);
+  border: var(--b-fino) solid var(--borde);
+  border-radius: var(--r-m);
+}
+
+.leyenda {
+  padding: 0 var(--e-2);
+  font-weight: var(--peso-fuerte);
+}
+
+.subtitulo {
+  margin: 0;
+}
+
+.grupo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--e-3) var(--e-4);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}

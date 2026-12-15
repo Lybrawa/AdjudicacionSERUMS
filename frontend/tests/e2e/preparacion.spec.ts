@@ -31,15 +31,25 @@ async function totalesIguales(seccion: Locator, titulo: string, valores: Record<
 
 const seccion = (page: Page, nombre: string) => page.getByRole('region', { name: nombre });
 
+/** 002: el alta va en el diálogo «Crear proceso» y el periodo en la lista del sistema de diseño. */
+async function crearProceso(page: Page, anio: string, periodo: string) {
+  await page.getByRole('button', { name: 'Nuevo proceso' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Crear proceso' });
+  await dialogo.getByLabel('Año').fill(anio);
+  await dialogo.getByRole('combobox', { name: 'Periodo' }).click();
+  await dialogo.getByRole('option', { name: periodo, exact: true }).click();
+  await dialogo.getByRole('button', { name: 'Crear proceso' }).click();
+}
+
 test('1. admin1 crea el proceso 2026-II con sus reglas y su cronograma', async ({ page }) => {
   await abrir(page, 'admin1', '/procesos');
   await sinViolaciones(page, 'lista de procesos');
-  await page.getByLabel('Año').fill('2026');
-  await page.getByLabel('Periodo').selectOption('II');
-  await page.getByRole('button', { name: 'Crear proceso' }).click();
+  await crearProceso(page, '2026', 'II');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Proceso 2026-II');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('En preparación');
-  urlProceso = new URL(page.url()).pathname;
+  await expect(page.getByText('Proceso 2026-II creado')).toBeVisible();
+  // 002 (FR-023a): al crear, la web abre el paso en curso; se guarda la dirección del proceso.
+  urlProceso = new URL(page.url()).pathname.replace(/\/paso\/\d+$/, '');
   await sinViolaciones(page, 'detalle del proceso');
 
   await llenarConfiguracion(page);
@@ -48,11 +58,14 @@ test('1. admin1 crea el proceso 2026-II con sus reglas y su cronograma', async (
 });
 
 test('2. admin1 cambia tiempo_turno_segundos con un motivo', async ({ page }) => {
-  await abrir(page, 'admin1', urlProceso);
+  // La configuración ya está completa: el proceso abre en el paso 2 y se vuelve al paso 1.
+  await abrir(page, 'admin1', `${urlProceso}/paso/1`);
   await page.getByLabel('tiempo_turno_segundos', { exact: true }).fill('90');
   await page.getByLabel('Motivo del cambio').fill('Ajuste del tiempo de turno por la nueva sala');
   await page.getByRole('button', { name: 'Guardar versión 2' }).click();
   await expect(page.getByText('Versión vigente: 2 (completa).')).toBeVisible();
+  // 002 (FR-023a): el historial está fuera de los pasos, en un enlace del encabezado.
+  await page.getByRole('navigation', { name: 'Más del proceso' }).getByRole('link', { name: 'Historial' }).click();
   const historial = page.getByRole('table', { name: 'Versiones de la configuración' });
   await expect(historial.getByRole('row')).toHaveCount(3);
   await expect(historial).toContainText('Ajuste del tiempo de turno por la nueva sala');
@@ -60,9 +73,7 @@ test('2. admin1 cambia tiempo_turno_segundos con un motivo', async ({ page }) =>
 
 test('3. admin1 no puede crear otra vez el proceso 2026-II', async ({ page }) => {
   await abrir(page, 'admin1', '/procesos');
-  await page.getByLabel('Año').fill('2026');
-  await page.getByLabel('Periodo').selectOption('II');
-  await page.getByRole('button', { name: 'Crear proceso' }).click();
+  await crearProceso(page, '2026', 'II');
   await expect(page.getByRole('alert').filter({ hasText: 'PROCESO_DUPLICADO' })).toBeVisible();
   await sinViolaciones(page, 'rechazo al crear un proceso');
 });
@@ -87,7 +98,7 @@ test('5. admin1 sube la oferta válida: queda en borrador con los totales espera
   await abrir(page, 'admin1', urlProceso);
   await subirOferta(page, 'oferta_valida');
   await expect(page.getByRole('region', { name: 'Resultado de la carga' }).getByRole('status')).toContainText('Carga aceptada');
-  await totalesIguales(seccion(page, 'Oferta de plazas'), 'Plazas por profesión', esperado().oferta.por_profesion);
+  await totalesIguales(seccion(page, 'Paso 2 de 6: Oferta de plazas'), 'Plazas por profesión', esperado().oferta.por_profesion);
   await expect(page.getByRole('table', { name: 'Versiones de la oferta' })).toContainText('Borrador');
 });
 
@@ -198,13 +209,13 @@ test('16. aprobador1 aprueba el padrón con los totales esperados', async ({ pag
   await abrir(page, 'aprobador1', urlProceso);
   await page.getByRole('button', { name: 'Aprobar padrón' }).click();
   await expect(page.getByText(/aprobada por aprobador1/)).toBeVisible();
-  await totalesIguales(seccion(page, 'Padrón de postulantes habilitados'), 'Plazas por profesión', esperado().padron.por_profesion);
+  await totalesIguales(seccion(page, 'Paso 5 de 6: Aprobación del padrón'), 'Plazas por profesión', esperado().padron.por_profesion);
 });
 
 test('17. admin1, aprobador1 y auditor1 ven todas las cargas en el registro de archivos', async ({ page }) => {
   let total = '';
   for (const u of ['admin1', 'aprobador1', 'auditor1']) {
-    await abrir(page, u, urlProceso);
+    await abrir(page, u, `${urlProceso}/archivos`);
     const tabla = page.getByRole('table', { name: /Archivos subidos/ });
     await expect(tabla).toBeVisible();
     const caption = (await tabla.locator('caption').textContent()) ?? '';
@@ -224,7 +235,7 @@ test('18. admin1 no descarga un archivo de padrón; auditor1 sí', async ({ page
   const padron = cargas.elementos.find((c: { tipo: string; estado: string }) => c.tipo === 'PADRON');
   expect((await pedirApi(page, 'GET', `/cargas/${padron.id}/archivo`)).status()).toBe(403);
 
-  await abrir(page, 'auditor1', urlProceso);
+  await abrir(page, 'auditor1', `${urlProceso}/archivos`);
   const fila = page.getByRole('table', { name: /Archivos subidos/ }).getByRole('row').filter({ hasText: 'padron_valido.csv' }).filter({ hasText: /Aprobada/ }).first();
   const [descarga] = await Promise.all([page.waitForEvent('download'), fila.getByRole('link', { name: /Descargar/ }).click()]);
   expect(descarga.suggestedFilename()).toMatch(/\.(csv|xlsx)$/);

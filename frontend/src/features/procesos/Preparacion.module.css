@@ -1,0 +1,14 @@
+/* «Qué falta» (paso 6): lista de pendientes o aviso de que el proceso puede cerrarse. */
+.preparacion {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.texto {
+  margin: 0;
+}
+
+.faltantes {
+  margin: 0;
+  padding-left: var(--e-4);
+}

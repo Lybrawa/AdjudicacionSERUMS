@@ -1,0 +1,43 @@
+/* Historial de la configuración: tabla de versiones y, debajo, las reglas de cada una. */
+.historial {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.version {
+  padding: var(--e-2) var(--e-3);
+  border: var(--b-fino) solid var(--borde);
+  border-radius: var(--r-s);
+}
+
+.resumen {
+  min-height: var(--toque);
+  display: flex;
+  align-items: center;
+  font-weight: var(--peso-fuerte);
+  cursor: pointer;
+}
+
+.reglas {
+  display: grid;
+  gap: var(--e-2);
+  margin: var(--e-2) 0 0;
+}
+
+.reglas div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+.reglas dt {
+  font-weight: var(--peso-fuerte);
+}
+
+.reglas dd {
+  margin: 0;
+}
+
+.norma {
+  color: var(--texto-2);
+}

@@ -1,16 +1,32 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { peticion } from '../../api/cliente';
 import { useOperacion } from '../../api/consultas';
-import { CampoTexto } from '../../components/CampoTexto';
 import { MensajeProblema } from '../../components/MensajeProblema';
+import { Boton, Campo, Dialogo, Lista } from '../../diseno';
 import { claves, type Proceso } from './api';
+import { rutaPaso } from './pasos';
+import estilos from './CrearProceso.module.css';
 
 type Periodo = 'I' | 'II';
+const PERIODOS = [
+  ['I', 'I'],
+  ['II', 'II'],
+] as const;
 
-/** Alta de un proceso SERUMS (FR-001). Un año y periodo repetidos se rechazan (RN-001). */
+/** Estado de navegación con que el detalle muestra «Proceso X creado» (prototipo v9). */
+export interface EstadoCreado {
+  creado: string;
+}
+
+/**
+ * Alta de un proceso SERUMS (FR-001) en un diálogo, como en el prototipo v9. Un año y periodo
+ * repetidos se rechazan (RN-001). Al crearlo abre el paso 1 con el aviso de éxito.
+ */
 export function CrearProceso() {
   const navegar = useNavigate();
+  const idFormulario = useId();
+  const [abierto, setAbierto] = useState(false);
   const [anio, setAnio] = useState(String(new Date().getFullYear()));
   const [periodo, setPeriodo] = useState<Periodo>('I');
   const crear = useOperacion(
@@ -20,34 +36,41 @@ export function CrearProceso() {
 
   function enviar(ev: FormEvent) {
     ev.preventDefault();
-    crear.mutate({ anio: Number(anio), periodo }, { onSuccess: (p) => void navegar(`/procesos/${p.id}`) });
+    crear.mutate(
+      { anio: Number(anio), periodo },
+      { onSuccess: (p) => void navegar(rutaPaso(p.id, 1), { state: { creado: p.nombre ?? `${p.anio}-${p.periodo}` } satisfies EstadoCreado }) },
+    );
+  }
+
+  function cerrar() {
+    setAbierto(false);
+    crear.reset();
   }
 
   return (
-    <form onSubmit={enviar} className="formulario-linea">
-      <fieldset disabled={crear.isPending}>
-        <legend>Nuevo proceso</legend>
-        <CampoTexto
-          etiqueta="Año"
-          type="number"
-          min={2020}
-          max={2100}
-          required
-          value={anio}
-          onChange={(e) => setAnio(e.target.value)}
-        />
-        <div className="campo">
-          <label htmlFor="periodo-proceso">Periodo</label>
-          <select id="periodo-proceso" value={periodo} onChange={(e) => setPeriodo(e.target.value as Periodo)}>
-            <option value="I">I</option>
-            <option value="II">II</option>
-          </select>
-        </div>
-        <button type="submit" className="boton boton-primario">
-          {crear.isPending ? 'Creando…' : 'Crear proceso'}
-        </button>
-      </fieldset>
-      <MensajeProblema error={crear.error} />
-    </form>
+    <>
+      <Boton icono="mas" onClick={() => setAbierto(true)}>
+        Nuevo proceso
+      </Boton>
+      <Dialogo
+        titulo="Crear proceso"
+        abierto={abierto}
+        alCerrar={cerrar}
+        acciones={
+          <Boton type="submit" form={idFormulario} cargando={crear.isPending}>
+            Crear proceso
+          </Boton>
+        }
+      >
+        <form id={idFormulario} onSubmit={enviar} className={estilos.formulario}>
+          <div className={estilos.campos}>
+            <Campo etiqueta="Año" type="number" min={2020} max={2100} required value={anio} onChange={(e) => setAnio(e.target.value)} />
+            <Lista etiqueta="Periodo" opciones={PERIODOS} valor={periodo} alCambiar={(v) => setPeriodo(v as Periodo)} />
+          </div>
+          <p className={estilos.nota}>El proceso se crea en preparación. Después registra su configuración.</p>
+          <MensajeProblema error={crear.error} />
+        </form>
+      </Dialogo>
+    </>
   );
 }

@@ -1,0 +1,17 @@
+/* Formulario del diálogo «Crear proceso» (prototipo v9): año y periodo lado a lado. */
+.formulario {
+  display: grid;
+  gap: var(--e-3);
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--e-4);
+}
+
+.nota {
+  margin: 0;
+  font-size: var(--f-s);
+  color: var(--texto-2);
+}

@@ -10,7 +10,7 @@ export interface Seccion {
   ruta: string;
   /** Roles de 001 que la usan (FR-010, US2-6); el servidor sigue aplicando los permisos. */
   roles: readonly Rol[];
-  /** Ancla de la sección dentro de la página de un proceso, para las secciones por proceso. */
+  /** Subruta de la sección dentro de un proceso (`/procesos/:id/<ancla>`), para las secciones por proceso. */
   ancla?: string;
 }
 
@@ -23,12 +23,12 @@ const AUDITOR: Rol = 'auditor';
 export const SECCIONES: readonly Seccion[] = [
   { clave: 'inicio', nombre: 'Inicio', icono: 'inicio', ruta: '/tablero', roles: [ADMIN, DIGEP, INSTITUCION, AUDITOR] },
   { clave: 'procesos', nombre: 'Procesos', icono: 'procesos', ruta: '/procesos', roles: [ADMIN, DIGEP, AUDITOR] },
-  { clave: 'oferta', nombre: 'Oferta de plazas', icono: 'oferta', ruta: '/oferta', roles: [ADMIN, DIGEP, INSTITUCION], ancla: 'titulo-oferta' },
-  { clave: 'padron', nombre: 'Padrón', icono: 'padron', ruta: '/padron', roles: [ADMIN, DIGEP], ancla: 'titulo-padron' },
-  { clave: 'cargas', nombre: 'Cargas', icono: 'cargas', ruta: '/cargas', roles: [ADMIN, INSTITUCION], ancla: 'titulo-archivos' },
-  { clave: 'correcciones', nombre: 'Correcciones', icono: 'correcciones', ruta: '/correcciones', roles: [ADMIN, DIGEP], ancla: 'titulo-correccion' },
+  { clave: 'oferta', nombre: 'Oferta de plazas', icono: 'oferta', ruta: '/oferta', roles: [ADMIN, DIGEP, INSTITUCION], ancla: 'paso/2' },
+  { clave: 'padron', nombre: 'Padrón', icono: 'padron', ruta: '/padron', roles: [ADMIN, DIGEP], ancla: 'paso/4' },
+  { clave: 'cargas', nombre: 'Cargas', icono: 'cargas', ruta: '/cargas', roles: [ADMIN, INSTITUCION], ancla: 'archivos' },
+  { clave: 'correcciones', nombre: 'Correcciones', icono: 'correcciones', ruta: '/correcciones', roles: [ADMIN, DIGEP], ancla: 'correccion' },
   { clave: 'avisos', nombre: 'Avisos de integridad', icono: 'avisos', ruta: '/avisos', roles: [ADMIN, DIGEP, AUDITOR] },
-  { clave: 'auditoria', nombre: 'Auditoría', icono: 'auditoria', ruta: '/auditoria', roles: [ADMIN, DIGEP, AUDITOR], ancla: 'titulo-auditoria' },
+  { clave: 'auditoria', nombre: 'Auditoría', icono: 'auditoria', ruta: '/auditoria', roles: [ADMIN, DIGEP, AUDITOR], ancla: 'auditoria' },
 ];
 
 /** Secciones que ve un usuario según sus roles. */

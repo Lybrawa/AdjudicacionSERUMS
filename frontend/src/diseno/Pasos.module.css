@@ -110,6 +110,9 @@
 
 .campos {
   display: grid;
+
+  /* minmax(0, 1fr): el contenido ancho (una tabla) se desplaza en su caja y no ensancha la página. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--e-4);
   min-inline-size: 0;
   margin: 0;

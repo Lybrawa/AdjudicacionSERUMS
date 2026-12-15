@@ -25,15 +25,20 @@ export function simularApi(rutas: Record<string, Respuesta>) {
   return llamadas;
 }
 
+/** Rutas del detalle de un proceso (002, FR-023a): la raíz, cada paso y cada vista del encabezado. */
+export const RUTAS_PROCESO = ['/procesos/:procesoId', '/procesos/:procesoId/paso/:n', '/procesos/:procesoId/:vista'];
+
 /** Renderiza con un cliente de consultas nuevo y un enrutador en memoria. */
-export function montar(ui: ReactNode, { ruta = '/', patron }: { ruta?: string; patron?: string } = {}) {
+export function montar(ui: ReactNode, { ruta = '/', patron }: { ruta?: string | { pathname: string; state: unknown }; patron?: string | string[] } = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[ruta]}>
         {patron ? (
           <Routes>
-            <Route path={patron} element={ui} />
+            {(Array.isArray(patron) ? patron : [patron]).map((p) => (
+              <Route key={p} path={p} element={ui} />
+            ))}
             <Route path="*" element={<p>Otra página</p>} />
           </Routes>
         ) : (

@@ -29,6 +29,8 @@ test('39. una oferta con la cadena EICAR se rechaza y nadie puede descargarla', 
   await expect(resultado.getByRole('table', { name: 'Errores encontrados' })).toContainText('ARCHIVO_INFECTADO');
   await sinViolaciones(page, 'carga infectada');
 
+  // 002 (FR-023a): el registro de archivos está fuera de los pasos, en un enlace del encabezado.
+  await page.getByRole('navigation', { name: 'Más del proceso' }).getByRole('link', { name: 'Registro de archivos' }).click();
   const registro = page.getByRole('table', { name: /Archivos subidos/ });
   const fila = registro.getByRole('row').filter({ hasText: 'oferta-eicar.csv' });
   await expect(fila).toContainText('Rechazada');

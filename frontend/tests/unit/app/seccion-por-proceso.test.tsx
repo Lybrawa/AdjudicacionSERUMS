@@ -14,7 +14,7 @@ describe('Secciones por proceso (oferta, padr처n, cargas, correcciones, auditor�
     simularApi({ 'GET /me': { status: 200, cuerpo: admin }, 'GET /procesos': { status: 200, cuerpo: [p1] }, 'GET /avisos': { status: 200, cuerpo: [] } });
     const { container } = montar(<App />, { ruta: '/padron' });
     expect(await screen.findByRole('heading', { level: 1, name: 'Padr처n' })).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Abrir padr처n del proceso 2027-I' })).toHaveAttribute('href', '/procesos/p1#titulo-padron');
+    expect(await screen.findByRole('link', { name: 'Abrir padr처n del proceso 2027-I' })).toHaveAttribute('href', '/procesos/p1/paso/4');
     expect(screen.getByRole('link', { name: 'Padr처n' })).toHaveAttribute('aria-current', 'page');
     expect(await axe(container)).toHaveNoViolations();
   });

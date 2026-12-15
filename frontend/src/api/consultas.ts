@@ -39,7 +39,9 @@ export function useUsuario() {
 /** Consulta GET genérica sobre una ruta del contrato. */
 export function useConsulta<T>(clave: readonly unknown[], ruta: string | null, op?: OpcionesPeticion) {
   return useQuery({
-    queryKey: clave,
+    // Sin ruta la consulta queda desactivada con una clave propia: si compartiera la clave con otra
+    // activa, al invalidarla React Query podría usar esta función y pedir una ruta vacía.
+    queryKey: ruta === null ? ['inactiva', ...clave] : clave,
     queryFn: ({ signal }) => peticion<T>(ruta!, { ...op, senal: signal }),
     enabled: ruta !== null,
   });

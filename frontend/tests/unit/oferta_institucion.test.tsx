@@ -5,7 +5,7 @@ import { AvanceInstituciones } from '../../src/features/oferta/AvanceInstitucion
 import { CargaInstitucion } from '../../src/features/oferta/CargaInstitucion';
 import { DetalleProceso } from '../../src/features/procesos/DetalleProceso';
 import type { Usuario } from '../../src/api/consultas';
-import { montar, simularApi } from './apoyo';
+import { montar, simularApi, RUTAS_PROCESO } from './apoyo';
 
 const totales = { total: 4, por_profesion: { MEDICINA: 4 }, por_modalidad: { REMUNERADA: 4 }, por_institucion: { ESSALUD: 4 } };
 const version = (extra: Record<string, unknown> = {}) => ({
@@ -116,7 +116,7 @@ describe('DetalleProceso con la historia 6', () => {
   it('una institución ofertante ve su propia carga y no la oferta nacional ni el avance', async () => {
     const essalud: Usuario = { usuario: 'inst-essalud', roles: ['institucion_ofertante'], institucion_id: 'ESSALUD' };
     simularApi({ 'GET /procesos/p1': { status: 200, cuerpo: proceso } });
-    montar(<DetalleProceso usuario={essalud} />, { ruta: '/procesos/p1', patron: '/procesos/:procesoId' });
+    montar(<DetalleProceso usuario={essalud} />, { ruta: '/procesos/p1', patron: RUTAS_PROCESO });
     expect(await screen.findByRole('heading', { name: 'Su carga vigente' })).toBeInTheDocument();
     expect(screen.getByText(/Solo puede incluir plazas de ESSALUD/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Historial de la oferta' })).not.toBeInTheDocument();
@@ -126,9 +126,11 @@ describe('DetalleProceso con la historia 6', () => {
   it('el Administrador funcional ve el avance por institución junto a la oferta nacional', async () => {
     simularApi({
       'GET /procesos/p1': { status: 200, cuerpo: proceso },
+      'GET /procesos/p1/configuracion': { status: 200, cuerpo: { numero: 1, completa: true } },
       'GET /procesos/p1/oferta/instituciones': { status: 200, cuerpo: avance },
     });
-    montar(<DetalleProceso usuario={{ usuario: 'admin1', roles: ['administrador_funcional'] }} />, { ruta: '/procesos/p1', patron: '/procesos/:procesoId' });
+    // 002 (FR-023a): con la configuración completa, el proceso abre en el paso 2, el de la oferta.
+    montar(<DetalleProceso usuario={{ usuario: 'admin1', roles: ['administrador_funcional'] }} />, { ruta: '/procesos/p1', patron: RUTAS_PROCESO });
     expect(await screen.findByRole('heading', { name: 'Avance de carga por institución' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Consolidar oferta nacional' })).toBeEnabled();
     expect(screen.getByRole('heading', { name: 'Historial de la oferta' })).toBeInTheDocument();

@@ -40,8 +40,10 @@
 
 .botones {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--e-2);
   align-items: center;
+  max-width: 100%;
 }
 
 .pagina {

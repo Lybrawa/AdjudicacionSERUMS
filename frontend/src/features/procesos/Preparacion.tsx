@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { peticion } from '../../api/cliente';
 import { useConsulta, useOperacion } from '../../api/consultas';
-import { Dialogo } from '../../components/Dialogo';
 import { MensajeProblema } from '../../components/MensajeProblema';
+import { Aviso, Boton, Dialogo, Estado } from '../../diseno';
+import estilos from './Preparacion.module.css';
 import { claves, type EstadoPreparacion } from './api';
 
 interface Props {
@@ -23,37 +24,46 @@ export function Preparacion({ procesoId, puedeCerrar = false, versionProceso }: 
     () => peticion(`/procesos/${procesoId}/listo-para-convocar`, { metodo: 'POST', version: versionProceso }),
     [claves.proceso(procesoId)],
   );
-  if (q.isPending) return <p role="status">Comprobando qué falta…</p>;
+  if (q.isPending) return <Estado tipo="cargando" mensaje="Comprobando qué falta…" />;
   if (q.error) return <MensajeProblema error={q.error} />;
   if (!q.data.puede_cerrarse) {
     return (
-      <>
-        <p>Antes de marcar el proceso como listo para convocar falta:</p>
-        <ul>
+      <div className={estilos.preparacion}>
+        <p className={estilos.texto}>Antes de marcar el proceso como listo para convocar falta:</p>
+        <ul className={estilos.faltantes}>
           {q.data.faltantes.map((f) => (
             <li key={f}>{f}</li>
           ))}
         </ul>
-      </>
+      </div>
     );
   }
   return (
-    <>
-      <p>No falta nada: el proceso puede marcarse como listo para convocar.</p>
+    <div className={estilos.preparacion}>
+      <Aviso tono="exito">No falta nada: el proceso puede marcarse como listo para convocar.</Aviso>
       {puedeCerrar && (
         <>
-          <button type="button" className="boton boton-primario" onClick={() => setConfirmar(true)}>
-            Marcar listo para convocar
-          </button>
+          <div>
+            <Boton icono="check" onClick={() => setConfirmar(true)}>
+              Marcar listo para convocar
+            </Boton>
+          </div>
           <Dialogo
             abierto={confirmar}
             titulo="Marcar el proceso como listo para convocar"
-            textoConfirmar="Marcar listo"
-            ocupado={cerrar.isPending}
-            onCancelar={() => setConfirmar(false)}
-            onConfirmar={() => cerrar.mutate(undefined, { onSuccess: () => setConfirmar(false) })}
+            alCerrar={() => setConfirmar(false)}
+            acciones={
+              <>
+                <Boton variante="secundario" onClick={() => setConfirmar(false)}>
+                  Cancelar
+                </Boton>
+                <Boton cargando={cerrar.isPending} onClick={() => cerrar.mutate(undefined, { onSuccess: () => setConfirmar(false) })}>
+                  Marcar listo
+                </Boton>
+              </>
+            }
           >
-            <p>
+            <p className={estilos.texto}>
               La configuración, la oferta y el padrón quedarán congelados con su huella de integridad. Después solo
               podrán corregirse con una resolución de la DIGEP.
             </p>
@@ -62,6 +72,6 @@ export function Preparacion({ procesoId, puedeCerrar = false, versionProceso }: 
         </>
       )}
       {!confirmar && <MensajeProblema error={cerrar.error} />}
-    </>
+    </div>
   );
 }

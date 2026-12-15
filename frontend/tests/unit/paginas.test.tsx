@@ -7,7 +7,7 @@ import { EstadoPadron } from '../../src/features/padron/EstadoPadron';
 import { ComparacionPadron } from '../../src/features/padron/ComparacionPadron';
 import { CargarPadron } from '../../src/features/padron/CargarPadron';
 import type { Usuario } from '../../src/api/consultas';
-import { montar, simularApi } from './apoyo';
+import { montar, RUTAS_PROCESO, simularApi } from './apoyo';
 
 const admin: Usuario = { usuario: 'admin1', roles: ['administrador_funcional'] };
 const aprobador: Usuario = { usuario: 'aprobador1', roles: ['aprobador_digep'] };
@@ -29,10 +29,14 @@ describe('ListaProcesos y CrearProceso (FR-001)', () => {
     expect(within(tabla).getByRole('link', { name: '2026-II' })).toHaveAttribute('href', '/procesos/p1');
     expect(within(tabla).getByText('Listo para convocar')).toBeInTheDocument();
 
-    await userEvent.clear(screen.getByLabelText(/Año/));
-    await userEvent.type(screen.getByLabelText(/Año/), '2027');
-    await userEvent.selectOptions(screen.getByLabelText('Periodo'), 'II');
-    await userEvent.click(screen.getByRole('button', { name: 'Crear proceso' }));
+    // 002: el alta va en un diálogo, como en el prototipo v9.
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo proceso' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Crear proceso' });
+    await userEvent.clear(within(dialogo).getByLabelText(/Año/));
+    await userEvent.type(within(dialogo).getByLabelText(/Año/), '2027');
+    await userEvent.click(within(dialogo).getByRole('combobox', { name: 'Periodo' }));
+    await userEvent.click(within(dialogo).getByRole('option', { name: 'II' }));
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Crear proceso' }));
     expect(await screen.findByText('Otra página')).toBeInTheDocument();
     const post = llamadas.find((l) => l.metodo === 'POST');
     expect(JSON.parse(String(post?.init?.body))).toEqual({ anio: 2027, periodo: 'II' });
@@ -45,15 +49,20 @@ describe('ListaProcesos y CrearProceso (FR-001)', () => {
     });
     montar(<ListaProcesos usuario={admin} />);
     expect(await screen.findByText('Todavía no hay procesos.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Crear proceso' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('PROCESO_DUPLICADO: Ya existe el proceso 2026-I.');
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo proceso' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Crear proceso' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Crear proceso' }));
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent('PROCESO_DUPLICADO: Ya existe el proceso 2026-I.');
+    // Cerrar el diálogo borra el rechazo.
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('quien no es Administrador funcional no ve el alta', async () => {
     simularApi({ 'GET /procesos': { status: 500, cuerpo: { title: 'Error interno', status: 500 } } });
     montar(<ListaProcesos usuario={aprobador} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Error interno');
-    expect(screen.queryByRole('button', { name: 'Crear proceso' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nuevo proceso' })).not.toBeInTheDocument();
   });
 });
 
@@ -62,20 +71,70 @@ describe('DetalleProceso', () => {
 
   it('muestra la carga mientras consulta y el error si el proceso no existe', async () => {
     simularApi({});
-    montar(<DetalleProceso usuario={admin} />, { ruta: '/procesos/p1', patron: '/procesos/:procesoId' });
+    montar(<DetalleProceso usuario={admin} />, { ruta: '/procesos/p1', patron: RUTAS_PROCESO });
     expect(screen.getByRole('status')).toHaveTextContent('Cargando proceso…');
     expect(await screen.findByRole('alert')).toHaveTextContent('Not Found');
   });
 
-  it('en preparación el Administrador funcional ve todas las secciones y la carga de la oferta, sin corrección', async () => {
+  it('en preparación abre el paso en curso; los pasos que siguen se ven bloqueados (FR-023a)', async () => {
     simularApi({ 'GET /procesos/p1': { status: 200, cuerpo: proceso('EN_PREPARACION') } });
-    montar(<DetalleProceso usuario={admin} />, { ruta: '/procesos/p1', patron: '/procesos/:procesoId' });
+    montar(<DetalleProceso usuario={admin} />, { ruta: '/procesos/p1', patron: RUTAS_PROCESO });
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Proceso 2026-II En preparación');
-    for (const t of ['Qué falta', 'Configuración', 'Oferta de plazas', 'Padrón de postulantes habilitados', 'Huellas de integridad', 'Auditoría']) {
-      expect(screen.getByRole('heading', { name: t })).toBeInTheDocument();
-    }
-    expect(screen.getByLabelText('Archivo de oferta')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Corrección por resolución' })).not.toBeInTheDocument();
+    // Sin configuración completa, el paso en curso es el 1.
+    expect(await screen.findByRole('heading', { name: 'Paso 1 de 6: Configuración del proceso' })).toBeInTheDocument();
+    expect(screen.getByText('Paso 1 de 6 en curso')).toBeInTheDocument();
+    const pasos = screen.getByRole('navigation', { name: 'Pasos del proceso' });
+    expect(within(pasos).getAllByRole('link')).toHaveLength(6);
+    expect(within(pasos).getByRole('link', { name: /Paso 1:\s*Configuración del proceso/ })).toHaveAttribute('aria-current', 'step');
+    const mas = screen.getByRole('navigation', { name: 'Más del proceso' });
+    for (const t of ['Historial', 'Registro de archivos', 'Auditoría']) expect(within(mas).getByRole('link', { name: t })).toBeInTheDocument();
+    expect(within(mas).queryByRole('link', { name: 'Corrección' })).not.toBeInTheDocument();
+
+    // El paso 2 se puede revisar, pero sus acciones están bloqueadas.
+    await userEvent.click(within(pasos).getByRole('link', { name: /Paso 2:\s*Oferta de plazas\s*Bloqueado/ }));
+    expect(await screen.findByRole('heading', { name: 'Paso 2 de 6: Oferta de plazas' })).toBeInTheDocument();
+    expect(screen.getByText('Este paso aún no está disponible')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Archivo de oferta')).toBeDisabled();
+  });
+
+  it('con la configuración completa y el padrón aprobado el paso en curso es el 6', async () => {
+    simularApi({
+      'GET /procesos/p1': { status: 200, cuerpo: proceso('EN_PREPARACION') },
+      'GET /procesos/p1/configuracion': { status: 200, cuerpo: { numero: 1, completa: true } },
+      'GET /procesos/p1/oferta': { status: 200, cuerpo: { id: 'o1', numero: 1, estado: 'APROBADA' } },
+      'GET /procesos/p1/padron/versiones': { status: 200, cuerpo: [{ id: 'v1', numero: 1, estado: 'APROBADO', carga_a: carga('admin1') }] },
+    });
+    montar(<DetalleProceso usuario={admin} />, { ruta: '/procesos/p1', patron: RUTAS_PROCESO });
+    expect(await screen.findByRole('heading', { name: 'Paso 6 de 6: Huellas de integridad' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Qué falta' })).toBeInTheDocument();
+  });
+
+  it('al venir del alta muestra «Proceso X creado» en el paso 1', async () => {
+    simularApi({ 'GET /procesos/p1': { status: 200, cuerpo: proceso('EN_PREPARACION') } });
+    montar(<DetalleProceso usuario={admin} />, { ruta: { pathname: '/procesos/p1/paso/1', state: { creado: '2026-II' } }, patron: RUTAS_PROCESO });
+    expect(await screen.findByText('Proceso 2026-II creado')).toBeInTheDocument();
+  });
+
+  it('un error al leer el avance no bloquea ningún paso; un paso o vista inexistente lleva al paso en curso', async () => {
+    simularApi({
+      'GET /procesos/p1': { status: 200, cuerpo: proceso('EN_PREPARACION') },
+      'GET /procesos/p1/configuracion': { status: 500, cuerpo: { title: 'Error interno', status: 500 } },
+    });
+    montar(<DetalleProceso usuario={admin} />, { ruta: '/procesos/p1/paso/9', patron: RUTAS_PROCESO });
+    expect(await screen.findByRole('heading', { name: 'Paso 6 de 6: Huellas de integridad' })).toBeInTheDocument();
+    expect(screen.queryByText('Este paso aún no está disponible')).not.toBeInTheDocument();
+  });
+
+  it('una vista desconocida lleva al paso en curso; el historial vuelve a él', async () => {
+    simularApi({ 'GET /procesos/p1': { status: 200, cuerpo: proceso('EN_PREPARACION') } });
+    montar(<DetalleProceso usuario={admin} />, { ruta: '/procesos/p1/otra', patron: RUTAS_PROCESO });
+    expect(await screen.findByRole('heading', { name: 'Paso 1 de 6: Configuración del proceso' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Historial' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Historial' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Historial' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { name: 'Historial de la configuración' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Volver al paso en curso' }));
+    expect(await screen.findByRole('heading', { name: 'Paso 1 de 6: Configuración del proceso' })).toBeInTheDocument();
   });
 
   it('en corrección solo desbloquea lo que autoriza la reapertura confirmada (RN-032)', async () => {
@@ -86,20 +145,25 @@ describe('DetalleProceso', () => {
         cuerpo: [{ id: 'r1', proceso_id: 'p1', resolucion_id: 's1', resolucion_numero: 'RD-1', estado: 'CONFIRMADA', solicitada_por: 'admin1', solicitada_en: '2026-12-02T15:00:00Z', elementos_desbloqueados: ['OFERTA'], version: 1 }],
       },
     });
-    montar(<DetalleProceso usuario={admin} />, { ruta: '/procesos/p1', patron: '/procesos/:procesoId' });
-    expect(await screen.findByRole('heading', { name: 'Corrección por resolución' })).toBeInTheDocument();
-    expect(await screen.findByLabelText('Archivo de oferta')).toBeInTheDocument();
+    montar(<DetalleProceso usuario={admin} />, { ruta: '/procesos/p1/paso/2', patron: RUTAS_PROCESO });
+    expect(await screen.findByLabelText('Archivo de oferta')).toBeEnabled();
+    await userEvent.click(screen.getByRole('link', { name: /Paso 4:\s*Padrón de postulantes/ }));
+    expect(await screen.findByRole('heading', { name: 'Paso 4 de 6: Padrón de postulantes' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Archivo de padrón')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Corrección' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Corrección' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Resoluciones registradas' })).toBeInTheDocument();
     expect(llamadas.some((l) => l.url === '/procesos/p1/reaperturas')).toBe(true);
   });
 
-  it('listo para convocar: nada se puede cargar; una institución no ve las secciones internas', async () => {
+  it('listo para convocar: la institución ve solo su oferta, sin pasos ni secciones internas', async () => {
     simularApi({ 'GET /procesos/p1': { status: 200, cuerpo: proceso('LISTO_PARA_CONVOCAR') } });
-    montar(<DetalleProceso usuario={institucion} />, { ruta: '/procesos/p1', patron: '/procesos/:procesoId' });
+    montar(<DetalleProceso usuario={institucion} />, { ruta: '/procesos/p1', patron: RUTAS_PROCESO });
     expect(await screen.findByRole('heading', { name: 'Oferta de plazas' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Configuración' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Archivo de oferta')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Padrón de postulantes habilitados' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Auditoría' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Pasos del proceso' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Auditoría' })).not.toBeInTheDocument();
   });
 });
 

@@ -14,6 +14,8 @@ export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
     <Route key="tablero" path="tablero" element={<Tablero usuario={usuario} />} />,
     <Route key="procesos" path="procesos" element={<ListaProcesos usuario={usuario} />} />,
     <Route key="proceso" path="procesos/:procesoId" element={<DetalleProceso usuario={usuario} />} />,
+    <Route key="proceso-paso" path="procesos/:procesoId/paso/:n" element={<DetalleProceso usuario={usuario} />} />,
+    <Route key="proceso-vista" path="procesos/:procesoId/:vista" element={<DetalleProceso usuario={usuario} />} />,
     <Route
       key="avisos"
       path="avisos"

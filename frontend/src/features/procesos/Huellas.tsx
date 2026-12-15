@@ -2,6 +2,8 @@ import { peticion } from '../../api/cliente';
 import { useConsulta, useOperacion } from '../../api/consultas';
 import type { components } from '../../api/schema';
 import { MensajeProblema } from '../../components/MensajeProblema';
+import { Aviso, Boton, Estado, Tabla } from '../../diseno';
+import estilos from './Huellas.module.css';
 import { claves, fechaHora } from './api';
 
 type Huella = components['schemas']['Huella'];
@@ -23,53 +25,43 @@ export function Huellas({ procesoId }: { procesoId: string }) {
     // Si no coincide, el proceso queda comprometido con un incidente y avisos nuevos (RN-044).
     [claves.proceso(procesoId), ['avisos']],
   );
-  if (q.isPending) return <p role="status">Cargando huellas…</p>;
+  if (q.isPending) return <Estado tipo="cargando" mensaje="Cargando huellas…" />;
   if (q.error) return <MensajeProblema error={q.error} />;
-  if (q.data.length === 0) return <p>El proceso aún no se ha cerrado: no tiene huellas.</p>;
+  if (q.data.length === 0) return <Estado tipo="vacio" mensaje="El proceso aún no se ha cerrado: no tiene huellas." />;
+  const coinciden = verificar.data?.resultados.every((r) => r.coincide);
   return (
-    <div>
-      <table className="tabla">
-        <caption>Huellas SHA-256 por cierre</caption>
-        <thead>
-          <tr>
-            {['Cierre', 'Elemento', 'Huella', 'Calculada', 'Resolución'].map((t) => (
-              <th key={t} scope="col">
-                {t}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {q.data.map((h) => (
-            <tr key={`${h.cierre}-${h.elemento}`}>
-              <td>{h.cierre}</td>
-              <td>{nombres[h.elemento] ?? h.elemento}</td>
-              <td className="huella">{h.valor}</td>
-              <td>
-                {fechaHora(h.calculada_en)}
-                {h.calculada_por ? ` · ${h.calculada_por}` : ''}
-              </td>
-              <td>{h.reapertura_id ? 'Corrección' : 'Cierre inicial'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="acciones">
-        <button type="button" className="boton" disabled={verificar.isPending} onClick={() => verificar.mutate(undefined)}>
-          {verificar.isPending ? 'Verificando…' : 'Verificar huellas'}
-        </button>
+    <div className={estilos.huellas}>
+      <Tabla
+        titulo="Huellas SHA-256 por cierre"
+        parametro="pagina-huellas"
+        filas={q.data}
+        clave={(h) => `${h.cierre}-${h.elemento}`}
+        columnas={[
+          { titulo: 'Cierre', celda: (h) => h.cierre, numerica: true },
+          { titulo: 'Elemento', celda: (h) => nombres[h.elemento] ?? h.elemento },
+          { titulo: 'Huella', celda: (h) => <span className={estilos.valor}>{h.valor}</span> },
+          { titulo: 'Calculada', celda: (h) => `${fechaHora(h.calculada_en)}${h.calculada_por ? ` · ${h.calculada_por}` : ''}` },
+          { titulo: 'Resolución', celda: (h) => (h.reapertura_id ? 'Corrección' : 'Cierre inicial') },
+        ]}
+      />
+      <div>
+        <Boton variante="secundario" icono="huella" cargando={verificar.isPending} onClick={() => verificar.mutate(undefined)}>
+          Verificar huellas
+        </Boton>
       </div>
       <MensajeProblema error={verificar.error} />
       {verificar.data && (
         <div role="status">
-          <ul>
-            {verificar.data.resultados.map((r) => (
-              <li key={r.elemento}>
-                {nombres[r.elemento] ?? r.elemento}: {r.coincide ? 'coincide' : 'NO coincide'}
-                {!r.coincide && <span className="huella"> (guardada {r.guardada}, recalculada {r.recalculada})</span>}
-              </li>
-            ))}
-          </ul>
+          <Aviso tono={coinciden ? 'exito' : 'error'} titulo={coinciden ? 'Las huellas coinciden' : 'Una huella no coincide'}>
+            <ul className={estilos.resultados}>
+              {verificar.data.resultados.map((r) => (
+                <li key={r.elemento}>
+                  {nombres[r.elemento] ?? r.elemento}: {r.coincide ? 'coincide' : 'NO coincide'}
+                  {!r.coincide && <span className={estilos.valor}> (guardada {r.guardada}, recalculada {r.recalculada})</span>}
+                </li>
+              ))}
+            </ul>
+          </Aviso>
         </div>
       )}
     </div>
