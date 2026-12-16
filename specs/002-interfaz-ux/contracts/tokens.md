@@ -17,7 +17,7 @@ Valores finales medidos en el prototipo aprobado (estilos calculados en el naveg
 | `--sup-3` | `#e7ecf3` | `#1e2d47` | `#000000` | Superficie terciaria |
 | `--texto` | `#0d1a2e` | `#e8eef7` | `#ffffff` | Texto principal |
 | `--texto-2` | `#475467` | `#a9b6ca` | `#ffffff` | Texto secundario |
-| `--acento` | `#2b62d6` | `#8cb0ff` | `#7fe3ff` | Enlaces y resaltados |
+| `--acento` | `#183c94` | `#8cb0ff` | `#7fe3ff` | Enlaces y resaltados |
 | `--prim` | `#0f2a66` | `#1a55da` | `#ffffff` | Botón primario |
 | `--prim-hover` | `#1b3a80` | `#a8c3ff` | `#7fe3ff` | Botón primario al pasar |
 | `--sobre-prim` | `#ffffff` | `#ffffff` | `#000000` | Texto sobre `--prim` |

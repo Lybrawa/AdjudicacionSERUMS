@@ -1,0 +1,7 @@
+  ✘  4 [visual] › tests/visual/referencia.spec.ts:184:9 › claro 360 › procesos (2.4s)
+    Error: expect(page).toHaveScreenshot(expected) failed
+      496 pixels (ratio 0.01 of all image pixels) are different.
+      - 496 pixels (ratio 0.01 of all image pixels) are different.
+      - 496 pixels (ratio 0.01 of all image pixels) are different.
+  1 failed
+  5 passed (14.5s)

@@ -1,0 +1,2 @@
+sin-amarillo: 1 hallazgo(s)
+- src\diseno\tokens.css: #f5c400 es amarillo o ámbar (tono 48°, saturación 100 %).

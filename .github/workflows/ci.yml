@@ -64,6 +64,9 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      # FR-007: estilo (stylelint y ESLint del sistema de diseño) y sin amarillo en ningún tema.
+      - name: Verificar el sistema de diseño
+        run: npm run verificar:diseno
       - name: Pruebas y cobertura mínima de 90 % por carpeta (constitución VI)
         run: |
           set -o pipefail
@@ -75,14 +78,46 @@ jobs:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
       - run: npx playwright install --with-deps chromium
-      - name: Playwright con axe (escenarios 1-20, 24-37, 39 y 40 del quickstart)
-        run: npm run test:e2e
+      # Recorridos de 001 (escenarios 1-20, 24-37, 39 y 40) y, por tema y ancho, las pruebas de la
+      # 002 que solo leen pantallas (axe, contraste sobre el vidrio, adaptable, zoom, movimiento).
+      # La regresión visual va en su propio trabajo, dentro de la imagen de Playwright.
+      - name: Playwright con axe, en los tres temas y en 1 280 y 360 px
+        run: >-
+          npx playwright test --project=funcional
+          --project=claro-1280 --project=claro-360 --project=oscuro-1280
+          --project=oscuro-360 --project=alto-1280 --project=alto-360
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: reportes-frontend
           path: |
             reporte-*.txt
+            frontend/playwright-report
+
+  # T097/T099 (FR-008, SC-005): regresión visual de las 12 pantallas de referencia en la misma imagen
+  # en que se generaron, con la API simulada. Falla si alguna cambia más del 0,1 % de sus píxeles.
+  visual:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - name: Regresión visual (3 temas × 1 280 y 360 px)
+        run: |
+          (npx vite --host 127.0.0.1 --port 5173 --strictPort > ../vite.log 2>&1 &)
+          timeout 60 bash -c 'until node -e "fetch(\"http://127.0.0.1:5173\").then(()=>process.exit(0),()=>process.exit(1))"; do sleep 1; done'
+          WEB_URL=http://127.0.0.1:5173 npm run visual
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: regresion-visual
+          path: |
+            frontend/test-results
             frontend/playwright-report
 
   # T166: OWASP ZAP en modo básico (solo análisis pasivo) contra el entorno local del runner: la API
@@ -111,6 +146,17 @@ jobs:
             timeout 300 bash -c "until curl -s -o /dev/null $url; do sleep 2; done" \
               || { echo "No arrancó $url"; tail -50 api-e2e.log vite.log; exit 1; }
           done
+      # T101 (principio VII): también la pantalla de acceso con el tema «sigap» de Keycloak. Las
+      # contraseñas del reino de desarrollo se generan en el momento y no salen del runner.
+      - name: Levantar Keycloak con el tema de acceso
+        run: |
+          (cd frontend && npm run tokens:copiar)
+          export KC_DEV_PASSWORD="$(openssl rand -hex 16)" KC_BFF_CLIENT_SECRET="$(openssl rand -hex 16)"
+          echo "::add-mask::$KC_DEV_PASSWORD"
+          echo "::add-mask::$KC_BFF_CLIENT_SECRET"
+          POSTGRES_PASSWORD=x SERUMS_API_PASSWORD=x docker compose -f deploy/docker-compose.dev.yml up -d keycloak
+          timeout 300 bash -c 'until curl -sf -o /dev/null http://localhost:8081/realms/serums-dev; do sleep 3; done' \
+            || { docker compose -f deploy/docker-compose.dev.yml logs keycloak | tail -50; exit 1; }
       - name: OWASP ZAP en modo básico
         run: |
           mkdir -p zap && chmod 777 zap
@@ -120,9 +166,14 @@ jobs:
             ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
             zap-baseline.py -t http://localhost:5173 -j -I \
               -r zap-baseline.html -J zap-baseline.json -w zap-baseline.md
-          altos=$(jq '[.site[].alerts[] | select(.riskcode == "3")] | length' zap/zap-baseline.json)
+          acceso='http://localhost:8081/realms/serums-dev/protocol/openid-connect/auth?client_id=serums-bff&response_type=code&scope=openid&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2Fapi%2Fv1%2Fauth%2Fcallback&code_challenge_method=S256&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-baseline.py -t "$acceso" -j -I \
+              -r zap-acceso.html -J zap-acceso.json -w zap-acceso.md
+          altos=$(jq -s '[.[].site[].alerts[] | select(.riskcode == "3")] | length' zap/zap-baseline.json zap/zap-acceso.json)
           echo "Hallazgos altos: $altos"
-          jq -r '.site[].alerts[] | "\(.riskdesc)\t\(.alert)"' zap/zap-baseline.json | sort -r
+          jq -r '.site[].alerts[] | "\(.riskdesc)\t\(.alert)"' zap/zap-baseline.json zap/zap-acceso.json | sort -r
           test "$altos" -eq 0
       - uses: actions/upload-artifact@v7
         if: always()

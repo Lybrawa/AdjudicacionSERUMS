@@ -42,7 +42,9 @@
            data-dia="${url.resourcesPath}/medios/acceso-dia.mp4"
            data-noche="${url.resourcesPath}/medios/acceso-noche.mp4"
            data-poster-dia="${url.resourcesPath}/medios/acceso-dia-1920.webp"
-           data-poster-noche="${url.resourcesPath}/medios/acceso-noche-1920.webp"></video>
+           data-poster-noche="${url.resourcesPath}/medios/acceso-noche-1920.webp"
+           data-poster-dia-960="${url.resourcesPath}/medios/acceso-dia-960.webp"
+           data-poster-noche-960="${url.resourcesPath}/medios/acceso-noche-960.webp"></video>
   </div>
 
   <header class="cabecera">

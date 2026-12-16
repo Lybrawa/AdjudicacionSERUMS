@@ -14,13 +14,13 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: { ...reactHooks.configs.recommended.rules },
   },
-  // Uso del sistema de diseño en las pantallas (R-11, FR-007). Queda en «warn» mientras US5
-  // migra las pantallas de 001 (T070–T079); al terminar pasa a «error».
+  // Uso del sistema de diseño en las pantallas (R-11, FR-007). En «error» desde que US5 migró las
+  // pantallas de 001 (T070–T079): `verificar:diseno` y el CI fallan.
   {
     files: ['src/features/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': [
-        'warn',
+        'error',
         {
           selector: 'JSXOpeningElement[name.name=/^(button|input|select|table|dialog|textarea)$/]',
           message: 'Use el componente de src/diseno (Boton, Campo, Lista, Tabla, Dialogo…), no la etiqueta nativa.',
@@ -32,7 +32,7 @@ export default tseslint.config(
         },
       ],
       'no-restricted-imports': [
-        'warn',
+        'error',
         {
           patterns: [
             {

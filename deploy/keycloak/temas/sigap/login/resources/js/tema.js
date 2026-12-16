@@ -40,6 +40,16 @@
 
   var menosMovimiento = medio('(prefers-reduced-motion: reduce)');
 
+  /* SC-010: el póster se pide desde el <head>, sin esperar a que se arme la página. */
+  var guion = document.currentScript;
+  if (tema !== 'alto' && guion && guion.src && document.head) {
+    var precarga = document.createElement('link');
+    precarga.rel = 'preload';
+    precarga.as = 'image';
+    precarga.href = guion.src.replace(/js\/tema\.js.*$/, 'medios/acceso-' + (tema === 'oscuro' ? 'noche' : 'dia') + '-' + (medio('(max-width: 960px)') ? '960' : '1920') + '.webp');
+    document.head.appendChild(precarga);
+  }
+
   function pausado() {
     return leer(CLAVE_PAUSA) === '1';
   }
@@ -57,13 +67,22 @@
       } else {
         var momento = t === 'oscuro' ? 'noche' : 'dia';
         var src = video.getAttribute('data-' + momento);
-        video.setAttribute('poster', video.getAttribute('data-poster-' + momento));
-        if (video.getAttribute('src') !== src) video.setAttribute('src', src);
-        if (pausado() || menosMovimiento) video.pause();
-        else {
-          var p = video.play();
-          if (p && p.catch) p.catch(function () {});
-        }
+        // SC-010: en pantallas angostas basta el póster de 960 px (pesa un tercio y llega antes en 4G).
+        var angosta = medio('(max-width: 960px)');
+        video.setAttribute('poster', video.getAttribute('data-poster-' + momento + (angosta ? '-960' : '')));
+        // SC-010: el video (casi 1 MB) se pide después del «load», para no quitarle ancho de banda al
+        // póster, que es lo que se ve primero.
+        var arrancar = function () {
+          if (d.getAttribute('data-tema') === 'alto') return;
+          if (video.getAttribute('src') !== src) video.setAttribute('src', src);
+          if (pausado() || menosMovimiento) video.pause();
+          else {
+            var p = video.play();
+            if (p && p.catch) p.catch(function () {});
+          }
+        };
+        if (document.readyState === 'complete') arrancar();
+        else window.addEventListener('load', arrancar, { once: true });
       }
     }
     var dn = document.querySelector('[data-accion="dia-noche"]');

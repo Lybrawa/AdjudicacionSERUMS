@@ -67,3 +67,54 @@ npm run visual               # regresión visual; en Windows usa la imagen de Pl
 | 29 | Usabilidad | 5 personas con el prototipo y con la web | SUS de 75 o más; 90 % halla lo pendiente en menos de 30 s | SC-006, SC-007 |
 
 La evidencia de cada escenario se guarda en `specs/002-interfaz-ux/evidencia/`, como en 001.
+
+## Resultados de la corrida de cierre (T107, 2026-12-16)
+
+Corrida en el equipo de desarrollo con la API de pruebas e2e (datos sintéticos) y, para el acceso, con
+Keycloak de `deploy/docker-compose.dev.yml`. Suite e2e completa (funcional + 3 temas × 2 anchos):
+316 pasan y 4 fallan, todas de `contraste-vidrio` (procesos en claro); tras los arreglos de T098 esa
+prueba pasa entera (24 del personal y 12 del acceso) y no se repitió la suite completa. Los 102
+omitidos son pruebas que no aplican a ese proyecto o el acceso sin `ACCESO_WEB`, corrido aparte. Vitest: 304/304 y cobertura en
+regla. Regresión visual: 72/72 en la imagen de Playwright.
+
+| # | Resultado | Evidencia |
+|---|---|---|
+| 1 | Pasa: stylelint falla y nombra `Oferta.module.css` | `evidencia/q01-estilo-ajeno.txt` |
+| 2 | Pasa: `sin-amarillo` falla con `#f5c400` (tono 48°) | `evidencia/q02-amarillo.txt` |
+| 3 | Pasa: ESLint da error con `<button>` en `src/features`. Las reglas del sistema de diseño pasaron de «warn» a «error» al terminar US5, como decía `eslint.config.js` | `evidencia/q03-componente-suelto.txt` |
+| 4 | Pasa con nota: `--r-m` no aparece en las pantallas de referencia de procesos (las tarjetas de vidrio usan `--r-l`). Con `--r-l` de 28 a 4 px, `visual` falla (claro 360, 1 % de píxeles). Bajo el umbral de 0,1 % (SC-005) pasan cambios chicos, como el color de los enlaces | `evidencia/q04-cambio-visual.txt` |
+| 5 | Pasa: axe 0 fallas A/AA en los 6 proyectos (`accesibilidad`, `tablero`, `acceso`) | suite e2e |
+| 6 | Pasa: contrastes de `tokens.css` en regla | `sin-amarillo` |
+| 7 | Pasa: recorridos de 001 en la suite e2e y 40 escenarios manuales (T079) | `checklists/linea-base-001.md` |
+| 8 | Pasa | `tablero.spec.ts` |
+| 9 | Pasa | `tablero.spec.ts`, `tests/unit/app/secciones.test.ts` |
+| 10 | Pasa | `tablero.spec.ts` |
+| 11 | Pasa | `tablero.spec.ts` (SC-008) |
+| 12 | Pasa | `adaptable.spec.ts` |
+| 13 | Pasa | `temas.spec.ts`, `selector-tema.test.tsx` |
+| 14 | Pasa | `temas.spec.ts` |
+| 15 | Pasa | `accesibilidad.spec.ts` |
+| 16 | Parcial: las regiones `aria-live` existen y anuncian (automático); la escucha con NVDA es T105 (manual) | `accesibilidad.spec.ts` |
+| 17 | Parcial: teclado y filtro activo en pruebas unitarias; la lectura con NVDA es T105 | `tests/unit` (Lista) |
+| 18 | Pasa: 40 000 filas, página, orden y filtro en 200 ms o menos | `tabla-grande.spec.ts` |
+| 19 | Pasa | `zoom.spec.ts` |
+| 20 | Pasa | `movimiento.spec.ts` |
+| 21 | Pasa | `movimiento.spec.ts` |
+| 22 | Pasa: sigue pausado al recargar (web y acceso) | `movimiento.spec.ts`, `acceso.spec.ts` |
+| 23 | Pasa tras arreglos: ver T098 abajo | `contraste-vidrio.spec.ts` |
+| 24 | Pasa: tablero 1,24 s, oferta 1,07 s | `checklists/medidas.md` |
+| 25 | Pasa | `acceso.spec.ts` |
+| 26 | Pasa | `acceso.spec.ts` |
+| 27 | Pasa: logo mientras responde `/me`; entrada en 300 ms o menos | `app.test.tsx`, `movimiento.spec.ts` |
+| 28 | Pasa: aviso de prototipo en la web y en el acceso; sin MINSA, gob.pe ni escudos en `src`, `public` ni el tema (solo un ejemplo de número de resolución en `schema.d.ts`, que no se muestra) | búsqueda en el código |
+| 29 | Pendiente: prueba con personas (T106, manual) | — |
+
+### Lo que encontró T098 y se arregló
+
+- **Enlaces en claro sobre el vidrio más gris** (lista de procesos, sobre la montaña oscura): 2,8–4,4:1.
+  `--acento` en claro pasa de `#2b62d6` a `#183c94` (unos 4,9:1 en el peor punto). El foco y los
+  contadores siguen en `#2b62d6`. El prototipo aprobado conserva el tono anterior.
+- **Anillo de foco de los botones de la cabecera del acceso**: se salía de la curva de la píldora de
+  vidrio y quedaba sobre la foto (1,5:1). Ahora va por dentro del círculo.
+- La prueba misma tenía el percentil al revés (medía el fondo más favorable) y contaba texto solo para
+  lectores de pantalla: corregido antes de medir.

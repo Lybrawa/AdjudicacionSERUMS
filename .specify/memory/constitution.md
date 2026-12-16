@@ -1,3 +1,15 @@
+<!--
+Informe de sincronía (Sync Impact Report)
+- Versión: 1.1.0 → 1.2.0 (MINOR: nueva regla en una sección existente).
+- Cambio: «Flujo de desarrollo y puertas de calidad» exige construir la interfaz con el sistema de
+  diseño de la 002 y pasar sus verificaciones (estilo, regresión visual y accesibilidad en los tres
+  temas). Origen: FR-009 y R-17 de specs/002-interfaz-ux, aprobados por el responsable.
+- Principios cambiados: ninguno. Secciones añadidas o quitadas: ninguna.
+- Plantillas: .specify/templates/plan-template.md ✅ (su verificación contra la constitución ya
+  recorre esta sección); spec-template.md y tasks-template.md ✅ sin cambios.
+- Especificaciones afectadas: 003 a 005 (aún no escritas) heredan la regla.
+- Pendientes: ninguno.
+-->
 # Constitución del Sistema de Adjudicación de Plazas SERUMS
 
 ## Core Principles
@@ -145,6 +157,9 @@ Restricciones del proyecto:
 - El plan MUST incluir una verificación contra esta constitución antes de generar tareas.
 - Una funcionalidad se integra solo si sus pruebas pasan, cumple el mínimo de cobertura del
   principio VI y su evidencia está registrada. La integración continua MUST fallar si no lo cumple.
+- Toda funcionalidad MUST construir su interfaz con el sistema de diseño de la 002 y pasar sus
+  verificaciones (estilo, regresión visual y accesibilidad en los tres temas). La integración
+  continua MUST fallar si alguna no pasa.
 
 ## Governance
 
@@ -157,4 +172,4 @@ Restricciones del proyecto:
 - Cada plan y cada revisión MUST comprobar el cumplimiento de los principios; toda excepción se
   justifica por escrito en el plan.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-12-05
+**Version**: 1.2.0 | **Ratified**: 2026-11-19 | **Last Amended**: 2026-12-16

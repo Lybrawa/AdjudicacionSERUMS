@@ -166,6 +166,12 @@ svg {
   display: none;
 }
 
+/* FR-003a: en la píldora de vidrio el anillo va por dentro del círculo; por fuera, en la curva de la
+   píldora, quedaría sobre la foto sin contraste (T098). */
+.botones .boton-icono:focus-visible {
+  outline-offset: calc(-1 * var(--b-foco));
+}
+
 .boton-icono:hover {
   background: var(--fila-hover);
 }

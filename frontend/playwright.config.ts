@@ -45,7 +45,12 @@ export default defineConfig({
       })),
     ),
     // Regresión visual (R-12): solo en Linux, dentro de la imagen oficial de Playwright.
-    { name: 'visual', testDir: './tests/visual', use: { viewport: { width: 1280, height: 800 } } },
+    {
+      name: 'visual',
+      testDir: './tests/visual',
+      snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
+      use: { viewport: { width: 1280, height: 800 } },
+    },
   ],
   webServer: process.env.WEB_URL
     ? undefined

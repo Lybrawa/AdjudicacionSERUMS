@@ -1,0 +1,6 @@
+frontend\src\features\oferta\_prueba_boton.tsx
+  2:10  error  Use el componente de src/diseno (Boton, Campo, Lista, Tabla, Dialogo…), no la etiqueta nativa  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+salida: 1
