@@ -6,12 +6,16 @@ import { BandejaAvisos } from '../features/integridad/BandejaAvisos';
 import { DetalleProceso } from '../features/procesos/DetalleProceso';
 import { ListaProcesos } from '../features/procesos/ListaProcesos';
 import { Tablero } from '../features/tablero/Tablero';
+import { BorradorInscripcion } from '../features/inscripcion/BorradorInscripcion';
 import { SECCIONES } from './secciones';
 import { SeccionPorProceso } from './SeccionPorProceso';
 
 /** Cada funcionalidad agrega aquí sus rutas; `/tablero` es el inicio del personal (FR-012). */
 export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
   return [
+    ...(usuario.roles.some((rol) => String(rol) === 'postulante')
+      ? [<Route key="borrador-inscripcion" path="inscripcion/:procesoId" element={<BorradorInscripcion />} />]
+      : []),
     <Route key="tablero" path="tablero" element={<Tablero usuario={usuario} />} />,
     <Route key="procesos" path="procesos" element={<ListaProcesos usuario={usuario} />} />,
     <Route key="proceso" path="procesos/:procesoId" element={<DetalleProceso usuario={usuario} />} />,

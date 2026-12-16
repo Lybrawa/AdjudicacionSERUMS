@@ -52,10 +52,13 @@ export function nuevaClaveIdempotencia(): string {
 export interface OpcionesPeticion {
   metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   cuerpo?: unknown;
+  binario?: Blob;
   /** Para subir archivos: se envía tal cual, sin Content-Type JSON. */
   formulario?: FormData;
   /** Versión del proceso vista por el usuario (If-Match, R-09). */
   version?: number;
+  soloCrear?: boolean;
+  recibirVersion?: (version: number) => void;
   /** Clave de idempotencia; si no se da, se genera una por operación. */
   claveIdempotencia?: string;
   consulta?: Record<string, string | number | undefined>;
@@ -77,6 +80,9 @@ export async function peticion<T>(ruta: string, op: OpcionesPeticion = {}): Prom
   let cuerpo: BodyInit | undefined;
   if (op.formulario) {
     cuerpo = op.formulario;
+  } else if (op.binario) {
+    cabeceras['Content-Type'] = 'application/pdf';
+    cuerpo = op.binario;
   } else if (op.cuerpo !== undefined) {
     cabeceras['Content-Type'] = 'application/json';
     cuerpo = JSON.stringify(op.cuerpo);
@@ -88,6 +94,8 @@ export async function peticion<T>(ruta: string, op: OpcionesPeticion = {}): Prom
     }
   }
   if (op.version !== undefined) cabeceras['If-Match'] = `"${op.version}"`;
+
+  if (op.soloCrear) cabeceras['If-None-Match'] = '*';
 
   let url = BASE_API + ruta;
   if (op.consulta) {
@@ -112,6 +120,8 @@ export async function peticion<T>(ruta: string, op: OpcionesPeticion = {}): Prom
     if (r.status === 401 && ruta !== '/me') alCerrarseLaSesion?.(error.codigo);
     throw error;
   }
+  const version = r.headers.get('ETag')?.match(/^"(\d+)"$/);
+  if (version) op.recibirVersion?.(Number(version[1]));
   if (r.status === 204) return undefined as T;
   const tipo = r.headers.get('Content-Type') ?? '';
   if (tipo.includes('json')) return (await r.json()) as T;

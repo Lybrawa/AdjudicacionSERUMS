@@ -29,6 +29,18 @@ go -C backend run ./cmd/api
 npm --prefix frontend run dev -- --strictPort
 ```
 
+## Probar el borrador local
+
+Aplicar las migraciones de la rama en la base aislada. Crear una cuenta sintética de Keycloak con el rol de reino `postulante` y asociar su nombre de usuario a un documento sintético del padrón aprobado. Con el usuario dueño del esquema, insertar esa asociación en `identidad_postulante` con `usuario`, `tipo_documento` y `numero_documento`. La API solo lee las asociaciones y el navegador nunca elige a qué documento pertenece la sesión.
+
+En un proceso con la inscripción abierta, iniciar sesión como ese postulante y abrir `/inscripcion/<UUID-del-proceso>`. Comprobar que solo aparecen las profesiones del titular y que el documento se muestra enmascarado. Elegir profesión, ingresar correo o celular sintéticos y guardar. Recargar la página y verificar que el borrador conserva los datos. Probar la misma ruta con otra cuenta y comprobar que no puede leer el perfil ni el borrador del titular.
+## Probar los PDF y el cargo en local
+
+Configurar tres variables en el entorno del backend. Usar dos directorios privados absolutos distintos para `INSCRIPCION_PDF_COPIA_1` e `INSCRIPCION_PDF_COPIA_2`. Generar una semilla aleatoria de 32 bytes en base64 para `INSCRIPCION_CARGO_SEMILLA` y guardarla en el archivo de entorno local ignorado por Git. Mantenerla entre reinicios. Usar una clave distinta de la empleada para la página pública. Arrancar ClamAV y comprobar su disponibilidad antes de cargar archivos.
+
+Como postulante sintético, guardar el borrador con un correo de prueba, cargar colegiatura y PPP como PDF de hasta 1 MB decimal y esperar la validación de ambos. Marcar por separado la declaración de veracidad y la autorización del correo. Confirmar la inscripción, descargar el cargo y recargar la pantalla para comprobar que conserva el identificador y la hora. El cargo incorpora una firma Ed25519 académica sobre sus datos y las huellas de los PDF.
+
+Los dos directorios simulan los proveedores durante la prueba. Las integraciones con R2 y B2 y el procesamiento de las verificaciones externas se prueban por separado cuando estén configurados. Si el antivirus no responde, la carga local devuelve un error recuperable y se vuelve a intentar desde la pantalla.
 ## Recorridos de aceptación
 
 Antes de confirmar una inscripción de prueba, omitir la autorización del correo con la declaración de veracidad ya marcada. Comprobar que el envío se bloquea. Autorizar el correo, confirmar y comprobar que el registro conserva la fecha y la versión de la autorización. El envío del aviso se simula.

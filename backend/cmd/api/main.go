@@ -71,8 +71,13 @@ func ejecutar() error {
 	}
 	// Raíz de composición (ADR 0001): los casos de uso se unen aquí con sus adaptadores.
 	cargas := composicion.NuevoServicioCargas(pool, cif, escaner)
+	documentos, err := documentosLocales(pool, cif, escaner)
+	if err != nil {
+		return fmt.Errorf("configurar carga de inscripción: %w", err)
+	}
 	h, err := composicion.NuevoServidor(composicion.Dependencias{
-		Pool: pool, Cifrador: cif, BFF: bff, Firmante: firmante, Publico: destino,
+		DocumentosInscripcion: documentos,
+		Pool:                  pool, Cifrador: cif, BFF: bff, Firmante: firmante, Publico: destino,
 		Antivirus: escaner, Cargas: cargas, Sesiones: almacen,
 		Config: httpapi.ConfigServidor{Limites: httpapi.ConfigLimite{
 			UsuarioRPS: cfg.LimiteUsuarioRPS, CargasPorMinuto: cfg.LimiteCargasPorMinuto, IPRPS: cfg.LimiteIPRPS,

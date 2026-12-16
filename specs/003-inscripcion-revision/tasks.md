@@ -31,9 +31,10 @@ Implementar un recorrido con expedientes sintéticos y desplegar la prueba de co
 
 - [ ] T009 [US2] Cubrir identidad, profesión única, fechas, validaciones y doble copia con fallos y reintentos en backend/internal/inscripcion/casosdeuso/recepcion_test.go y backend/tests/integracion/.
 - [ ] T010 [US2] Implementar perfil del padrón, borrador, contacto y pruebas de documentos PDF mediante antivirus, almacenamiento cifrado R2/B2 y tope de 1 MB decimal por PDF en el perfil de demostración. Usar backend/internal/inscripcion/ y backend/internal/antivirus/.
-- [ ] T011 [US2] Persistir consentimiento independiente, cargo inmutable con firma académica, asociación a ambas copias y trabajo de verificación en una transacción. Resolver intentos simultáneos por persona y proceso en backend/internal/inscripcion/postgres/recepcion.go.
-- [ ] T012 [US2] Exponer perfil, borrador, adjuntos, confirmación y cargo en backend/internal/httpapi/inscripcion.go y conectar el recorrido en frontend/src/features/inscripcion/ y frontend/src/app/rutas.tsx.
+- [x] T011 [US2] Persistir consentimiento independiente, cargo inmutable con firma académica, asociación a ambas copias y trabajo de verificación en una transacción. Resolver intentos simultáneos por persona y proceso en backend/internal/inscripcion/postgres/documentos.go.
+- [x] T012 [US2] Exponer perfil, borrador, adjuntos, confirmación y cargo en backend/internal/httpapi/documentos_inscripcion.go y backend/internal/httpapi/borrador_inscripcion.go y conectar el recorrido en frontend/src/features/inscripcion/ y frontend/src/app/rutas.tsx.
 
+**Avance parcial de US2.** Perfil, borrador, carga de PDF, autorización y cargo firmado verificados en local. Las pruebas de PostgreSQL y los directorios aislados cubren cifrado, rechazo ante falta de réplica y emisión idempotente. T010 sigue abierta hasta conectar los proveedores R2 y B2. La verificación externa queda registrada como pendiente de procesamiento.
 ## Fase 5 · US3, revisar y observar
 
 **Prueba independiente** Los expedientes se asignan automáticamente, el Revisor registra observaciones y las cuentas sin asignación carecen de acceso.

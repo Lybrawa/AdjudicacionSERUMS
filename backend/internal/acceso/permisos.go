@@ -21,6 +21,7 @@ type Accion string
 // Acciones de la funcionalidad 001.
 const (
 	AccionSesion               Accion = "SESION"
+	AccionBorradorInscripcion  Accion = "BORRADOR_INSCRIPCION"
 	AccionProcesoConsultar     Accion = "PROCESO_CONSULTAR"
 	AccionProcesoCrear         Accion = "PROCESO_CREAR"
 	AccionConfiguracionGuardar Accion = "CONFIGURACION_GUARDAR"
@@ -64,6 +65,7 @@ var (
 // comprueba cada servicio.
 var Permisos = map[Accion][]string{
 	AccionSesion:               RolesConocidos,
+	AccionBorradorInscripcion:  {RolPostulante},
 	AccionProcesoConsultar:     todos,
 	AccionProcesoCrear:         soloAdmin,
 	AccionConfiguracionGuardar: soloAdmin,
