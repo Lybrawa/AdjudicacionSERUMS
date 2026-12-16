@@ -18,6 +18,13 @@ var RolesConocidos = []string{RolAdministrador, RolAprobador, RolInstitucion, Ro
 // Accion es el permiso que declara cada ruta.
 type Accion string
 
+const (
+	AccionBandejaInscripcion   Accion = "BANDEJA_INSCRIPCION"
+	AccionRevisarInscripcion   Accion = "REVISAR_INSCRIPCION"
+	AccionReasignarInscripcion Accion = "REASIGNAR_INSCRIPCION"
+	AccionLeerPDFInscripcion   Accion = "LEER_PDF_INSCRIPCION"
+)
+
 // Acciones de la funcionalidad 001.
 const (
 	AccionSesion               Accion = "SESION"
@@ -64,6 +71,10 @@ var (
 // Las reglas que dependen del dato (autor ≠ aprobador, institución propia, tipo de archivo) las
 // comprueba cada servicio.
 var Permisos = map[Accion][]string{
+	AccionBandejaInscripcion:   {RolRevisor, RolAdministrador},
+	AccionRevisarInscripcion:   {RolRevisor},
+	AccionReasignarInscripcion: soloAdmin,
+	AccionLeerPDFInscripcion:   {RolRevisor, RolPostulante},
 	AccionSesion:               RolesConocidos,
 	AccionBorradorInscripcion:  {RolPostulante},
 	AccionProcesoConsultar:     todos,

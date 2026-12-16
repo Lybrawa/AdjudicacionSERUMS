@@ -99,6 +99,9 @@
     }
   ],
   "users": [
+    {"emailVerified":true,"enabled":true,"credentials":[{"value":"${KC_DEV_PASSWORD}","type":"password","temporary":false}],"email":"revisor1@ejemplo.test","realmRoles":["revisor"],"username":"revisor1","lastName":"Prueba","firstName":"revisor1"},
+    {"emailVerified":true,"enabled":true,"credentials":[{"value":"${KC_DEV_PASSWORD}","type":"password","temporary":false}],"email":"revisor2@ejemplo.test","realmRoles":["revisor"],"username":"revisor2","lastName":"Prueba","firstName":"revisor2"},
+    {"emailVerified":true,"enabled":true,"credentials":[{"value":"${KC_DEV_PASSWORD}","type":"password","temporary":false}],"email":"revisor3@ejemplo.test","realmRoles":["revisor"],"username":"revisor3","lastName":"Prueba","firstName":"revisor3"},
     {
       "username": "admin1",
       "enabled": true,

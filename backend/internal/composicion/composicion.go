@@ -93,6 +93,7 @@ func NuevoServidor(d Dependencias) (http.Handler, error) {
 		extensiones = append(extensiones, func(s *httpapi.Servidor) {
 			httpapi.RegistrarAperturaInscripcion(s, inscripcioncu.Aperturas{Procesos: s.Dep.Servicios.Procesos, Verificador: s.Integridad, Repo: inscripcionpg.Aperturas{Pool: d.Pool}})
 			httpapi.RegistrarPostulantes(s, inscripcioncu.Postulantes{Repo: inscripcionpg.Postulantes{Pool: d.Pool, Cifrador: d.Cifrador}})
+			httpapi.RegistrarRevisionInscripcion(s, inscripcioncu.Revisores{Repo: inscripcionpg.Revisores{Pool: d.Pool}})
 			if d.DocumentosInscripcion != nil {
 				httpapi.RegistrarDocumentosInscripcion(s, *d.DocumentosInscripcion)
 			}
@@ -106,6 +107,7 @@ func NuevoServidor(d Dependencias) (http.Handler, error) {
 func SegundoPlano(pool *pgxpool.Pool, sesiones *accesopg.Almacen) *httpapi.SegundoPlano {
 	return &httpapi.SegundoPlano{Tareas: []httpapi.Tarea{
 		{Nombre: "purgar-sesiones", Cada: 10 * time.Minute, Ejecutar: sesiones.Purgar},
+		{Nombre: "repartir-revision-inscripcion", Cada: 15 * time.Second, Ejecutar: inscripcionpg.Reparto{Pool: pool}.AtenderPendientes},
 		{Nombre: "purgar-idempotencia", Cada: time.Hour, Ejecutar: httpapipg.Idempotencia{Pool: pool}.Purgar},
 	}}
 }

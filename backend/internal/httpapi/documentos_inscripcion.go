@@ -16,6 +16,18 @@ import (
 
 func RegistrarDocumentosInscripcion(s *Servidor, d casosdeuso.Documentos) {
 	const ruta = "/procesos/{procesoId}/expedientes/{expedienteId}"
+	s.Ruta("GET "+ruta+"/archivos/{documentoId}", acceso.AccionLeerPDFInscripcion, func(w http.ResponseWriter, r *http.Request) {
+		a, _ := accionDocumental(s, w, r, "DESCARGAR_PDF_INSCRIPCION", false)
+		roles := acceso.SesionDe(r.Context()).Roles
+		pdf, err := d.Repo.Archivo(r.Context(), a, r.PathValue("documentoId"), acceso.TieneRol(roles, acceso.RolPostulante), acceso.TieneRol(roles, acceso.RolRevisor))
+		if err != nil {
+			errorDocumental(s, w, r, err, a)
+			return
+		}
+		w.Header().Set("Content-Type", "application/pdf")
+		w.Header().Set("Content-Disposition", "attachment; filename=serums-documento.pdf")
+		_, _ = w.Write(pdf)
+	})
 	s.Ruta("PUT "+ruta+"/documentos/{tipo}", acceso.AccionBorradorInscripcion, func(w http.ResponseWriter, r *http.Request) {
 		a, ok := accionDocumental(s, w, r, "ADJUNTAR_PDF_INSCRIPCION", true)
 		if !ok {
@@ -45,6 +57,26 @@ func RegistrarDocumentosInscripcion(s *Servidor, d casosdeuso.Documentos) {
 			return
 		}
 		recibo, version, err := d.Confirmar(r.Context(), a, c)
+		if err != nil {
+			errorDocumental(s, w, r, err, a)
+			return
+		}
+		w.Header().Set("ETag", strconv.Quote(strconv.Itoa(version)))
+		EscribirJSON(w, http.StatusOK, recibo)
+	}, RutaIdempotenciaPropia)
+	s.Ruta("POST "+ruta+"/subsanacion", acceso.AccionBorradorInscripcion, func(w http.ResponseWriter, r *http.Request) {
+		a, ok := accionDocumental(s, w, r, "SUBSANAR_INSCRIPCION", true)
+		if !ok {
+			return
+		}
+		var envio struct {
+			Documentos []string `json:"documentos"`
+		}
+		if err := LeerJSON(r, &envio); err != nil {
+			errorDocumental(s, w, r, err, a)
+			return
+		}
+		recibo, version, err := d.Repo.Subsanar(r.Context(), a, envio.Documentos)
 		if err != nil {
 			errorDocumental(s, w, r, err, a)
 			return

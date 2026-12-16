@@ -26,14 +26,16 @@ type Copia interface {
 }
 
 type FirmanteCargo interface {
+	Constancia(id, proceso, expediente, profesion, colegiatura, ppp string, instante time.Time) ([]byte, error)
 	Cargo(id, proceso, expediente, profesion, colegiatura, ppp string, instante time.Time) ([]byte, error)
 }
 
 type Documentos struct {
-	Pool               *pgxpool.Pool
-	Cifrador           *plataforma.Cifrador
-	Principal, Replica Copia
-	Firma              FirmanteCargo
+	Pool                *pgxpool.Pool
+	Cifrador            *plataforma.Cifrador
+	Principal, Replica  Copia
+	Firma               FirmanteCargo
+	SimularVerificacion bool
 }
 
 func (d Documentos) VerificarTitular(ctx context.Context, a casosdeuso.AccionExpediente) error {
@@ -109,15 +111,18 @@ func (d Documentos) GuardarArchivo(ctx context.Context, a casosdeuso.AccionExped
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if _, _, err = editable(ctx, tx, p, a); err != nil {
-			return err
-		}
 		var emitido bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM cargo_inscripcion WHERE expediente_id=$1)`, a.Expediente).Scan(&emitido); err != nil {
 			return err
 		}
+		tabla := "archivo_actual_inscripcion"
 		if emitido {
-			return proceso.Conflicto("INSCRIPCION_CONFIRMADA", "Los PDF confirmados no se pueden reemplazar")
+			if _, err = ventanaReemplazo(ctx, tx, p, a, tipo); err != nil {
+				return err
+			}
+			tabla = "reemplazo_inscripcion"
+		} else if _, _, err = editable(ctx, tx, p, a); err != nil {
+			return err
 		}
 		archivo = casosdeuso.Archivo{ID: uuid.NewSHA1(uuid.NameSpaceOID, []byte(a.Expediente+"|"+tipo+"|"+a.Clave+"|"+digest)).String(), Tipo: tipo, Estado: "VALIDADO"}
 		cifrado := d.Cifrador.Cifrar(contenido)
@@ -127,11 +132,16 @@ func (d Documentos) GuardarArchivo(ctx context.Context, a casosdeuso.AccionExped
 		if err = d.Replica.Poner(ctx, archivo.ID, cifrado); err != nil {
 			return casosdeuso.ErrCustodia
 		}
+		if emitido {
+			if _, err = ventanaReemplazo(ctx, tx, p, a, tipo); err != nil {
+				return err
+			}
+		}
 		if _, err = tx.Exec(ctx, `INSERT INTO documento_inscripcion (id,expediente_id,tipo,sha256,bytes,clave_carga)
             VALUES ($1,$2,$3,$4,$5,$6)`, archivo.ID, a.Expediente, tipo, digest, len(contenido), a.Clave); err != nil {
 			return err
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO archivo_actual_inscripcion (expediente_id,tipo,documento_id)
+		if _, err = tx.Exec(ctx, `INSERT INTO `+tabla+` (expediente_id,tipo,documento_id)
             VALUES ($1,$2,$3) ON CONFLICT (expediente_id,tipo) DO UPDATE SET documento_id=excluded.documento_id`,
 			a.Expediente, tipo, archivo.ID); err != nil {
 			return err
@@ -212,6 +222,17 @@ func (d Documentos) Confirmar(ctx context.Context, a casosdeuso.AccionExpediente
 		if err != nil {
 			return err
 		}
+		if d.SimularVerificacion {
+			var impedimento bool
+			err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM respuesta_simulada_inscripcion WHERE usuario=$1 AND resultado='IMPEDIMENTO')",
+				a.Actor.Usuario).Scan(&impedimento)
+			if err != nil {
+				return err
+			}
+			if impedimento {
+				return proceso.Conflicto("IMPEDIMENTO_CONFIRMADO", "Una verificación confirmó un impedimento. Consulte a la mesa de ayuda del proceso.")
+			}
+		}
 		files, err := archivosCargo(ctx, tx, a.Expediente)
 		if err != nil {
 			return err
@@ -257,6 +278,12 @@ func (d Documentos) Confirmar(ctx context.Context, a casosdeuso.AccionExpediente
             SELECT $1, fuente FROM unnest(ARRAY['identidad','título','colegiatura','antecedentes','impedimentos']) AS fuente`, a.Expediente); err != nil {
 			return err
 		}
+		if err = encolarAviso(ctx, tx, a.Expediente, "INSCRITO"); err != nil {
+			return err
+		}
+		if err = repartirPendientes(ctx, tx, a.Proceso); err != nil {
+			return err
+		}
 		if err = tx.QueryRow(ctx, "UPDATE expediente_inscripcion SET version=version+1 WHERE id=$1 RETURNING version", a.Expediente).Scan(&version); err != nil {
 			return err
 		}
@@ -274,7 +301,7 @@ func (d Documentos) Cargo(ctx context.Context, a casosdeuso.AccionExpediente, id
 			return err
 		}
 		var cifrado []byte
-		err := tx.QueryRow(ctx, "SELECT datos_cifrados FROM cargo_inscripcion WHERE id=$1 AND expediente_id=$2", id, a.Expediente).Scan(&cifrado)
+		err := tx.QueryRow(ctx, `SELECT datos_cifrados FROM cargo_inscripcion WHERE id=$1 AND expediente_id=$2 UNION ALL SELECT datos_cifrados FROM subsanacion_inscripcion WHERE id=$1 AND expediente_id=$2`, id, a.Expediente).Scan(&cifrado)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return proceso.NoEncontrado("CARGO_NO_ENCONTRADO", "El cargo no existe")
 		}

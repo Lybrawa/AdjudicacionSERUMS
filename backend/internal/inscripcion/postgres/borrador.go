@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"serums/backend/internal/inscripcion"
 	"serums/backend/internal/inscripcion/casosdeuso"
 	"serums/backend/internal/padron"
 	"serums/backend/internal/plataforma"
@@ -92,6 +93,65 @@ func (a Postulantes) Borrador(ctx context.Context, id, usuario string) (casosdeu
 	}
 	r.Clase = "INSCRIPCION"
 	borrador.Recepcion = &r
+	err = a.Pool.QueryRow(ctx, `SELECT resultado,COALESCE(causal,''),COALESCE(ppp,'')
+		FROM dictamen_inscripcion WHERE expediente_id=$1`, borrador.ID).
+		Scan(&borrador.Dictamen.Resultado, &borrador.Dictamen.Causal, &borrador.Dictamen.PPP)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return borrador, err
+	}
+	pendientes, err := a.Pool.Query(ctx, "SELECT fuente FROM verificacion_inscripcion WHERE expediente_id=$1 AND estado='PENDIENTE' ORDER BY fuente", borrador.ID)
+	if err != nil {
+		return borrador, err
+	}
+	borrador.Pendientes, err = pgx.CollectRows(pendientes, pgx.RowTo[string])
+	if err != nil {
+		return borrador, err
+	}
+	var asignacion string
+	var ventana inscripcion.Periodo
+	err = a.Pool.QueryRow(ctx, `SELECT d.asignacion_id,h.inicio,h.fin FROM devolucion_inscripcion d
+        JOIN expediente_inscripcion e ON e.id=d.expediente_id
+        JOIN apertura_inscripcion ap ON ap.proceso_id=e.proceso_id
+        JOIN hito_cronograma h ON h.configuracion_version_id=ap.configuracion_id AND h.hito='SUBSANACION_OBSERVACIONES'
+        WHERE d.expediente_id=$1`, borrador.ID).Scan(&asignacion, &ventana.Inicio, &ventana.Fin)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return borrador, nil
+	}
+	if err != nil {
+		return borrador, err
+	}
+	lista, err := ultimasRevisiones(ctx, a.Pool, asignacion)
+	if err != nil {
+		return borrador, err
+	}
+	for _, v := range lista {
+		if v.Decision == casosdeuso.Observado {
+			v.Decision = ""
+			borrador.Observaciones = append(borrador.Observaciones, v)
+		}
+	}
+	borrador.VentanaSubsanacion = &ventana
+	var recibo casosdeuso.Recepcion
+	recibo.Clase = "SUBSANACION"
+	err = a.Pool.QueryRow(ctx, "SELECT id,emitido_en FROM subsanacion_inscripcion WHERE expediente_id=$1", borrador.ID).Scan(&recibo.ID, &recibo.Instante)
+	if err == nil {
+		borrador.Constancia = &recibo
+		borrador.Observaciones = nil
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return borrador, err
+	} else if borrador.Dictamen.Resultado == "" {
+		if err = a.Pool.QueryRow(ctx, "SELECT clock_timestamp()>=$1::timestamptz AND clock_timestamp()<$2::timestamptz", ventana.Inicio, ventana.Fin).Scan(&borrador.PuedeSubsanar); err != nil {
+			return borrador, err
+		}
+		filas, err := a.Pool.Query(ctx, "SELECT documento_id,tipo,'VALIDADO' FROM reemplazo_inscripcion WHERE expediente_id=$1", borrador.ID)
+		if err != nil {
+			return borrador, err
+		}
+		borrador.Reemplazos, err = pgx.CollectRows(filas, pgx.RowToStructByPos[casosdeuso.Archivo])
+		if err != nil {
+			return borrador, err
+		}
+	}
 	return borrador, nil
 }
 

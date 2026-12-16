@@ -32,11 +32,18 @@ type Datos struct {
 }
 
 type Borrador struct {
-	ID        string
-	Datos     Datos
-	Version   int
-	Archivos  []Archivo
-	Recepcion *Recepcion
+	Reemplazos         []Archivo
+	Constancia         *Recepcion
+	PuedeSubsanar      bool
+	ID                 string
+	Datos              Datos
+	Version            int
+	Archivos           []Archivo
+	Dictamen           Decision
+	Pendientes         []string
+	Recepcion          *Recepcion
+	Observaciones      []Revision
+	VentanaSubsanacion *inscripcion.Periodo
 }
 
 type RepositorioPostulante interface {

@@ -15,6 +15,7 @@ import (
 	"serums/backend/internal/inscripcion/casosdeuso"
 	"serums/backend/internal/inscripcion/documental"
 	inscripcionpg "serums/backend/internal/inscripcion/postgres"
+	"serums/backend/internal/proceso"
 	"serums/backend/tests/testutil"
 )
 
@@ -81,7 +82,7 @@ func TestPDFDosCopiasYCargoUnico(t *testing.T) {
 		t.Fatalf("el PDF sintético debe ser válido: %v", err)
 	}
 	servicio := casosdeuso.Documentos{
-		Repo:    inscripcionpg.Documentos{Pool: b.API, Cifrador: cif, Principal: principal, Replica: replica, Firma: firma},
+		Repo:    inscripcionpg.Documentos{Pool: b.API, Cifrador: cif, Principal: principal, Replica: replica, Firma: firma, SimularVerificacion: true},
 		Escaner: &antivirus.Simulado{}, ValidarPDF: documental.ValidarPDF,
 	}
 	a := casosdeuso.AccionExpediente{Proceso: id, Expediente: exp.ID, Version: exp.Version, Clave: "colegiatura",
@@ -119,6 +120,13 @@ func TestPDFDosCopiasYCargoUnico(t *testing.T) {
 		t.Fatalf("cargo persistido prematuramente: %d %v", n, err)
 	}
 	replica.caida = false
+	b.EjecutarSQL(t, "INSERT INTO respuesta_simulada_inscripcion(usuario,fuente,resultado) VALUES ('titular.prueba','impedimentos','IMPEDIMENTO')")
+	if _, _, err := servicio.Confirmar(ctx, a, confirmar); err == nil {
+		t.Fatal("emitió cargo con impedimento confirmado")
+	} else if rechazo, ok := proceso.ComoRechazo(err); !ok || rechazo.Codigo != "IMPEDIMENTO_CONFIRMADO" {
+		t.Fatalf("rechazo inesperado: %v", err)
+	}
+	b.EjecutarSQL(t, "DELETE FROM respuesta_simulada_inscripcion WHERE usuario='titular.prueba'")
 	type resultado struct {
 		cargo casosdeuso.Recepcion
 		err   error
@@ -147,6 +155,7 @@ func TestPDFDosCopiasYCargoUnico(t *testing.T) {
 	if err != nil || documental.ValidarPDF(ctx, pdf) != nil {
 		t.Fatalf("cargo ilegible: %v", err)
 	}
+	probarSubsanacionYCierre(t, b, servicio, repo, a, r, ejemplo)
 	a.Actor.Usuario = "otra.prueba"
 	if _, err := servicio.Repo.Cargo(ctx, a, r.ID); err == nil {
 		t.Fatal("una cuenta ajena descargó el cargo")

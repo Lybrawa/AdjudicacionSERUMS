@@ -7,7 +7,7 @@ export type TipoPDF = 'COLEGIATURA' | 'PPP';
 export type ArchivoInscripcion = { documentoId: string; tipo: TipoPDF };
 export type CargoInscripcion = { recepcionId: string; instante: string };
 
-const TIPOS: {tipo: TipoPDF; nombre: string}[] = [
+export const TIPOS: {tipo: TipoPDF; nombre: string}[] = [
   { tipo: 'COLEGIATURA', nombre: 'Constancia de colegiatura' },
   { tipo: 'PPP', nombre: 'Constancia del promedio ponderado promocional (PPP)' },
 ];

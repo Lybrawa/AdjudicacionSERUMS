@@ -1,6 +1,6 @@
 # Guía de validación de la 003
 
-Guía para la implementación futura. La fase de planificación solo permite comprobar los documentos y contratos. Los escenarios requieren que existan las funciones y datos de ensayo de la 003. No registrar como superada una prueba que todavía no se ejecutó.
+Los recorridos locales usan datos sintéticos. La tabla de aceptación incluye escenarios para los que aún faltan funciones o infraestructura. Registrar el resultado observado de cada ensayo.
 
 ## Preparación aislada
 
@@ -40,7 +40,39 @@ Configurar tres variables en el entorno del backend. Usar dos directorios privad
 
 Como postulante sintético, guardar el borrador con un correo de prueba, cargar colegiatura y PPP como PDF de hasta 1 MB decimal y esperar la validación de ambos. Marcar por separado la declaración de veracidad y la autorización del correo. Confirmar la inscripción, descargar el cargo y recargar la pantalla para comprobar que conserva el identificador y la hora. El cargo incorpora una firma Ed25519 académica sobre sus datos y las huellas de los PDF.
 
-Los dos directorios simulan los proveedores durante la prueba. Las integraciones con R2 y B2 y el procesamiento de las verificaciones externas se prueban por separado cuando estén configurados. Si el antivirus no responde, la carga local devuelve un error recuperable y se vuelve a intentar desde la pantalla.
+Los dos directorios simulan los proveedores durante la prueba. Las integraciones con R2 y B2 se prueban cuando estén configuradas. Si el antivirus no responde, la carga local devuelve un error recuperable y se vuelve a intentar desde la pantalla.
+## Probar la revisión documental en local
+
+Usar el reino de desarrollo con las cuentas sintéticas `revisor1`, `revisor2` y `revisor3`. Si Keycloak ya tenía el reino, configurar estas cuentas y el rol de revisor en ese entorno aislado. Como dueño del esquema ejecutar `INSERT INTO revisor_inscripcion (usuario) VALUES ('revisor1'), ('revisor2'), ('revisor3') ON CONFLICT DO NOTHING`. La habilitación en la base de datos complementa el rol que entrega Keycloak.
+
+Con expedientes confirmados y el hito de revisión inicial en curso, entrar como Revisor y abrir el proceso desde el tablero. Descargar los dos PDF, marcar cada uno como conforme u observado y usar una causal y una explicación cuando corresponda. Repetir el intento de devolución con una sola revisión para comprobar que se bloquea. Tras devolver con ambos documentos revisados, entrar como postulante y consultar la observación y la ventana común. La devolución se registra en el expediente. La API registra un aviso en la misma transacción y simula su entrega al correo autorizado en un buzón cifrado local.
+
+Desde el último paso del proceso, el Administrador puede gestionar asignaciones. Reasignar con un motivo y comprobar que el revisor anterior pierde el acceso. Con los dos directorios documentales locales, hacer la prueba de descarga ante la indisponibilidad de una sola copia. Las huellas se cotejan antes de entregar el archivo.
+## Probar verificaciones simuladas y dictamen
+
+En el entorno de desarrollo, asignar `INSCRIPCION_VERIFICACIONES_SIMULADAS=true` al backend y reiniciarlo. Como dueño del esquema, cargar respuestas para un usuario sintético ya registrado en `identidad_postulante`, sustituyendo el usuario del ejemplo.
+
+```sql
+INSERT INTO respuesta_simulada_inscripcion (usuario, fuente, resultado)
+SELECT 'postulante-de-prueba', fuente, 'FAVORABLE'
+FROM unnest(ARRAY['identidad', 'título', 'colegiatura', 'antecedentes', 'impedimentos']) AS fuente
+ON CONFLICT (usuario, fuente) DO UPDATE SET resultado = EXCLUDED.resultado;
+```
+
+Para simular una caída, dejar una fuente sin fila o configurarla como `INDISPONIBLE` antes de confirmar un expediente nuevo. Confirmar que se emite el cargo, que la consulta sigue pendiente y que no se puede declarar Apto. Cambiar esa respuesta a `FAVORABLE` y esperar el reintento, que se espacia hasta cinco minutos. Actualizar la bandeja, marcar ambos PDF conformes y registrar el PPP acreditado para emitir Apto. El titular puede consultar el dictamen y conservar su cargo inicial.
+
+Ensayar el impedimento con dos expedientes de prueba nuevos. Una respuesta `IMPEDIMENTO` disponible antes de la confirmación bloquea la emisión del cargo. Si se carga después de emitir el cargo y antes de resolver la consulta pendiente, el revisor puede emitir No apto con fundamento cuando el cronograma admita el dictamen. Las respuestas ya resueltas permanecen registradas.
+
+## Completar la subsanación y el cierre en local
+
+Aplicar las migraciones hasta `00020_subsanacion_cierre.sql`. Durante la ventana de subsanación, volver a abrir el expediente como titular. Guardar los reemplazos de los PDF observados y confirmar el conjunto. Se puede consultar el cargo inicial y descargar la constancia de subsanación por separado. Los mensajes de prueba quedan cifrados en `aviso_inscripcion`. Para verificar los intentos, consultar únicamente `evento`, `intentos` y `enviado_en`.
+
+Al terminar la ventana, abrir el expediente subsanado como revisor y evaluar los PDF vigentes antes de la publicación definitiva. Registrar el PPP para Apto o fundamentar la corrección insuficiente. Si el postulante dejó vencer la ventana, registrar la causal de vencimiento en la bandeja de observados.
+
+Como administrador, abrir el último paso del proceso y pulsar **Actualizar totales**. Al terminar la inscripción y resolverse todas las verificaciones y dictámenes, confirmar **Cerrar revisión**. La operación genera una entrega interna para la 004 que se consulta con `EntregaParaMerito` por proceso y versión. La entrega incluye solo aptos.
+
+Para reproducir el recorrido automatizado desde `backend` con Docker activo, ejecutar `go test ./internal/inscripcion/postgres -run TestPDFDosCopiasYCargoUnico -count=1`.
+
 ## Recorridos de aceptación
 
 Antes de confirmar una inscripción de prueba, omitir la autorización del correo con la declaración de veracidad ya marcada. Comprobar que el envío se bloquea. Autorizar el correo, confirmar y comprobar que el registro conserva la fecha y la versión de la autorización. El envío del aviso se simula.

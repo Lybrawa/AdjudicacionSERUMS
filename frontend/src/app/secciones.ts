@@ -46,6 +46,8 @@ export const NOMBRES_ROL: Record<string, string> = {
   aprobador_digep: 'Aprobador DIGEP',
   institucion_ofertante: 'Institución ofertante',
   auditor: 'Auditor (solo lectura)',
+  revisor: 'Revisor documental',
+  postulante: 'Postulante',
 };
 
 /** Orden de los roles para elegir el tablero cuando el usuario tiene varios (FR-012). */

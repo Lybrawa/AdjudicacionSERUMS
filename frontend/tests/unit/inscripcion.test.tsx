@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,7 +11,7 @@ function presentar() {
   const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={consultas}>
-      <Apertura procesoId="proceso-prueba" version={7} />
+      <MemoryRouter><Apertura procesoId="proceso-prueba" version={7} /></MemoryRouter>
     </QueryClientProvider>,
   );
 }

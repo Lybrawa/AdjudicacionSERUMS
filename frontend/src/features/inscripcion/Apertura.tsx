@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { peticion } from '../../api/cliente';
 import { useConsulta, useOperacion } from '../../api/consultas';
-import { Aviso, Boton, Dialogo, Estado, MensajeProblema, Tarjeta } from '../../diseno';
+import { Aviso, Boton, BotonEnlace, Dialogo, Estado, MensajeProblema, Tarjeta } from '../../diseno';
+import { Cierre } from './Cierre';
 import { claves } from '../procesos/api';
 
 type EstadoApertura = { abiertaEn: string | null };
@@ -20,7 +21,11 @@ export function Apertura({ procesoId, version }: { procesoId: string; version: n
   return (
     <Tarjeta titulo="Inscripción de postulantes" nivel={3} vidrio>
       {abiertaEn ? (
-        <Aviso tono="exito">Apertura registrada el {fechaLima.format(new Date(abiertaEn))} (hora de Lima).</Aviso>
+        <div className="pila">
+          <Aviso tono="exito">Apertura registrada el {fechaLima.format(new Date(abiertaEn))} (hora de Lima).</Aviso>
+          <div><BotonEnlace a={'/revision-inscripcion/' + procesoId}>Gestionar asignaciones de revisión</BotonEnlace></div>
+          <Cierre procesoId={procesoId} version={version} />
+        </div>
       ) : estado.isPending ? (
         <Estado tipo="cargando" mensaje="Consultando el estado de la inscripción…" />
       ) : estado.error ? (

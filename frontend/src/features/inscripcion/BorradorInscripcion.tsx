@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
-import { ErrorApi, peticion } from '../../api/cliente';
+import { Subsanacion } from './Subsanacion';
+import { ErrorApi, peticion, urlDescarga } from '../../api/cliente';
 import { useConsulta, useOperacion } from '../../api/consultas';
-import { Aviso, Boton, Campo, Estado, MensajeProblema, Tarjeta } from '../../diseno';
+import { Aviso, Boton, BotonEnlace, Campo, Estado, MensajeProblema, Tarjeta } from '../../diseno';
 
 import { CargoDisponible, DocumentosInscripcion, type ArchivoInscripcion, type CargoInscripcion } from './DocumentosInscripcion';
 
@@ -13,7 +14,7 @@ type Perfil = {
   avisoPrivacidad: string;
 };
 type Datos = { profesion: string; correo?: string; celular?: string; paso: number };
-type Expediente = { expedienteId: string; contacto: Datos; archivos: ArchivoInscripcion[]; recepciones: CargoInscripcion[] };
+type Expediente = { reemplazos?: ArchivoInscripcion[]; puedeSubsanar?: boolean; expedienteId: string; estado: string; ppp?: string; causal?: string; pendientes?: string[]; contacto: Datos; archivos: ArchivoInscripcion[]; recepciones: CargoInscripcion[]; observaciones?: { documentoId: string; explicacion: string }[]; ventanaSubsanacion?: { inicio: string; fin: string } };
 type Versionado = { expediente: Expediente; version: number };
 
 async function versionado(ruta: string, datos?: Datos, version?: number): Promise<Versionado> {
@@ -64,6 +65,7 @@ function Formulario({ perfil, ruta, inicio }: { perfil: Perfil; ruta: string; in
   const [correo, fijarCorreo] = useState(inicio?.expediente.contacto.correo ?? '');
   const [celular, fijarCelular] = useState(inicio?.expediente.contacto.celular ?? '');
   const [expediente, fijarExpediente] = useState(inicio?.expediente);
+  const [constancia, fijarConstancia] = useState(inicio?.expediente.recepciones?.[1]);
   const [cargo, fijarCargo] = useState(inicio?.expediente.recepciones?.[0]);
   const rutaDocumental = expediente?.expedienteId
     ? ruta.replace('/mi-expediente', '/expedientes/' + expediente.expedienteId)
@@ -81,7 +83,39 @@ function Formulario({ perfil, ruta, inicio }: { perfil: Perfil; ruta: string; in
       }));
     } });
   }
-  if (cargo && rutaDocumental) return <CargoDisponible ruta={rutaDocumental} cargo={cargo} />;
+  if (cargo && rutaDocumental) {
+    const ventana = expediente?.ventanaSubsanacion;
+    const fecha = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' });
+    return (
+      <div className="pila-l">
+        <CargoDisponible ruta={rutaDocumental} cargo={cargo} />
+        {expediente?.estado === 'APTO' && <Aviso tono="exito">Dictamen Apto. PPP acreditado: {expediente.ppp}.</Aviso>}
+        {expediente?.estado === 'NO_APTO' && <Aviso tono="info">Dictamen No apto. {expediente.causal === 'SIN_SUBSANACION' ? 'Venció el plazo sin subsanación.' : expediente.causal === 'CORRECCION_INSUFICIENTE' ? 'Corrección insuficiente.' : 'Impedimento confirmado.'}</Aviso>}
+        {!!expediente?.pendientes?.length && <Aviso tono="info">Verificaciones pendientes: {expediente.pendientes.join(', ')}.</Aviso>}
+        {constancia && (
+          <Tarjeta titulo="Subsanación recibida" vidrio>
+            <p>Registrada el {fecha.format(new Date(constancia.instante))} (hora de Lima).</p>
+            <BotonEnlace href={urlDescarga(rutaDocumental + '/cargos/' + constancia.recepcionId)}>Descargar constancia en PDF</BotonEnlace>
+          </Tarjeta>
+        )}
+        {!constancia && expediente?.puedeSubsanar && version && (
+          <Subsanacion ruta={rutaDocumental} version={version} guardados={expediente.reemplazos ?? []}
+            requeridos={expediente.archivos.filter((a) => expediente.observaciones?.some((o) => o.documentoId === a.documentoId)).map((a) => a.tipo)}
+            alConfirmar={fijarConstancia} />
+        )}
+        {!constancia && !!expediente?.observaciones?.length && (
+          <Tarjeta titulo="Observaciones de su expediente" vidrio>
+            {ventana && <p>Ventana de subsanación: del {fecha.format(new Date(ventana.inicio))} al {fecha.format(new Date(ventana.fin))} (hora de Lima).</p>}
+            <ul>
+              {expediente.observaciones.map((v) => (
+                <li key={v.documentoId}>{expediente.archivos.find((a) => a.documentoId === v.documentoId)?.tipo}: {v.explicacion}</li>
+              ))}
+            </ul>
+          </Tarjeta>
+        )}
+      </div>
+    );
+  }
   const datosGuardados = expediente?.contacto.profesion === profesion &&
     (expediente.contacto.correo ?? '') === correo && (expediente.contacto.celular ?? '') === celular;
   return (

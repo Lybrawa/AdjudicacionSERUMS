@@ -82,10 +82,18 @@ func NuevoFirmante(semillaB64 string) (Firmante, error) {
 }
 
 func (f Firmante) Cargo(id, proceso, expediente, profesion, colegiatura, ppp string, instante time.Time) ([]byte, error) {
+	return f.recibo("SERUMS - Cargo academico de inscripcion", id, proceso, expediente, profesion, colegiatura, ppp, instante)
+}
+
+func (f Firmante) Constancia(id, proceso, expediente, profesion, colegiatura, ppp string, instante time.Time) ([]byte, error) {
+	return f.recibo("SERUMS - Constancia de subsanacion", id, proceso, expediente, profesion, colegiatura, ppp, instante)
+}
+
+func (f Firmante) recibo(titulo, id, proceso, expediente, profesion, colegiatura, ppp string, instante time.Time) ([]byte, error) {
 	if len(f.clave) != ed25519.PrivateKeySize {
 		return nil, errors.New("falta la clave de firma")
 	}
-	campos := []string{"SERUMS - Cargo academico de inscripcion", "Recepcion: " + id, "Proceso: " + proceso,
+	campos := []string{titulo, "Recepcion: " + id, "Proceso: " + proceso,
 		"Expediente: " + expediente, "Profesion: " + profesion, "Fecha UTC: " + instante.UTC().Format(time.RFC3339Nano),
 		"SHA-256 colegiatura: " + colegiatura, "SHA-256 PPP: " + ppp}
 	carga := strings.Join(campos, "\n")

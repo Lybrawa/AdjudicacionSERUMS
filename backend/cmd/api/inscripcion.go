@@ -37,5 +37,6 @@ func documentosLocales(pool *pgxpool.Pool, cif *plataforma.Cifrador, escaner ant
 	}
 	return &casosdeuso.Documentos{Repo: inscripcionpg.Documentos{
 		Pool: pool, Cifrador: cif, Principal: principal, Replica: replica, Firma: firma,
+		SimularVerificacion: os.Getenv("INSCRIPCION_VERIFICACIONES_SIMULADAS") == "true",
 	}, Escaner: escaner, ValidarPDF: documental.ValidarPDF}, nil
 }

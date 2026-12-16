@@ -67,13 +67,41 @@ func responderBorrador(w http.ResponseWriter, b casosdeuso.Borrador) {
 	if b.Recepcion != nil {
 		estado = "INSCRITO"
 		recibos = append(recibos, *b.Recepcion)
-		pendientes = append(pendientes, "Verificación externa")
+		pendientes = append(pendientes, b.Pendientes...)
 	}
-	EscribirJSON(w, http.StatusOK, map[string]any{
+	obs := b.Observaciones
+	if obs == nil {
+		obs = []casosdeuso.Revision{}
+	}
+	if len(obs) > 0 {
+		estado = "OBSERVADO"
+	}
+	if b.Constancia != nil {
+		estado = "SUBSANADO"
+		recibos = append(recibos, *b.Constancia)
+	}
+	if b.Dictamen.Resultado != "" {
+		estado = b.Dictamen.Resultado
+	}
+	respuesta := map[string]any{
 		"expedienteId": b.ID, "profesion": b.Datos.Profesion, "estado": estado,
-		"archivos": archivos, "pendientes": pendientes, "observaciones": []any{},
+		"archivos": archivos, "pendientes": pendientes, "observaciones": obs,
 		"recepciones": recibos, "contacto": b.Datos,
-	})
+	}
+	if b.Dictamen.Causal != "" {
+		respuesta["causal"] = b.Dictamen.Causal
+	}
+	if b.Dictamen.PPP != "" {
+		respuesta["ppp"] = b.Dictamen.PPP
+	}
+	if b.VentanaSubsanacion != nil {
+		respuesta["ventanaSubsanacion"] = b.VentanaSubsanacion
+		respuesta["puedeSubsanar"] = b.PuedeSubsanar
+		if len(b.Reemplazos) > 0 {
+			respuesta["reemplazos"] = b.Reemplazos
+		}
+	}
+	EscribirJSON(w, http.StatusOK, respuesta)
 }
 
 func responderBorradorError(s *Servidor, w http.ResponseWriter, r *http.Request, err error) {

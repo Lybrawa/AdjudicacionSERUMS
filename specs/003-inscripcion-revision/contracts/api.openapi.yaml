@@ -454,6 +454,27 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+  /inscripcion/revision/mis-procesos:
+    get:
+      operationId: listarProcesosAsignados
+      x-roles:
+      - revisor
+      responses:
+        '200':
+          description: Procesos con expedientes asignados al revisor autenticado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, nombre]
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    nombre:
+                      type: string
   /procesos/{procesoId}/expedientes:
     get:
       operationId: listarExpedientes
@@ -758,6 +779,31 @@ paths:
             schema:
               $ref: '#/components/schemas/Decision'
   /procesos/{procesoId}/inscripcion/cierre-revision:
+    get:
+      operationId: resumenRevision
+      x-roles: [administrador_funcional]
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Conciliación actual de expedientes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entregaId: {type: string}
+                  version: {type: integer}
+                  inscritos: {type: integer}
+                  aptos: {type: integer}
+                  noAptos: {type: integer}
+                  huella: {type: string}
+                  inscripcionTerminada: {type: boolean}
+                  plazoVencido: {type: boolean}
+                  verificacionesPendientes: {type: integer}
     post:
       operationId: cerrarRevision
       x-roles:
@@ -935,6 +981,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Archivo'
+        puedeSubsanar:
+          type: boolean
+        reemplazos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Archivo'
+        impedimentoConfirmado:
+          type: boolean
         pendientes:
           type: array
           items:
@@ -943,6 +997,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Observacion'
+        revisiones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Revision'
+        ventanaSubsanacion:
+          $ref: '#/components/schemas/Periodo'
         plazo:
           type: string
           format: date-time
@@ -1090,6 +1150,9 @@ components:
                 format: date-time
               version:
                 type: string
+              revisorId:
+                type: string
+                description: Disponible para el administrador cuando existe una asignación.
             required:
             - expedienteId
             - estado

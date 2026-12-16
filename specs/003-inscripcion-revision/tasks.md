@@ -12,9 +12,9 @@ Implementar un recorrido con expedientes sintéticos y desplegar la prueba de co
 
 ## Fase 2 · Fundamentos
 
-- [ ] T004 Escribir pruebas de autorización de roles, pertenencia y ausencia de escalada hacia la 001 en backend/internal/acceso/permisos_003_test.go. Añadir postulante y revisor, permisos separados y usuarios sintéticos en backend/internal/acceso/permisos.go y deploy/keycloak/realm-dev.json.
+- [x] T004 Escribir pruebas de autorización de roles, pertenencia y ausencia de escalada hacia la 001 en backend/internal/acceso/permisos_003_test.go. Añadir postulante y revisor, permisos separados y usuarios sintéticos en backend/internal/acceso/permisos.go y deploy/keycloak/realm-dev.json.
 - [ ] T005 Escribir pruebas de restricciones, aislamiento por proceso e idempotencia en backend/tests/integracion/. Crear migraciones aditivas para identidad sintética, apertura, expedientes, documentos, cargos, comprobaciones, asignaciones, dictámenes, trabajos y entrega en backend/db/migrations/.
-- [ ] T006 Conectar el módulo con los puertos de autenticación, auditoría, reloj y base de datos en backend/internal/composicion/composicion.go.
+- [x] T006 Conectar el módulo con los puertos de autenticación, auditoría, reloj y base de datos en backend/internal/composicion/composicion.go.
 
 ## Fase 3 · US1, gestionar la apertura
 
@@ -34,27 +34,30 @@ Implementar un recorrido con expedientes sintéticos y desplegar la prueba de co
 - [x] T011 [US2] Persistir consentimiento independiente, cargo inmutable con firma académica, asociación a ambas copias y trabajo de verificación en una transacción. Resolver intentos simultáneos por persona y proceso en backend/internal/inscripcion/postgres/documentos.go.
 - [x] T012 [US2] Exponer perfil, borrador, adjuntos, confirmación y cargo en backend/internal/httpapi/documentos_inscripcion.go y backend/internal/httpapi/borrador_inscripcion.go y conectar el recorrido en frontend/src/features/inscripcion/ y frontend/src/app/rutas.tsx.
 
-**Avance parcial de US2.** Perfil, borrador, carga de PDF, autorización y cargo firmado verificados en local. Las pruebas de PostgreSQL y los directorios aislados cubren cifrado, rechazo ante falta de réplica y emisión idempotente. T010 sigue abierta hasta conectar los proveedores R2 y B2. La verificación externa queda registrada como pendiente de procesamiento.
+**Avance parcial de US2.** Perfil, borrador, carga de PDF, autorización y cargo firmado verificados en local. Las pruebas de PostgreSQL y los directorios aislados cubren cifrado, rechazo ante falta de réplica y emisión idempotente. T010 sigue abierta hasta conectar los proveedores R2 y B2. El simulador local procesa las verificaciones pendientes cuando se habilita.
 ## Fase 5 · US3, revisar y observar
 
 **Prueba independiente** Los expedientes se asignan automáticamente, el Revisor registra observaciones y las cuentas sin asignación carecen de acceso.
 
-- [ ] T013 [US3] Escribir pruebas de reparto, reasignación, acceso y dictámenes con verificaciones pendientes en backend/internal/inscripcion/casosdeuso/revision_test.go.
-- [ ] T014 [US3] Implementar asignación, reasignación motivada, consulta de PDF y revisión documental en backend/internal/inscripcion/ y backend/internal/httpapi/inscripcion.go. Conectar la bandeja en frontend/src/features/inscripcion/Revision.tsx.
+- [x] T013 [US3] Escribir pruebas de reparto, reasignación, acceso y dictámenes con verificaciones pendientes en backend/internal/inscripcion/casosdeuso/revision_test.go.
+- [x] T014 [US3] Implementar asignación, reasignación motivada, consulta de PDF y revisión documental en backend/internal/inscripcion/ y backend/internal/httpapi/inscripcion.go. Conectar la bandeja en frontend/src/features/inscripcion/Revision.tsx.
 
+**Evidencia de revisión.** PostgreSQL verifica reparto 4–3–3, reintentos de asignación, pérdida de acceso tras reasignar, descarga desde la réplica, control de versiones y publicación de observaciones. La bandeja y la devolución tienen una prueba de interfaz. La prueba del dictamen en PostgreSQL verifica el bloqueo con consultas pendientes, el control de versión, el PPP acreditado, el impedimento confirmado y la inmutabilidad del resultado.
 ## Fase 6 · US4, subsanar
 
 **Prueba independiente** Se acepta un único envío conjunto en la ventana común y se conserva el cargo inicial.
 
-- [ ] T015 [US4] Probar envíos incompletos, límites de la ventana y reintentos en backend/internal/inscripcion/casosdeuso/subsanacion_test.go.
-- [ ] T016 [US4] Implementar la confirmación conjunta con una copia en cada proveedor, constancia separada y revisión final en backend/internal/inscripcion/ y frontend/src/features/inscripcion/Subsanacion.tsx.
+- [x] T015 [US4] Probar envíos incompletos, límites de la ventana y reintentos en backend/internal/inscripcion/casosdeuso/subsanacion_test.go.
+- [x] T016 [US4] Implementar la confirmación conjunta con una copia en cada proveedor, constancia separada y revisión final en backend/internal/inscripcion/ y frontend/src/features/inscripcion/Subsanacion.tsx.
 
 ## Fase 7 · US5, cerrar y entregar
 
 **Prueba independiente** Un pendiente impide cerrar. Tras conciliar se obtiene una entrega estable de aptos sin incluir archivos ni contacto.
 
-- [ ] T017 [US5] Probar igualdad de totales, estabilidad de versión y reserva por consulta externa pendiente en backend/internal/inscripcion/casosdeuso/cierre_test.go.
-- [ ] T018 [US5] Implementar cierre, conciliación y exportación interna sin cálculo de mérito en backend/internal/inscripcion/ y frontend/src/features/inscripcion/Cierre.tsx.
+- [x] T017 [US5] Probar igualdad de totales, estabilidad de versión y reserva por consulta externa pendiente en backend/internal/inscripcion/casosdeuso/cierre_test.go.
+- [x] T018 [US5] Implementar cierre, conciliación y exportación interna sin cálculo de mérito en backend/internal/inscripcion/ y frontend/src/features/inscripcion/Cierre.tsx.
+
+**Evidencia local de US4 y US5.** La prueba `TestPDFDosCopiasYCargoUnico` continúa en `backend/internal/inscripcion/postgres/subsanacion_test.go`. Comprueba la ventana de subsanación, avance parcial, confirmación repetida, constancia, revisión final, avisos simulados, bloqueo del cierre y entrega estable. Las dos copias son directorios cifrados locales. La validación con proveedores reales queda en T003 y T010.
 
 ## Fase final · Verificación y despliegue
 

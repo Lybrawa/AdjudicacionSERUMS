@@ -52,8 +52,10 @@ type AccionExpediente struct {
 type RepositorioDocumental interface {
 	VerificarTitular(context.Context, AccionExpediente) error
 	GuardarArchivo(context.Context, AccionExpediente, string, []byte) (Archivo, int, error)
+	Subsanar(context.Context, AccionExpediente, []string) (Recepcion, int, error)
 	Confirmar(context.Context, AccionExpediente, Confirmacion) (Recepcion, int, error)
 	Cargo(context.Context, AccionExpediente, string) ([]byte, error)
+	Archivo(context.Context, AccionExpediente, string, bool, bool) ([]byte, error)
 }
 
 type Documentos struct {
