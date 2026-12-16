@@ -8,6 +8,30 @@ security:
 - sesion: []
 paths:
   /procesos/{procesoId}/inscripcion/apertura:
+    get:
+      operationId: consultarAperturaInscripcion
+      x-roles:
+      - administrador_funcional
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Fecha registrada o null si aún no hay apertura
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - abiertaEn
+                properties:
+                  abiertaEn:
+                    type: [string, 'null']
+                    format: date-time
     post:
       operationId: abrirInscripcion
       x-roles:
@@ -945,6 +969,10 @@ components:
     Confirmacion:
       type: object
       properties:
+        autorizaNotificacionCorreo:
+          type: boolean
+          enum:
+          - true
         declaracion:
           type: boolean
           enum:
@@ -959,6 +987,7 @@ components:
           uniqueItems: true
       required:
       - declaracion
+      - autorizaNotificacionCorreo
       - documentos
       additionalProperties: false
     Reemplazos:

@@ -1,0 +1,20 @@
+# Iniciar detrás del punto de entrada HTTPS de OCI.
+services:
+  api:
+    build:
+      context: ../backend
+    env_file:
+      - ${SERUMS_API_ENV:?indicar la ruta del archivo de entorno de la API}
+    volumes:
+      - ../pagina-publica:/pagina-publica:ro
+      - ${SERUMS_PUBLICACION_DIR:?indicar el directorio de publicaciones}:/publicacion
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../frontend
+    environment:
+      SERUMS_API_ORIGIN: http://api:8080
+    ports:
+      - "${SERUMS_WEB_BIND:-127.0.0.1}:80:80"
+    restart: unless-stopped

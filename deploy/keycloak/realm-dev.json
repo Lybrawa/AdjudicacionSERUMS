@@ -34,6 +34,14 @@
       {
         "name": "auditor",
         "description": "Auditor de solo lectura"
+      },
+      {
+        "name": "postulante",
+        "description": "Titular de un expediente de inscripción"
+      },
+      {
+        "name": "revisor",
+        "description": "Revisor de expedientes asignados"
       }
     ]
   },

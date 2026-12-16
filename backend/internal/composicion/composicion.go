@@ -19,6 +19,8 @@ import (
 	correccionpg "serums/backend/internal/correccion/postgres"
 	"serums/backend/internal/httpapi"
 	httpapipg "serums/backend/internal/httpapi/postgres"
+	inscripcioncu "serums/backend/internal/inscripcion/casosdeuso"
+	inscripcionpg "serums/backend/internal/inscripcion/postgres"
 	integridadcu "serums/backend/internal/integridad/casosdeuso"
 	integridadpg "serums/backend/internal/integridad/postgres"
 	ofertapg "serums/backend/internal/oferta/postgres"
@@ -85,7 +87,13 @@ func NuevosServicios(d Dependencias) httpapi.Servicios {
 // encola su fila pública en la misma transacción (T122).
 func NuevoServidor(d Dependencias) (http.Handler, error) {
 	publicacionpg.Activar(d.Firmante)
-	return httpapi.NuevoServidor(httpapi.Dependencias{Config: d.Config, BFF: d.BFF, Extensiones: d.Extensiones,
+	extensiones := append([]func(*httpapi.Servidor){}, d.Extensiones...)
+	if d.BFF != nil {
+		extensiones = append(extensiones, func(s *httpapi.Servidor) {
+			httpapi.RegistrarAperturaInscripcion(s, inscripcioncu.Aperturas{Procesos: s.Dep.Servicios.Procesos, Verificador: s.Integridad, Repo: inscripcionpg.Aperturas{Pool: d.Pool}})
+		})
+	}
+	return httpapi.NuevoServidor(httpapi.Dependencias{Config: d.Config, BFF: d.BFF, Extensiones: extensiones,
 		Servicios: NuevosServicios(d)})
 }
 

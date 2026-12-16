@@ -8,10 +8,12 @@ const (
 	RolAprobador     = "aprobador_digep"
 	RolInstitucion   = "institucion_ofertante"
 	RolAuditor       = "auditor"
+	RolPostulante    = "postulante"
+	RolRevisor       = "revisor"
 )
 
 // RolesConocidos son los únicos roles que se aceptan del proveedor de identidad.
-var RolesConocidos = []string{RolAdministrador, RolAprobador, RolInstitucion, RolAuditor}
+var RolesConocidos = []string{RolAdministrador, RolAprobador, RolInstitucion, RolAuditor, RolPostulante, RolRevisor}
 
 // Accion es el permiso que declara cada ruta.
 type Accion string
@@ -61,7 +63,7 @@ var (
 // Las reglas que dependen del dato (autor ≠ aprobador, institución propia, tipo de archivo) las
 // comprueba cada servicio.
 var Permisos = map[Accion][]string{
-	AccionSesion:               todos,
+	AccionSesion:               RolesConocidos,
 	AccionProcesoConsultar:     todos,
 	AccionProcesoCrear:         soloAdmin,
 	AccionConfiguracionGuardar: soloAdmin,
