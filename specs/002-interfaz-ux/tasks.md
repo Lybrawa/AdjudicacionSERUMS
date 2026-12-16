@@ -260,7 +260,7 @@ y los 40 escenarios manuales de 001 dan el mismo resultado.
 - [X] T076 [P] [US5] Rehacer `frontend/src/features/integridad/*.tsx` (BandejaAvisos, Incidentes, DetalleIncidente) y `frontend/src/features/auditoria/ConsultaAuditoria.tsx`
 - [X] T077 [US5] Mover `MensajeProblema` a `frontend/src/diseno/MensajeProblema.tsx` con los textos de FR-024, y conservar el aviso de sesión cerrada de 001 (`frontend/src/app/actividad.ts`) con la nueva identidad: en un formulario se muestra en `Dialogo` sin perder lo escrito (RNF-22)
 - [X] T078 [US5] Borrar `frontend/src/components/` una vez que nada lo importe, y actualizar `frontend/tests/unit/componentes.test.tsx` hacia las pruebas de `tests/unit/diseno/`
-- [ ] T079 [US5] Ejecutar las pruebas de 001 y comparar con la línea base de T070; ejecutar los 40 escenarios manuales de 001 y anotar el resultado en `specs/002-interfaz-ux/checklists/linea-base-001.md`
+- [X] T079 [US5] Ejecutar las pruebas de 001 y comparar con la línea base de T070; ejecutar los 40 escenarios manuales de 001 y anotar el resultado en `specs/002-interfaz-ux/checklists/linea-base-001.md`
 
 **Checkpoint**: 001 completo en la nueva interfaz y sin regresiones.
 

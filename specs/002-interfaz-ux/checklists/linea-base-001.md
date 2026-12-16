@@ -115,16 +115,32 @@ Ningún caso de 001 dejó de comprobarse: los que salieron se comprueban ahora s
 5. El selector de archivos anuncia el archivo elegido (`role=status`): las pruebas que buscaban
    el único `status` buscan ahora el texto del resultado.
 
+## Segunda corrida al cerrar la fase 8 (T079)
+
+- Fecha: 2026-12-16, rama `002-interfaz-ux`, sobre el commit `d8961a2` (fases 8, 8b, 9, 10 y 11
+  terminadas).
+- Unitarias de 001: **101 de 101** pasan. Son 2 más que en la primera corrida porque
+  `paginas.test.tsx` suma dos casos de la fase 8b; `registros.test.tsx` pasa de 9 a 5 porque sus
+  casos de componentes viejos ya se comprueban en `tests/unit/diseno/`. Toda la suite: 304 de 304.
+- E2e de 001 (proyecto `funcional`, API sobre PostgreSQL limpio): **36 de 36** pasan, más los 4 de
+  `pasos-proceso.spec.ts`. Los 10 de `acceso.spec.ts` (002) se saltan porque necesitan Keycloak.
+- Resultado: igual que la línea base. Ningún caso de 001 dejó de comprobarse.
+
 ## Escenarios manuales
 
-Los 40 escenarios manuales de 001 (`specs/001-proceso-oferta-padron/quickstart.md`) necesitan la
-pila completa (Keycloak, página pública en `:8090`, OpenSSL y `psql`). Quedan para recorrerlos a
-mano; T079 se marca al anotarlos aquí.
+Los 40 escenarios de `specs/001-proceso-oferta-padron/quickstart.md`. Los 36 con e2e se recorren
+en la web nueva con la API real; los 4 sin e2e se hicieron a mano el 2026-12-16 sobre el servidor
+de pruebas que deja la corrida e2e (API real y PostgreSQL limpio; solo reemplaza Keycloak y la
+página pública, que queda en memoria). No se tocó la base de desarrollo, que guarda el recorrido
+manual de T168.
 
 | Escenario | Resultado | Nota |
 |---|---|---|
-| 1–20, 24–37, 39–40 | pendiente | Cubiertos también por los e2e de 001 (pasan) |
-| 21, 22 (página pública y firma) | pendiente | Sin e2e: no dependen de la interfaz de 002 |
-| 23 (padrón en proceso congelado) | pendiente | Sin e2e |
-| 38 (auditoría completa) | pendiente | Sin e2e; la consulta usa ahora `Paginacion` |
-| 40 (sesión vencida) | pendiente | En uso, ahora sale el diálogo «Su sesión se cerró» sin perder lo escrito (T077) |
+| 1–20, 24–37, 39–40 | pasa | Recorridos e2e de 001 en la web nueva (36 de 36) |
+| 21 (página pública) | pasa | 2026-II tiene la fila 1 `CIERRE` con las huellas de configuración, oferta y padrón; ningún dato personal |
+| 22 (firma con OpenSSL) | pasa | `pruebas-manuales/22-verificar.py`: 2026-II, 2027-I (`CORRECCION`) y 2027-II (`INCIDENTE`, `INCIDENTE_RESUELTO`) dan `Signature Verified Successfully` y la cadena coincide |
+| 23 (padrón en proceso congelado) | pasa | La web no ofrece la carga en 2026-II; por la API responde `409 PROCESO_CONGELADO`, y la auditoría lo registra como «Rechazado» |
+| 38 (auditoría completa) | pasa | `auditor1` ve 25 entradas en la pantalla nueva, con las rechazadas y las descargas, y «Cadena íntegra: ninguna entrada fue alterada» |
+
+Queda fuera de T079 el recorrido con Keycloak real y la página en Cloudflare Pages: es T168 de la
+001 y lo hace el responsable (`specs/001-proceso-oferta-padron/evidencia/quickstart.md`).
