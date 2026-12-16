@@ -57,7 +57,7 @@ npm run visual               # regresión visual; en Windows usa la imagen de Pl
 | 19 | Texto al 200 % | Ampliar el texto del navegador | No se pierde contenido | US4-4 |
 | 20 | Movimiento reducido | Activar «reducir movimiento» | 0 animaciones y el video queda en su póster | SC-011, FR-017 |
 | 21 | Duración | Medir transiciones en DevTools | Ninguna dura más de 300 ms | RI-008 |
-| 22 | Pausar fondo | Pulsar «Pausar fondo» y recargar | Sigue pausado | WCAG 2.2.2 |
+| 22 | Pausar fondo | Pulsar «Pausar la animación del fondo» en la cabecera y recargar | Sigue pausado | WCAG 2.2.2 |
 | 23 | Fondo que no carga | Bloquear `/medios/` en DevTools | Vidrio sobre color liso con contraste | Caso borde, FR-003a |
 | 24 | Rendimiento | Lighthouse en el tablero (escritorio) | Contenido principal en menos de 2 s | SC-010 |
 | 25 | Inicio de sesión | `docker compose up`, cerrar sesión e iniciar | Tema SIGAP, aviso de prototipo y axe sin fallas | US7, FR-025 |

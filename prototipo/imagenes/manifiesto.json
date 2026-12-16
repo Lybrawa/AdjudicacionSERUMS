@@ -139,6 +139,38 @@
       }
     ]
   },
+  "postulante-egresados": {
+    "ancho": 1536,
+    "alto": 864,
+    "respaldo": "#84847e",
+    "amarillo": 0.0,
+    "variantes": [
+      {
+        "archivo": "postulante-egresados-480.webp",
+        "ancho": 480,
+        "alto": 270,
+        "kb": 19
+      },
+      {
+        "archivo": "postulante-egresados-960.webp",
+        "ancho": 960,
+        "alto": 540,
+        "kb": 45
+      },
+      {
+        "archivo": "postulante-egresados-1344.webp",
+        "ancho": 1344,
+        "alto": 756,
+        "kb": 68
+      },
+      {
+        "archivo": "postulante-egresados-1536.webp",
+        "ancho": 1536,
+        "alto": 864,
+        "kb": 71
+      }
+    ]
+  },
   "proceso-posta": {
     "ancho": 1152,
     "alto": 864,

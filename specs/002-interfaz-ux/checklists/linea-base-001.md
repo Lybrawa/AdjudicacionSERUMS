@@ -81,6 +81,50 @@ fijar la línea base:
 | `seguridad.spec.ts` | 39. una oferta con la cadena EICAR se rechaza y nadie puede descargarla | pasa |
 | `seguridad.spec.ts` | 40. tras 15 minutos sin actividad la sesión se cierra y hay que iniciarla de nuevo | pasa |
 
+## Resultado tras rehacer las pantallas (T079)
+
+- Fecha: 2026-12-14, rama `002-interfaz-ux`, después de T071–T078 (sin commit aún).
+- Unitarias de 001 (`frontend/tests/unit/*.test.ts` y `*.test.tsx`): **99 de 99** pasan.
+- E2e de 001 (proyecto `funcional`, API sobre PostgreSQL limpio): **36 de 36** pasan. El proyecto
+  tiene 40 porque suma los 4 recorridos nuevos de `pasos-proceso.spec.ts` (002).
+- Proyectos de solo lectura (3 temas × 360 y 1280 px): **240 de 240**. En la corrida completa, la
+  medición de `tabla-grande` (filtrar 40 000 filas en ≤ 200 ms) dio 242 ms una vez en `oscuro-1280`
+  por la carga en paralelo; sola pasa 3 de 3 veces. Esa tabla no cambió en esta fase.
+
+### Por qué hay 99 unitarias y no 104
+
+| Cambio | Pruebas |
+|---|---|
+| `componentes.test.tsx` se borra con `src/components/` (T078): sus casos pasan a `tests/unit/diseno/` (`subir-archivo`, `avisos`, `mensaje-problema`) | −6 |
+| `registros.test.tsx` pierde «Componentes comunes» (Dialogo, MensajeProblema, Tabla y Estado viejos): los cubren `dialogo`, `mensaje-problema`, `tabla` y `avisos` de `tests/unit/diseno/` | −4 |
+| `app.test.tsx`: sesión que deja de ser válida en uso (diálogo de T077) | +1 |
+| `paginas.test.tsx`: pasos del proceso y paginación de 25 en 25 (T072, T116) | +4 |
+
+Ningún caso de 001 dejó de comprobarse: los que salieron se comprueban ahora sobre `src/diseno`.
+
+### Cambios en las pruebas de 001 (solo selectores y textos, SC-003)
+
+1. Navegación: el proceso abre en `/procesos/:id/paso/:n`; registro de archivos, corrección,
+   historial y auditoría son vistas `/procesos/:id/:vista`.
+2. Las listas son el combobox del sistema de diseño (patrón APG): se eligen con clic en la opción,
+   no con `selectOption`.
+3. Paginación: 25 filas por defecto (FR-021a) y botones «Página anterior/siguiente».
+4. Mensajes en «usted» (FR-024): «Su sesión se cerró…» en lugar de «Tu sesión…»; los errores dicen
+   qué pasó y qué hacer y dejan el código como «Código de referencia: …», así que las pruebas que
+   buscaban «CÓDIGO: detalle» buscan ahora cada parte por separado.
+5. El selector de archivos anuncia el archivo elegido (`role=status`): las pruebas que buscaban
+   el único `status` buscan ahora el texto del resultado.
+
 ## Escenarios manuales
 
-Los 40 escenarios manuales de 001 se recorren en T079 y se anotan aquí.
+Los 40 escenarios manuales de 001 (`specs/001-proceso-oferta-padron/quickstart.md`) necesitan la
+pila completa (Keycloak, página pública en `:8090`, OpenSSL y `psql`). Quedan para recorrerlos a
+mano; T079 se marca al anotarlos aquí.
+
+| Escenario | Resultado | Nota |
+|---|---|---|
+| 1–20, 24–37, 39–40 | pendiente | Cubiertos también por los e2e de 001 (pasan) |
+| 21, 22 (página pública y firma) | pendiente | Sin e2e: no dependen de la interfaz de 002 |
+| 23 (padrón en proceso congelado) | pendiente | Sin e2e |
+| 38 (auditoría completa) | pendiente | Sin e2e; la consulta usa ahora `Paginacion` |
+| 40 (sesión vencida) | pendiente | En uso, ahora sale el diálogo «Su sesión se cerró» sin perder lo escrito (T077) |

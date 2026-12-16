@@ -244,7 +244,7 @@ y los 40 escenarios manuales de 001 dan el mismo resultado.
 ### Tests for User Story 5
 
 - [X] T070 [US5] Ejecutar `frontend/tests/unit/*.test.tsx` y `frontend/tests/e2e/*.spec.ts` de 001 antes de tocar pantallas y guardar el resultado como línea base en `specs/002-interfaz-ux/checklists/linea-base-001.md`; solo se permite cambiar selectores, nunca lo que se comprueba (SC-003)
-- [ ] T071 [P] [US5] Prueba de mensajes en `frontend/tests/unit/diseno/mensaje-problema.test.tsx`: cada error de la API se muestra con qué pasó y qué hacer, en trato de «usted» y sin términos técnicos (FR-024)
+- [X] T071 [P] [US5] Prueba de mensajes en `frontend/tests/unit/diseno/mensaje-problema.test.tsx`: cada error de la API se muestra con qué pasó y qué hacer, en trato de «usted» y sin términos técnicos (FR-024)
 - [X] T114 [P] [US6] Pruebas de la paginación en `frontend/tests/unit/diseno/tabla.test.tsx` y `paginacion.test.tsx` (FR-021a, RI-015): más de 25 filas → `Paginacion`; 25, 50 o 100 por página con `serums.por-pagina` recordado; `?pagina=` en la dirección; «Filas 26 a 50 de N»; primera, anterior, siguiente y última con nombre accesible y deshabilitadas en los bordes; filtrar u ordenar vuelve a la página 1 y lo anuncia; axe sin fallas en los 3 temas
 - [X] T115 [P] [US6] Reescribir `frontend/tests/e2e/tabla-grande.spec.ts` (reemplaza T041): 40 000 filas en `/diseno`, cambiar de página, ordenar y filtrar en 200 ms o menos (FR-022); recargar conserva la página y el tamaño; «Atrás» vuelve a la página anterior
 - [X] T116 [P] [US5] Pruebas de `Pasos` en `frontend/tests/unit/diseno/pasos.test.tsx` y e2e en `frontend/tests/e2e/pasos-proceso.spec.ts` (FR-023a): seis pasos con estado en texto e ícono; abre en el paso en curso; `aria-current="step"`; «Anterior» y «Siguiente»; volver a un paso completo; un paso bloqueado se ve, sus acciones están deshabilitadas y dicen el motivo; el foco va al contenido del paso y se anuncia «Paso N de 6»
@@ -256,13 +256,31 @@ y los 40 escenarios manuales de 001 dan el mismo resultado.
 - [X] T072 [P] [US5] Rehacer `frontend/src/features/procesos/*.tsx` (ListaProcesos, CrearProceso, DetalleProceso, ConfiguracionForm, HistorialConfiguracion, Huellas, Preparacion) solo con `src/diseno`; `DetalleProceso` en los seis pasos de FR-023a con `Pasos` (ruta `/procesos/:id/paso/:n`, historial y auditoría como enlaces del encabezado), hasta que pase la parte e2e de T116
 - [X] T073 [P] [US5] Rehacer `frontend/src/features/oferta/*.tsx` (CargarOferta, ResultadoCarga, RevisarOferta, OfertaVigente, HistorialOferta, AvanceInstituciones, CargaInstitucion, TablaTotales)
 - [X] T074 [P] [US5] Rehacer `frontend/src/features/padron/*.tsx` (CargarPadron, ComparacionPadron, DecisionPadron, EstadoPadron)
-- [ ] T075 [P] [US5] Rehacer `frontend/src/features/cargas/RegistroArchivos.tsx` y `frontend/src/features/correccion/*.tsx` (Correccion, RegistrarResolucion, VistaPreviaCambios, ConfirmarReapertura, HistorialReaperturas)
-- [ ] T076 [P] [US5] Rehacer `frontend/src/features/integridad/*.tsx` (BandejaAvisos, Incidentes, DetalleIncidente) y `frontend/src/features/auditoria/ConsultaAuditoria.tsx`
-- [ ] T077 [US5] Mover `MensajeProblema` a `frontend/src/diseno/MensajeProblema.tsx` con los textos de FR-024, y conservar el aviso de sesión cerrada de 001 (`frontend/src/app/actividad.ts`) con la nueva identidad: en un formulario se muestra en `Dialogo` sin perder lo escrito (RNF-22)
-- [ ] T078 [US5] Borrar `frontend/src/components/` una vez que nada lo importe, y actualizar `frontend/tests/unit/componentes.test.tsx` hacia las pruebas de `tests/unit/diseno/`
+- [X] T075 [P] [US5] Rehacer `frontend/src/features/cargas/RegistroArchivos.tsx` y `frontend/src/features/correccion/*.tsx` (Correccion, RegistrarResolucion, VistaPreviaCambios, ConfirmarReapertura, HistorialReaperturas)
+- [X] T076 [P] [US5] Rehacer `frontend/src/features/integridad/*.tsx` (BandejaAvisos, Incidentes, DetalleIncidente) y `frontend/src/features/auditoria/ConsultaAuditoria.tsx`
+- [X] T077 [US5] Mover `MensajeProblema` a `frontend/src/diseno/MensajeProblema.tsx` con los textos de FR-024, y conservar el aviso de sesión cerrada de 001 (`frontend/src/app/actividad.ts`) con la nueva identidad: en un formulario se muestra en `Dialogo` sin perder lo escrito (RNF-22)
+- [X] T078 [US5] Borrar `frontend/src/components/` una vez que nada lo importe, y actualizar `frontend/tests/unit/componentes.test.tsx` hacia las pruebas de `tests/unit/diseno/`
 - [ ] T079 [US5] Ejecutar las pruebas de 001 y comparar con la línea base de T070; ejecutar los 40 escenarios manuales de 001 y anotar el resultado en `specs/002-interfaz-ux/checklists/linea-base-001.md`
 
 **Checkpoint**: 001 completo en la nueva interfaz y sin regresiones.
+
+---
+
+## Phase 8b: Ajustes de la segunda revisión (2026-12-15)
+
+**Por qué**: el responsable revisó la web en el navegador y la aprobó con estos cambios (spec,
+Session 2026-12-15). Ya están hechos y vistos en Chrome; sus pruebas van en T102 y T107.
+
+- [X] T119 [US5] Módulos del menú por proceso (`frontend/src/app/SeccionPorProceso.tsx`): selector de proceso sin etiqueta visible (`Lista` con `etiquetaOculta`), y en Oferta de plazas la tabla completa `features/oferta/OfertaPlazas.tsx` con `Buscador`, filtros de región y profesión, orden por columna y densidad; título «Oferta {proceso}» con la insignia de la versión; sin oferta, estado vacío en vidrio. API: hasta 50 000 plazas por página
+- [X] T120 [US5] Detalle de una carga en `/cargas/:cargaId?proceso=` (`features/cargas/DetalleCarga.tsx`): cifras, errores fila por fila paginados, «Descargar errores», «Subir archivo corregido» hacia el paso o la página de la institución, bloqueado cuando ya hay una carga corregida (`features/cargas/correccion.ts`). API: `GET /cargas/{id}/errores` y `?carga=`
+- [X] T121 [US5] Auditoría sin recuadro de filtros: buscador por usuario y lista de acciones que da el servidor (`acciones`); API: filtro `usuario`
+- [X] T122 [US5] El administrador ve los avisos de integridad (los del auditor); bandeja vacía en un recuadro
+- [X] T123 [US5] Recuadros por título en procesos, oferta, padrón, huellas, historial y correcciones: insignia junto al título (`Tarjeta` con `insignia`), densidad en la cabecera (`acciones`), tabla con `tituloOculto` y columnas a la izquierda; vista Historial con configuración, oferta y padrón (`features/padron/HistorialPadron.tsx`); avance por institución con barra total y estado «Cargó»/«Falta»
+- [X] T124 [US5] Componentes `Huella` (recuadro celeste claro), `Cifra` y `Buscador` en `frontend/src/diseno/`
+- [X] T125 [US2] Números del menú con destino (`frontend/src/app/pendientes.ts`, `BarraLateral` con `destinos`): procesos inconclusos, oferta, padrón, correcciones, cargas sin corregir y avisos; el número es un enlace aparte del de la sección
+- [X] T126 [US5] Botones del encabezado del proceso (registro, corrección, auditoría) hacia sus módulos si el rol los ve; si no, la vista dentro del proceso
+- [X] T127 [US3] Tema como el prototipo en `frontend/src/app/SelectorTema.tsx`: pausa del fondo, sol/luna y alto contraste aparte; revelado circular con View Transitions en los tres temas (excepción de FR-028)
+- [X] T128 Dato sintético para ver la corrección: comando de desarrollo `backend/cmd/demo-correccion` (proceso 2025-II en corrección, una reapertura rechazada y otra confirmada)
 
 ---
 
@@ -276,16 +294,16 @@ credenciales malas sale el mensaje único; axe sin fallas en los tres temas.
 
 ### Tests for User Story 7
 
-- [ ] T080 [P] [US7] Prueba e2e en `frontend/tests/e2e/acceso.spec.ts` contra Keycloak local: identidad, aviso de prototipo, selector de tema que cambia y guarda `serums.tema`, «El usuario o la contraseña no son correctos. Revíselos e intente de nuevo.» para usuario inexistente y para contraseña mala, cuenta bloqueada tras intentos fallidos, página vencida, pegar la contraseña permitido (WCAG 3.3.8), axe 0 fallas en los tres temas
+- [X] T080 [P] [US7] Prueba e2e en `frontend/tests/e2e/acceso.spec.ts` contra Keycloak local: identidad, aviso de prototipo, botón sol/luna y botón de alto contraste que cambian y guardan `serums.tema`, «El usuario o la contraseña no son correctos. Revíselos e intente de nuevo.» para usuario inexistente y para contraseña mala, cuenta bloqueada tras intentos fallidos, página vencida, pegar la contraseña permitido (WCAG 3.3.8), axe 0 fallas en los tres temas
 
 ### Implementation for User Story 7
 
-- [ ] T081 [P] [US7] Crear `deploy/keycloak/temas/sigap/login/theme.properties` (`parent=base`, `locales=es`, `styles=css/tokens.css css/acceso.css`, `scripts=js/tema.js`)
-- [ ] T082 [P] [US7] Crear `deploy/keycloak/temas/sigap/login/template.ftl` (`<html lang="es" data-tema>`, video de fondo, panel de vidrio, logo SIGAP, selector de tema accesible, aviso de prototipo e ilustración SVG propia en el error de acceso, FR-025, FR-026) y `login.ftl` (formulario con el aspecto de `Campo` y `Boton`), escapando todo valor con `?html` o `kcSanitize`
-- [ ] T083 [P] [US7] Crear `deploy/keycloak/temas/sigap/login/messages/messages_es.properties` con `loginAccountTitle`, `invalidUserMessage`, `accountTemporarilyDisabledMessage` y `expiredActionMessage` según contracts/tema-keycloak.md
-- [ ] T084 [P] [US7] Crear `deploy/keycloak/temas/sigap/login/resources/css/acceso.css` (solo tokens) y `resources/js/tema.js` (misma lógica que `tema-previo.js`, más el cambio de tema desde el selector)
-- [ ] T085 [US7] Crear `frontend/scripts/copiar-tokens.mjs` que copia `tokens.css` y los medios de acceso (`acceso-dia.mp4`, `acceso-noche.mp4` y pósteres) a `deploy/keycloak/temas/sigap/login/resources/`
-- [ ] T086 [US7] Poner `"loginTheme": "sigap"` en `deploy/keycloak/realm-dev.json`, montar `deploy/keycloak/temas` en `/opt/keycloak/themes` en `deploy/docker-compose.dev.yml` y mantener el bloqueo por intentos fallidos (RNF-19)
+- [X] T081 [P] [US7] Crear `deploy/keycloak/temas/sigap/login/theme.properties` (`parent=base`, `locales=es`, `styles=css/tokens.css css/acceso.css`, `scripts=js/tema.js`)
+- [X] T082 [P] [US7] Crear `deploy/keycloak/temas/sigap/login/template.ftl` (`<html lang="es" data-tema>`, video de fondo, panel de vidrio, logo SIGAP, botón sol/luna y botón de alto contraste accesibles con el revelado circular de la web (T127), aviso de prototipo e ilustración SVG propia en el error de acceso, FR-025, FR-026) y `login.ftl` (formulario con el aspecto de `Campo` y `Boton`), escapando todo valor con `?html` o `kcSanitize`
+- [X] T083 [P] [US7] Crear `deploy/keycloak/temas/sigap/login/messages/messages_es.properties` con `loginAccountTitle`, `invalidUserMessage`, `accountTemporarilyDisabledMessage` y `expiredActionMessage` según contracts/tema-keycloak.md
+- [X] T084 [P] [US7] Crear `deploy/keycloak/temas/sigap/login/resources/css/acceso.css` (solo tokens) y `resources/js/tema.js` (misma lógica que `tema-previo.js`, más el cambio de tema desde los botones con el revelado circular de `SelectorTema.tsx`)
+- [X] T085 [US7] Crear `frontend/scripts/copiar-tokens.mjs` que copia `tokens.css` y los medios de acceso (`acceso-dia.mp4`, `acceso-noche.mp4` y pósteres) a `deploy/keycloak/temas/sigap/login/resources/`
+- [X] T086 [US7] Poner `"loginTheme": "sigap"` en `deploy/keycloak/realm-dev.json`, montar `deploy/keycloak/temas` en `/opt/keycloak/themes` en `deploy/docker-compose.dev.yml` y mantener el bloqueo por intentos fallidos (RNF-19)
 
 **Checkpoint**: la primera pantalla tiene la misma identidad que el sistema.
 
@@ -299,10 +317,10 @@ credenciales malas sale el mensaje único; axe sin fallas en los tres temas.
 **Independent Test**: el responsable recorre la etapa 2 en escritorio y celular, en los tres
 temas, y aprueba cada pantalla.
 
-- [ ] T087 [P] [US8] Agregar a `prototipo/app.js` y `prototipo/datos.js` la inscripción y la subsanación del postulante (003), móvil primero, con datos sintéticos
-- [ ] T088 [P] [US8] Agregar a `prototipo/app.js` la revisión documental (003) y el orden de mérito (004) para el personal
-- [ ] T089 [US8] Agregar a `prototipo/app.js` la sala de adjudicación (005): turno y cuenta regresiva grande arriba, buscador y lista de plazas con filtros abajo, confirmación en diálogo; sin vidrio, video ni animación decorativa; turno anunciado por `aria-live` (US8-2, FR-028)
-- [ ] T090 [US8] Verificar la etapa 2 con `prototipo/revision/verificar.cjs --roles` en tres temas y 360/1 280 px, publicar una versión nueva del artefacto privado y registrar la aprobación en `specs/002-interfaz-ux/spec.md` (FR-030, FR-031, SC-012)
+- [X] T087 [P] [US8] Agregar a `prototipo/app.js` y `prototipo/datos.js` la inscripción y la subsanación del postulante (003), móvil primero, con datos sintéticos
+- [X] T088 [P] [US8] Agregar a `prototipo/app.js` la revisión documental (003) y el orden de mérito (004) para el personal
+- [X] T089 [US8] Agregar a `prototipo/app.js` la sala de adjudicación (005): turno y cuenta regresiva grande arriba, buscador y lista de plazas con filtros abajo, confirmación en diálogo; sin vidrio, video ni animación decorativa; turno anunciado por `aria-live` (US8-2, FR-028)
+- [X] T090 [US8] Verificar la etapa 2 con `prototipo/revision/verificar.cjs --roles` en tres temas y 360/1 280 px, publicar una versión nueva del artefacto privado y registrar la aprobación en `specs/002-interfaz-ux/spec.md` (FR-030, FR-031, SC-012). Avance del 2026-12-15: verificador escrito y corrido (0 fallas en la etapa 2) y versión 10 del artefacto publicada. 2026-12-16: el responsable pidió cambios; se agregaron el saludo con foto del tablero y la barra inferior en celular para el postulante; el resto queda como antes (0 fallas en 318 vistas). Aprobada por el responsable el 2026-12-16; publicada como versión 12 del artefacto privado
 
 ---
 
@@ -315,15 +333,15 @@ aparece antes que el video; una imagen que falla no deja ícono roto.
 
 ### Tests for User Story 9
 
-- [ ] T091 [P] [US9] Pruebas de `FondoVideo` en `frontend/tests/unit/diseno/fondo-video.test.tsx`: `aria-hidden`, póster primero y video tras `load`, pausa con `serums.fondo-pausa=1` y con `prefers-reduced-motion`, no se monta en alto contraste, si el video falla queda `--respaldo-fondo`
-- [ ] T092 [P] [US9] Prueba e2e en `frontend/tests/e2e/movimiento.spec.ts`: con `reducedMotion: 'reduce'` no hay animaciones ni transiciones (`getAnimations()` vacío); sin ella, toda transición ≤ 300 ms y no bloquea clics; botón «Pausar fondo» detiene el video (WCAG 2.2.2, SC-011)
+- [X] T091 [P] [US9] Pruebas de `FondoVideo` en `frontend/tests/unit/diseno/fondo-video.test.tsx`: `aria-hidden`, póster primero y video tras `load`, pausa con `serums.fondo-pausa=1` y con `prefers-reduced-motion`, cambia de video al pasar de claro a oscuro sin desmontarse, no se monta en alto contraste, si el video falla queda `--respaldo-fondo`
+- [X] T092 [P] [US9] Prueba e2e en `frontend/tests/e2e/movimiento.spec.ts`: con `reducedMotion: 'reduce'` no hay animaciones ni transiciones (`getAnimations()` vacío); sin ella, toda transición ≤ 300 ms salvo el revelado del tema y el paso (FR-028) y ninguna bloquea clics; el botón «Pausar la animación del fondo» detiene el video (WCAG 2.2.2, SC-011)
 
 ### Implementation for User Story 9
 
-- [ ] T093 [US9] Implementar `frontend/src/diseno/FondoVideo.tsx` y `FondoVideo.module.css` (`escena`: `acceso`|`personal`, `preload="none"`, el mismo elemento persiste entre rutas) y montarlo en `Armazon` con el botón «Pausar fondo» de la cabecera (FR-003a)
-- [ ] T094 [P] [US9] Crear las ilustraciones SVG de línea propias con colores del tema en `frontend/src/diseno/ilustraciones/` y usarlas en `Estado` (vacío, error) y en los tableros, marcadas como decorativas (FR-026, FR-027)
-- [ ] T095 [P] [US9] Agregar las transiciones de 300 ms o menos (abrir `Dialogo`, contraer la barra, cambiar de sección) en los `*.module.css` correspondientes, usando solo tokens de duración
-- [ ] T096 [US9] Reservar el espacio de cada foto e ilustración (`aspect-ratio`) y ocultar la imagen si falla, sin ícono roto (caso borde)
+- [X] T093 [US9] Implementar `frontend/src/diseno/FondoVideo.tsx` y `FondoVideo.module.css` (`escena`: `acceso`|`personal`, el mismo elemento persiste entre rutas, póster de respaldo) y montarlo en `Armazon` con el botón «Pausar la animación del fondo» de la cabecera (FR-003a). Hecho el 2026-12-15 con `preload="auto"`, como el prototipo
+- [X] T094 [P] [US9] Crear las ilustraciones SVG de línea propias con colores del tema en `frontend/src/diseno/ilustraciones/` y usarlas en `Estado` (vacío, error) y en los tableros, marcadas como decorativas (FR-026, FR-027)
+- [X] T095 [P] [US9] Agregar las transiciones de 300 ms o menos (abrir `Dialogo`, contraer la barra, cambiar de sección) en los `*.module.css` correspondientes, usando solo tokens de duración; sin tocar el revelado del tema ni el deslizamiento de `Pasos`, ya aprobados. Adaptada el 2026-12-15: la web ya las tenía (`Dialogo` y la barra con `--t-media`, la entrada de página del prototipo v9); sus duraciones mayores quedan como excepciones de FR-028
+- [X] T096 [US9] Reservar el espacio de cada foto e ilustración (`aspect-ratio`) y ocultar la imagen si falla, sin ícono roto (caso borde). Las fotos son fondos CSS con color de respaldo y las ilustraciones son SVG en línea con `aspect-ratio`; el video que falla se quita y deja la foto o `--respaldo-fondo`
 
 **Checkpoint**: todas las historias completas.
 
@@ -331,12 +349,12 @@ aparece antes que el video; una imagen que falla no deja ícono roto.
 
 ## Phase 12: Polish & Cross-Cutting Concerns
 
-- [ ] T097 Crear `frontend/tests/visual/referencia.spec.ts` con las 12 pantallas de referencia de FR-008 (acceso, sesión cerrada, 4 tableros, procesos, detalle de proceso, oferta, resultado de carga, comparación de padrón, auditoría) × 3 temas × 1 280 y 360 px, API simulada, animaciones desactivadas, video reemplazado por su póster y fecha fija; umbral 0,1 % de píxeles (SC-005); generar las imágenes en la imagen `mcr.microsoft.com/playwright` en `frontend/tests/visual/__screenshots__/`
+- [ ] T097 Crear `frontend/tests/visual/referencia.spec.ts` con las 12 pantallas de referencia de FR-008 (acceso, sesión cerrada, 4 tableros, procesos, detalle de proceso, oferta, resultado de carga, comparación de padrón, auditoría; la oferta es el módulo `/oferta` y el resultado de carga es `/cargas/:id`) × 3 temas × 1 280 y 360 px, API simulada, animaciones desactivadas, video reemplazado por su póster y fecha fija; umbral 0,1 % de píxeles (SC-005); generar las imágenes en la imagen `mcr.microsoft.com/playwright` en `frontend/tests/visual/__screenshots__/`
 - [ ] T098 Crear `frontend/tests/e2e/contraste-vidrio.spec.ts`: congelar los videos del personal y del acceso en su fotograma más claro y en el más oscuro, más el color de respaldo, y medir con axe el contraste del texto, los bordes y el foco sobre el vidrio en claro y oscuro (en alto no hay video); falla si no llega a SC-002 (FR-003a)
 - [ ] T099 Agregar a `.github/workflows/ci.yml` los pasos `npm run verificar:diseno`, pruebas e2e por tema y la regresión visual en el contenedor de Playwright; todos fallan el CI (FR-007, FR-008)
 - [ ] T100 [P] Enmendar `.specify/memory/constitution.md` a 1.2.0 con la regla de R-17 en «Flujo de desarrollo y puertas de calidad» y actualizar el informe de sincronía (FR-009)
 - [ ] T101 [P] Agregar el tema de Keycloak al análisis de ZAP del CI y confirmar 0 alertas altas (principio VII)
-- [ ] T102 Ejecutar `npm run test:cobertura` y subir a 90 % cualquier carpeta que no llegue, en total y por carpeta (constitución VI)
+- [X] T102 Ejecutar `npm run test:cobertura` y subir a 90 % cualquier carpeta que no llegue, en total y por carpeta (constitución VI); incluye las pruebas de T119–T127 (`OfertaPlazas`, `DetalleCarga`, `correccion.ts`, `pendientes.ts`, `HistorialPadron`, `Huella`, `Buscador`, `Cifra`, `FondoVideo`, `SelectorTema` nuevo) y las del backend (errores de carga, filtro de usuario y acciones de auditoría, avisos para el administrador)
 - [ ] T103 [P] Medir con Lighthouse, con 10 Mbps y 40 ms de latencia, el contenido principal del tablero y de la oferta (personal): menos de 2 s (SC-010); anotar en `specs/002-interfaz-ux/checklists/medidas.md`
 - [ ] T104 [P] Medir con Lighthouse en el perfil Slow 4G la pantalla de acceso (Keycloak), la única del postulante que construye la 002: menos de 3 s con su póster (SC-010); anotar en `specs/002-interfaz-ux/checklists/medidas.md`
 - [ ] T105 Revisión manual con NVDA y solo teclado de armazón, tableros, una tabla y el acceso, según quickstart.md; anotar hallazgos en `specs/002-interfaz-ux/checklists/medidas.md`
@@ -358,6 +376,7 @@ aparece antes que el video; una imagen que falla no deja ícono roto.
   T064 toca `Armazon.tsx` y va después de T050.
 - **US4 (Fase 7)**: depende de US2 (barra) y de la `Tabla` (T042) para T068.
 - **US5 (Fase 8)**: depende de US1, US2 y US6. T117 (paginación) y T118 (`Pasos`) van antes de T072–T076 (cambio del 2026-12-14, RI-015).
+- **Fase 8b**: hecha sobre la fase 8 tras la revisión del 2026-12-15; las fases 9 a 12 parten de ella (tema con botones y revelado circular, `FondoVideo`, recuadros por título, módulos por proceso y números del menú).
 - **US7 (Fase 9)**: depende solo de la base (tokens) y del logo (T036); puede ir en paralelo con
   US6, US2, US3, US4 y US5.
 - **US8 (Fase 10)**: solo toca `prototipo/`; puede ir en paralelo con todo y no bloquea el cierre.

@@ -35,3 +35,7 @@ viento), sin texto ni sonido, y el último cuadro igual al primero.
 - Imagen día: «Fotografía 16:9 fotorrealista y cinematográfica: valle de los Andes peruanos de día, sin personas; cordillera en capas con cumbres nevadas, andenes verdes, nubes bajas y niebla, cielo azul claro; abajo a la derecha un pequeño pueblo de adobe y teja. Tonos azules y verdes suaves, sin texto ni logos.»
 - Imagen noche: «Mismo valle de noche: siluetas azul oscuro, cumbres nevadas a la luz de la luna, niebla azulada, cielo marino con estrellas; el pueblo con luces cálidas naranjas de focos incandescentes (nada amarillo).»
 - Video: «Crea un VIDEO 16:9 a partir de la fotografía, mismo encuadre, cámara fija, movimiento sutil: nubes y niebla que avanzan lento (de noche además estrellas que titilan y luces del pueblo que parpadean). Sin personas, texto ni música; pensado para bucle.»
+
+## Tablero del postulante (2026-12-16, Z-Image Turbo, 1536×864)
+
+- `postulante-egresados`: «Documentary photo, four young Peruvian health science graduates (two women, two men, Andean and mestizo features) in clean white lab coats, smiling and talking together in a colonial university courtyard with stone arches and green plants, soft overcast daylight, cool neutral color grading, no yellow tones, no logos, no text, shallow depth of field, natural candid moment, 35mm».

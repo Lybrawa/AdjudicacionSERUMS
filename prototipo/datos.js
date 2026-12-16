@@ -109,5 +109,68 @@ window.DATOS = (() => {
     };
   });
 
-  return { usuarios, procesos, estados, pasos, instituciones, pendientesDigep, avisos, erroresCarga, diferencias, auditoria, reaperturas, oferta, regiones, profesiones };
+  /* ---------- Etapa 2 (003 a 005): postulante, revisión, mérito y sala ---------- */
+  usuarios.postulante = { nombre: 'Valeria Ccori Huamán', corto: 'Valeria', rol: 'Postulante', inst: 'Médico cirujano' };
+  Object.assign(estados, {
+    EN_REVISION: ['En revisión', 'i-info'],
+    POR_SUBSANAR: ['Por subsanar', 'i-error'],
+    SIN_SUBIR: ['Falta subir', 'i-neutro'],
+    PRELIMINAR: ['Preliminar', 'i-info'],
+    PUBLICADO: ['Publicado', 'i-ok'],
+  });
+
+  // Ficha que llega del padrón aprobado: el postulante no la edita (RNF-11: documento enmascarado).
+  const postulante = {
+    documento: '7••••215', profesion: 'Médico cirujano', universidad: 'Universidad Nacional de San Cristóbal de Huamanga',
+    egreso: '2026', promedio: 15.42, examen: 14.8, bonificacion: 0, constancia: 'INS-2027-04127', turno: 41,
+  };
+  // [documento, estado, nota, obligatorio]
+  const documentos = [
+    ['Título profesional', 'APROBADA', 'PDF · 1,2 MB', true],
+    ['Constancia de colegiatura', 'POR_SUBSANAR', 'La constancia venció el 30/11/2026. Suba una vigente a la fecha de inscripción.', true],
+    ['Constancia de habilitación', 'APROBADA', 'PDF · 640 kB', true],
+    ['Declaración jurada de salud', 'EN_REVISION', 'PDF · 310 kB', true],
+    ['Certificado de discapacidad', 'SIN_SUBIR', 'Solo si corresponde. Da bonificación.', false],
+  ];
+
+  // Expedientes para la revisión documental (003): [código, nombre enmascarado, profesión, enviado, estado, documentos aprobados]
+  const expedientes = [
+    ['EXP-04127', 'C. H., Valeria', 'Médico cirujano', '12/12/2026 18:40', 'EN_REVISION', 2],
+    ['EXP-04126', 'Q. R., María', 'Médico cirujano', '12/12/2026 17:05', 'EN_REVISION', 0],
+    ['EXP-04121', 'H. T., Pedro', 'Enfermería', '12/12/2026 11:32', 'EN_REVISION', 2],
+    ['EXP-04118', 'P. V., Carlos', 'Odontología', '11/12/2026 20:14', 'POR_SUBSANAR', 3],
+    ['EXP-04102', 'R. S., Elena', 'Médico cirujano', '11/12/2026 09:51', 'APROBADA', 4],
+    ['EXP-04099', 'A. L., Miguel', 'Psicología', '10/12/2026 16:22', 'APROBADA', 4],
+    ['EXP-04090', 'M. C., Lucía', 'Obstetricia', '10/12/2026 08:03', 'POR_SUBSANAR', 2],
+    ['EXP-04087', 'T. G., Jorge', 'Nutrición', '09/12/2026 19:45', 'EN_REVISION', 1],
+  ];
+
+  // Orden de mérito (004): puntaje final = 60 % promedio + 40 % examen + bonificación (pesos del proceso).
+  const nombresM = ['A.', 'B.', 'C.', 'Ch.', 'D.', 'E.', 'F.', 'G.', 'H.', 'L.', 'M.', 'N.', 'P.', 'Q.', 'R.', 'S.', 'T.', 'V.', 'Y.', 'Z.'];
+  const pila = ['Ana', 'Luis', 'Rosa', 'Jorge', 'Elena', 'Pedro', 'Lucía', 'Miguel', 'Carmen', 'Raúl', 'Sofía', 'Diego', 'Julia', 'Iván', 'Nora', 'Hugo'];
+  const merito = Array.from({ length: 120 }, (_, i) => {
+    const prom = 12 + Math.round(azar() * 600) / 100;
+    const exa = 10 + Math.round(azar() * 900) / 100;
+    const bon = azar() < 0.12 ? 1 : 0;
+    const nom = `${nombresM[Math.floor(azar() * nombresM.length)]} ${nombresM[Math.floor(azar() * nombresM.length)]}, ${pila[Math.floor(azar() * pila.length)]}`;
+    return { cod: `EXP-0${3000 + i * 9}`, nom, prof: profesiones[Math.floor(azar() * 4)], prom, exa, bon };
+  });
+  merito.push({ cod: 'EXP-04127', nom: 'C. H., Valeria', prof: 'Médico cirujano', prom: postulante.promedio, exa: postulante.examen, bon: 0, yo: true });
+  // Empate a propósito para mostrar el desempate por promedio ponderado.
+  merito.push({ cod: 'EXP-04133', nom: 'S. P., Raúl', prof: 'Médico cirujano', prom: 15.1, exa: 15.28, bon: 0 });
+  merito.forEach((m) => { m.fin = Math.round((m.prom * 0.6 + m.exa * 0.4 + m.bon) * 100) / 100; });
+  merito.sort((a, b) => b.fin - a.fin || b.prom - a.prom);
+  merito.forEach((m, i) => { m.puesto = i + 1; });
+
+  // Sala de adjudicación (005): plazas de la profesión del postulante y quién eligió antes.
+  const plazasSala = oferta.filter((o) => o.prof === 'Médico cirujano').slice(0, 140);
+  const turnosPrevios = [
+    [36, 'R. S., Elena', 'Centro de salud Quinua 12', 'Ayacucho'],
+    [35, 'M. A., Diego', 'Hospital Tambo 4', 'Junín'],
+    [34, 'L. Q., Sofía', 'Puesto de salud Socos 21', 'Ayacucho'],
+  ];
+  const enCola = ['P. V., Carlos', 'H. T., Pedro', 'Q. R., María', 'T. G., Jorge', 'C. H., Valeria', 'A. L., Miguel'];
+
+  return { usuarios, procesos, estados, pasos, instituciones, pendientesDigep, avisos, erroresCarga, diferencias, auditoria, reaperturas, oferta, regiones, profesiones,
+    postulante, documentos, expedientes, merito, plazasSala, turnosPrevios, enCola };
 })();

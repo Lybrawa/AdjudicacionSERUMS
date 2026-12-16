@@ -1,7 +1,8 @@
-# Prototipo navegable — etapa 1 (spec 002)
+# Prototipo navegable — etapas 1 y 2 (spec 002)
 
-HTML, CSS y JavaScript sin dependencias. Datos sintéticos. Cubre la etapa 1 de RI-010: sistema de
-diseño, armazón, tableros por rol, inicio de sesión y pantallas de 001.
+HTML, CSS y JavaScript sin dependencias. Datos sintéticos. Cubre la etapa 1 de RI-010 (sistema de
+diseño, armazón, tableros por rol, inicio de sesión y pantallas de 001) y la etapa 2 (flujos de
+003 a 005).
 
 ## Abrirlo
 
@@ -17,6 +18,15 @@ inicio de sesión, a la sesión cerrada y al sistema de diseño. No es parte del
 
 `#acceso`, `#sesion-cerrada`, `#tablero`, `#procesos`, `#proceso`, `#oferta`, `#carga-errores`,
 `#padron`, `#correcciones`, `#avisos`, `#auditoria`, `#sistema`.
+
+Etapa 2: `#inscripcion` y `#subsanacion` (rol Postulante, móvil primero), `#revision` (Administrador),
+`#merito` (todos menos la institución) y `#sala` (sala de adjudicación en vivo, sin vidrio, video ni
+animación). En la sala, el botón «Prototipo: saltar a su turno» adelanta la cola para probar la
+elección. El botón «Ir a la inscripción» del inicio de sesión entra como postulante.
+
+El tablero del postulante abre con su saludo sobre una foto, como en Figma «Postulante / Inicio». En
+celular, el postulante tiene las secciones en una barra inferior fija en vez del menú desplegable. El
+resto de sus pantallas usa el mismo armazón que el personal.
 
 ## Referencia de Figma
 
@@ -35,5 +45,14 @@ celular). El HTML sigue ese diseño, con tres diferencias que fija la spec: sin 
 - Vidrio sobre foto: opacidad mínima calculada contra el píxel más desfavorable de cada foto para
   llegar a 4,5:1 → 86 % en claro y 84 % en oscuro (se usan esos valores).
 - Fotos sin amarillo ni ámbar: `imagenes/procesar.py`.
+
+## Verificación de la etapa 2 (2026-12-15)
+
+`node prototipo/revision/verificar.cjs --roles` (Playwright y axe-core de `frontend/node_modules`):
+318 vistas en 3 temas × 360/1 280 px × 5 roles, más los flujos de inscripción, subsanación,
+revisión, mérito y sala con sus diálogos. Resultado: 0 fallas en las pantallas de la etapa 2 y sin
+desplazamiento horizontal. La sala no tiene vidrio, video ni animaciones en curso, y anuncia el turno
+por `aria-live`. El 2026-12-16 se corrigió la sombra del titular del inicio de sesión y se agregaron el
+saludo con foto y la barra inferior del postulante: el verificador vuelve a dar 0 fallas en las 318 vistas.
 
 Pendiente de revisión manual: lector de pantalla y recorrido completo con teclado (FR-014).

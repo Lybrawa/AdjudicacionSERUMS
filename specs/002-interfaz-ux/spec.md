@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Prototipo aprobado (2026-12-13). Publicado como artefacto privado, versión 9.
+**Status**: Prototipo aprobado: etapa 1 el 2026-12-13 (versión 9) y etapa 2 el 2026-12-16 (versión 12). Publicado como artefacto privado.
 
 **Input**: User description: "Sistema de diseño e interfaz (UI/UX) del sistema SERUMS. La experiencia de usuario y las interfaces importan mucho: estilo moderno, formal y profesional, con una paleta inspirada en la del MINSA. Definir cómo se verá el sistema completo y desarrollar un prototipo en Figma para ver cómo queda visualmente, antes de las funcionalidades 003 a 005, para que las especificaciones futuras no lo rompan."
 
@@ -87,6 +87,33 @@ Revisión del MVP en el navegador por el responsable del proyecto.
   bloqueadas hasta completar el anterior (FR-023a, RI-015).
 - Q: ¿Cuándo se construye? → A: La spec y el prototipo se actualizan ahora. El código va en la
   fase 8, cuando se rehacen esas pantallas.
+
+### Session 2026-12-15
+
+Segunda revisión de la web en el navegador por el responsable del proyecto; aprobada con estos cambios.
+
+- Q: ¿Para qué sirven los módulos del menú si el proceso ya tiene todo? → A: Cada módulo muestra con
+  detalle lo suyo para el proceso elegido (`?proceso=`): Oferta de plazas, la tabla completa con
+  buscador, filtros por región y profesión, orden por columna y densidad; Cargas, el registro y el
+  detalle de cada carga con sus errores y dónde subir el archivo corregido; Correcciones y
+  Auditoría, lo suyo. Los botones del encabezado del proceso llevan a esos módulos si el rol los ve.
+- Q: ¿Qué hacen los números del menú? → A: Cuentan lo que espera una acción del usuario y llevan al
+  lugar exacto: procesos inconclusos, oferta y padrón por cargar o por aprobar, correcciones por
+  hacer o por decidir, cargas con errores aún sin corregir y avisos sin leer.
+- Q: ¿Cómo se agrupa una pantalla? → A: Cada título va en su propio recuadro de vidrio, con su
+  insignia de estado junto al título y la densidad en la cabecera del recuadro; la tabla no repite
+  el título y sus columnas se alinean a la izquierda. Las huellas SHA-256 van en un recuadro
+  celeste claro. Un estado vacío también va en un recuadro.
+- Q: ¿Cómo se cambia de tema? → A: Como el prototipo: un botón sol/luna para claro y oscuro, otro
+  aparte para el alto contraste y otro para pausar el fondo en video. Los tres temas cambian con un
+  revelado circular desde el botón (1,1 s, iniciado por el usuario y sin bloquear nada); con
+  reducir el movimiento el cambio es inmediato. Es la única excepción a los 300 ms de FR-028,
+  junto con el deslizamiento entre pasos (0,45 s). No hay opción «Como el dispositivo»: el sistema
+  sigue al dispositivo solo mientras el usuario no elige.
+- Q: ¿Qué tamaño táctil tienen el número de pendientes del menú y los botones de densidad? → A: Son
+  controles secundarios: 24 × 24 px como mínimo, como los de dentro de tablas (FR-019).
+- Q: ¿Se usa el fondo animado? → A: Sí, el video del prototipo en las páginas del personal, de día
+  o de noche según el tema; no en alto contraste.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -520,8 +547,9 @@ Exigidos por la constitución (principio VII). Las mitigaciones se detallan en e
   horizontal de la página en anchos desde 320 píxeles, que equivale a 1 280 px con zoom al 400 %
   (WCAG 1.4.10). Las tablas anchas se desplazan dentro de su contenedor. (RI-005)
 - **FR-019**: Los botones y controles principales MUST medir al menos 44 × 44 píxeles en todas
-  las pantallas. Solo los controles secundarios dentro de tablas (ordenar, abrir fila) pueden medir
-  24 × 24 píxeles, con 24 píxeles de separación (WCAG 2.5.8). (RI-004, RI-005)
+  las pantallas. Solo los controles secundarios pueden medir 24 × 24 píxeles, con 24 píxeles de
+  separación (WCAG 2.5.8): los de dentro de tablas (ordenar, abrir fila), el número de pendientes
+  del menú y los botones de densidad «Cómoda» y «Compacta» (aclarado el 2026-12-15). (RI-004, RI-005)
 
 **Tablas**
 
@@ -567,7 +595,12 @@ Exigidos por la constitución (principio VII). Las mitigaciones se detallan en e
   decorativa si no.
 - **FR-028**: Las transiciones y animaciones MUST durar 300 ms o menos, MUST NOT bloquear la
   siguiente acción y MUST NOT usarse como decoración dentro de la sala mientras corre el turno.
-  (RI-008)
+  (RI-008) Excepciones aprobadas el 2026-12-15: el revelado circular al cambiar de tema (1,1 s),
+  el deslizamiento entre pasos del proceso (0,45 s) y los movimientos del prototipo v9 que la web
+  ya tiene: la entrada escalonada de la página (0,75 s), de las filas (0,55 s), de las pestañas y
+  las insignias (0,45–0,5 s), la píldora y las transiciones del menú (0,35–0,55 s) y el giro del
+  sol/luna (0,4 s); ninguna bloquea clics y ninguna ocurre con
+  reducir el movimiento.
 
 **Prototipo**
 
@@ -626,7 +659,7 @@ Exigidos por la constitución (principio VII). Las mitigaciones se detallan en e
   imágenes; medido con Lighthouse. En la 002, la pantalla del postulante que se mide es la de
   acceso; las demás se miden en la funcionalidad que las construye.
 - **SC-011**: Con la preferencia de reducir el movimiento activa, se observan 0 animaciones; sin
-  ella, ninguna dura más de 300 ms.
+  ella, ninguna dura más de 300 ms, salvo las dos excepciones de FR-028.
 - **SC-012**: El prototipo cubre el 100 % de las pantallas de 001 y los flujos de FR-029, cada uno
   en celular y escritorio y en los tres temas, y el responsable del proyecto aprueba cada pantalla:
   las de la etapa 1 antes de construir la 002 y las de la etapa 2 antes de especificar 003 a 005.

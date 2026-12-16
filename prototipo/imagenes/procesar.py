@@ -26,7 +26,7 @@ TONO_MIN, TONO_MAX = 35 / 360, 65 / 360
 SAT_MIN, VAL_MIN = 0.30, 0.35
 UMBRAL_AMARILLO = 0.005  # 0,5 % de los píxeles
 # Fotos con pasto seco o luz cálida: se les quita el amarillo antes de revisar (ver CREDITOS.md).
-ENFRIAR = {"fondo-claro", "acceso-dia"}
+ENFRIAR = {"fondo-claro", "acceso-dia", "postulante-egresados"}
 # Focos incandescentes encendidos pedidos a propósito: su brillo anaranjado no cuenta como amarillo de la interfaz
 LUCES_CALIDAS = {"acceso-noche"}
 

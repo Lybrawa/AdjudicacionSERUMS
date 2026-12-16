@@ -36,3 +36,7 @@ Uso: solo para este prototipo académico. No son fotos de personal ni de postula
 ## Fondo del personal en video: valle andino (2026-12-13, reemplaza a la aurora)
 
 - `../videos/personal-dia.mp4` y `../videos/personal-noche.mp4`: imágenes generadas con Google Gemini y animadas con su función de video (10 s, 1280×720). Se recortaron y fundieron final con inicio para un bucle sin salto (8,5 s), sin audio. Pósteres: `optimizadas/personal-dia.webp` y `optimizadas/personal-noche.webp`. Originales en `originales/videos/valle-dia.mp4` y `valle-noche.mp4`.
+
+## Tablero del postulante (2026-12-16)
+
+- `postulante-egresados` (saludo del tablero del postulante): generada con el modelo abierto **Z-Image Turbo** (espacio gratuito `mcp-tools/Z-Image-Turbo` de Hugging Face). Personas inventadas. Se le quita el amarillo en `procesar.py` (RI-012). Prompts en `prompts.md`.
