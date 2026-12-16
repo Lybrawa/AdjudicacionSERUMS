@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Aviso } from './Aviso';
 import { BotonEnlace } from './Boton';
@@ -47,6 +47,14 @@ export function Pasos({ pasos, actual, children, etiqueta = 'Pasos del proceso' 
   const anterior = pasos[actual - 1];
   const siguiente = pasos[actual + 1];
   const nombre = `Paso ${actual + 1} de ${pasos.length}: ${paso.titulo}`;
+  // Al cambiar de paso solo el cuerpo se desliza: desde la derecha al avanzar, desde la izquierda
+  // al volver. El resto de la página no se mueve.
+  const [visto, setVisto] = useState(actual);
+  const [sentido, setSentido] = useState<'adelante' | 'atras' | null>(null);
+  if (visto !== actual) {
+    setSentido(actual > visto ? 'adelante' : 'atras');
+    setVisto(actual);
+  }
 
   // No al montar: abrir el proceso no roba el foco del encabezado de la página.
   useEffect(() => {
@@ -82,8 +90,8 @@ export function Pasos({ pasos, actual, children, etiqueta = 'Pasos del proceso' 
         </ol>
       </nav>
 
-      <section aria-labelledby={idTitulo} className={estilos.cuerpo}>
-        <h2 id={idTitulo} ref={titulo} tabIndex={-1} className={estilos.titulo}>
+      <section key={actual} aria-labelledby={idTitulo} className={estilos.cuerpo} data-sentido={sentido ?? undefined}>
+        <h2 id={idTitulo} ref={titulo} tabIndex={-1} className={`solo-lector ${estilos.titulo}`}>
           {nombre}
         </h2>
         {bloqueado && (

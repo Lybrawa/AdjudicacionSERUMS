@@ -16,22 +16,33 @@
   align-items: center;
   justify-content: space-between;
   min-height: var(--toque);
-  padding: 0 var(--e-3);
-  border: var(--b-fino) solid var(--borde);
-  border-radius: var(--r-s);
-  font-size: var(--f-m);
+  padding: 0 var(--e-3) 0 var(--e-4);
+  border: var(--b-fino) solid var(--campo-borde);
+  border-radius: var(--r-campo);
+  font-size: var(--f-s);
+  font-weight: 500;
   color: var(--texto);
-  background: var(--sup);
+  background: var(--campo-fondo);
+  box-shadow: var(--sombra-suave);
   cursor: pointer;
   user-select: none;
-  transition: border-color var(--t-rapida) var(--curva);
+  transition:
+    border-color var(--t-media) var(--curva),
+    box-shadow var(--t-media) var(--curva);
 }
 
 .control:hover:not([aria-disabled]) {
-  border-color: var(--texto-2);
+  border-color: var(--borde);
 }
 
+/* Foco del prototipo: borde celeste y anillo suave; en alto contraste, el contorno del sistema. */
 .control:focus-visible {
+  border-color: var(--celeste);
+  outline: var(--b-foco) solid transparent;
+  box-shadow: var(--anillo);
+}
+
+:global(:root[data-tema='alto']) .control:focus-visible {
   outline: var(--b-foco) solid var(--foco);
   outline-offset: var(--b-foco);
 }
@@ -72,9 +83,13 @@
 .opciones {
   position: absolute;
   top: 100%;
-  right: 0;
   left: 0;
   z-index: var(--capa-emergente);
+
+  /* Al menos tan ancha como el control, y más si una opción es larga: no se corta el texto. */
+  min-width: 100%;
+  width: max-content;
+  max-width: var(--lista-max);
   max-height: calc(var(--fila) * 6);
   margin: var(--e-1) 0 0;
   padding: var(--e-1);
@@ -94,6 +109,7 @@
   min-height: var(--toque);
   padding: 0 var(--e-3);
   border-radius: var(--r-s);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -110,4 +126,10 @@
 .ayuda {
   font-size: var(--f-xs);
   color: var(--texto-2);
+}
+
+/* La ayuda aparece solo al usar el campo, para que los formularios largos no se llenen de texto.
+   Sigue en aria-describedby: el lector de pantalla la lee al enfocar. */
+.lista:not(:focus-within) .ayuda {
+  display: none;
 }

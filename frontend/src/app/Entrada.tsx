@@ -2,8 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { peticion } from '../api/cliente';
 import { ErrorApi } from '../api/cliente';
 import { clienteConsultas, motivoCierreSesion, useUsuario, type Usuario } from '../api/consultas';
-import { Aviso, AvisoPrototipo, BotonEnlace, Logo, Tarjeta } from '../diseno';
+import { Aviso, AvisoPrototipo, Boton, BotonEnlace, Dialogo, Logo, Tarjeta } from '../diseno';
 import estilos from './Entrada.module.css';
+
+export const TEXTO_SESION_EXPIRADA = 'Su sesión se cerró tras 15 minutos sin actividad.';
 
 export const TEXTO_IDP_NO_DISPONIBLE = 'El servicio de inicio de sesión no está disponible. Intente de nuevo en unos minutos.';
 
@@ -37,7 +39,7 @@ function PantallaAcceso({ expirada, sinServicio }: { expirada: boolean; sinServi
           <h1>Iniciar sesión</h1>
           {expirada && (
             <Aviso tono="info" vivo>
-              Tu sesión se cerró tras 15 minutos sin actividad. Inicia sesión de nuevo para continuar.
+              {TEXTO_SESION_EXPIRADA} Inicie sesión de nuevo para continuar.
             </Aviso>
           )}
           {sinServicio ? (
@@ -46,7 +48,7 @@ function PantallaAcceso({ expirada, sinServicio }: { expirada: boolean; sinServi
             </Aviso>
           ) : (
             <>
-              <p>Para continuar, inicia sesión con tu cuenta institucional.</p>
+              <p>Para continuar, inicie sesión con su cuenta institucional.</p>
               <BotonEnlace href="/api/v1/auth/login" tamano="grande">
                 Iniciar sesión
               </BotonEnlace>
@@ -55,6 +57,35 @@ function PantallaAcceso({ expirada, sinServicio }: { expirada: boolean; sinServi
         </div>
       </Tarjeta>
     </Pantalla>
+  );
+}
+
+/**
+ * La sesión se cerró mientras la persona usaba la página (RNF-22, T077): en vez de cambiar de
+ * pantalla, se avisa en un diálogo sobre la página, que sigue montada con lo que había escrito.
+ * Cerrar el diálogo deja copiarlo; un nuevo cierre de sesión lo vuelve a abrir.
+ */
+function SesionCerrada({ expirada, desde }: { expirada: boolean; desde: number }) {
+  const [vistoEn, setVistoEn] = useState(0);
+  return (
+    <Dialogo
+      abierto={desde > vistoEn}
+      titulo="Su sesión se cerró"
+      alCerrar={() => setVistoEn(desde)}
+      acciones={
+        <>
+          <Boton variante="secundario" onClick={() => setVistoEn(desde)}>
+            Seguir en esta página
+          </Boton>
+          <BotonEnlace href="/api/v1/auth/login">Iniciar sesión de nuevo</BotonEnlace>
+        </>
+      }
+    >
+      <p className={estilos.texto}>{expirada ? TEXTO_SESION_EXPIRADA : 'Su sesión ya no es válida.'}</p>
+      <p className={estilos.texto}>
+        Lo que escribió sigue en la página: si lo necesita, cópielo antes de iniciar sesión de nuevo.
+      </p>
+    </Dialogo>
   );
 }
 
@@ -78,11 +109,15 @@ export function Entrada({ children }: { children: (usuario: Usuario, alCerrarSes
 
   if (saliendo) return <Cargando texto="Cerrando sesión…" />;
   if (usuario.isPending) return <Cargando texto="Cargando…" />;
-  if (usuario.error) {
-    const e = usuario.error;
-    const noAutenticado = e instanceof ErrorApi && e.status === 401;
-    const expirada = noAutenticado && (e.codigo === 'SESION_EXPIRADA' || motivoCierreSesion() === 'SESION_EXPIRADA');
-    return <PantallaAcceso expirada={expirada} sinServicio={!noAutenticado} />;
-  }
-  return <div className={estilos.armazon}>{children(usuario.data, () => void cerrarSesion())}</div>;
+  const e = usuario.error;
+  const noAutenticado = e instanceof ErrorApi && e.status === 401;
+  const expirada = noAutenticado && (e.codigo === 'SESION_EXPIRADA' || motivoCierreSesion() === 'SESION_EXPIRADA');
+  // Sin datos previos (recién se abre la web): pantalla de acceso. Con datos, la sesión se cerró en uso.
+  if (e && !usuario.data) return <PantallaAcceso expirada={expirada} sinServicio={!noAutenticado} />;
+  return (
+    <div className={estilos.armazon}>
+      {children(usuario.data!, () => void cerrarSesion())}
+      {noAutenticado && <SesionCerrada expirada={expirada} desde={usuario.errorUpdatedAt} />}
+    </div>
+  );
 }

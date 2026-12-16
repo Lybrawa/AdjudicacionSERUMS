@@ -14,6 +14,7 @@ type Filtro struct {
 	ProcesoID      string
 	Accion         string // vacío: todas
 	Resultado      string // vacío: todos
+	Usuario        string // vacío: todos; si no, parte del nombre de usuario, sin distinguir mayúsculas
 	Pagina, Tamano int
 }
 
@@ -38,6 +39,8 @@ type Repositorio interface {
 	Consultar(ctx context.Context, f Filtro) ([]EntradaJSON, int, error)
 	// Recorrer entrega a fn cada entrada en orden de inserción; se detiene si fn devuelve false.
 	Recorrer(ctx context.Context, fn func(auditoria.Registro) bool) error
+	// Acciones devuelve las acciones distintas registradas para el proceso, en orden alfabético.
+	Acciones(ctx context.Context, procesoID string) ([]string, error)
 }
 
 // Servicio reúne los casos de uso de la auditoría.
@@ -48,6 +51,15 @@ type Servicio struct {
 // Consultar devuelve una página de la auditoría del proceso (FR-064).
 func (s *Servicio) Consultar(ctx context.Context, f Filtro) ([]EntradaJSON, int, error) {
 	return s.Repo.Consultar(ctx, f)
+}
+
+// Acciones devuelve las acciones del proceso para la lista desplegable del filtro (002), nunca nil.
+func (s *Servicio) Acciones(ctx context.Context, procesoID string) ([]string, error) {
+	as, err := s.Repo.Acciones(ctx, procesoID)
+	if err == nil && as == nil {
+		as = []string{}
+	}
+	return as, err
 }
 
 // VerificarCadena recorre todo el registro y devuelve el id de la primera entrada rota (R-10).

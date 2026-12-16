@@ -118,3 +118,5 @@ fieldset { min-inline-size: 0; }
   .tabla { display: block; max-width: 100%; overflow-x: auto; }
 }
 .problema .estado, .exito .estado { color: inherit; }
+/* Dentro de una tarjeta de vidrio, sin segunda capa. */
+[data-vidrio='true'] .tabla { background: var(--transparente); backdrop-filter: none; box-shadow: none; }

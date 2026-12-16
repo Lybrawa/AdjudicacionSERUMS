@@ -28,6 +28,7 @@ type Filtro struct {
 	ProcesoID string
 	Tipo      string // vacío: todos
 	Estado    string // vacío: todos
+	CargaID   string // vacío: todas; si no, solo esa carga (detalle de una carga, 002)
 	// Acotada limita a las cargas de Institucion (R-11); con Institucion vacía no devuelve nada.
 	Acotada        bool
 	Institucion    string

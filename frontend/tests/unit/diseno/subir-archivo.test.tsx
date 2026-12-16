@@ -6,11 +6,14 @@ import { SubirArchivo, formatoTamano } from '../../../src/diseno';
 import css from '../../../src/diseno/SubirArchivo.module.css?raw';
 import { tieneEstados } from './apoyo-diseno';
 
-const archivo = (nombre: string, bytes: number) => new File([new Uint8Array(bytes)], nombre, { type: 'text/csv' });
+const archivo = (nombre: string, bytes: number) =>
+  new File([new Uint8Array(bytes)], nombre, { type: 'text/csv' });
 
 describe('SubirArchivo (FR-004, WCAG 2.5.7)', () => {
   it('ofrece el botón «Elegir archivo» además de arrastrar; axe sin fallas', async () => {
-    const { container } = render(<SubirArchivo etiqueta="Archivo de la oferta" alElegir={() => {}} />);
+    const { container } = render(
+      <SubirArchivo etiqueta="Archivo de la oferta" alElegir={() => {}} />,
+    );
     expect(screen.getByRole('button', { name: /Elegir archivo/ })).toBeInTheDocument();
     expect(screen.getByText(/arrastre/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Archivo de la oferta')).toHaveAttribute('type', 'file');
@@ -35,8 +38,28 @@ describe('SubirArchivo (FR-004, WCAG 2.5.7)', () => {
     render(<SubirArchivo etiqueta="Archivo" tamanoMaximo={1024} alElegir={alElegir} />);
     await userEvent.upload(screen.getByLabelText('Archivo'), archivo('grande.csv', 4096));
     expect(alElegir).toHaveBeenCalledWith(null);
-    expect(screen.getByRole('alert')).toHaveTextContent('El archivo pesa 4.0 KB; el máximo es 1.0 KB. Elija un archivo más pequeño.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'El archivo pesa 4.0 KB; el máximo es 1.0 KB. Elija un archivo más pequeño.',
+    );
     expect(screen.getByLabelText('Archivo')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('001: el límite por defecto es 20 MB justos; elegir uno válido quita el error anterior', async () => {
+    const alElegir = vi.fn();
+    render(<SubirArchivo etiqueta="Archivo de oferta" alElegir={alElegir} />);
+    const grande = new File(['x'], 'grande.xlsx');
+    Object.defineProperty(grande, 'size', { value: 20 * 1024 * 1024 + 1 });
+    await userEvent.upload(screen.getByLabelText('Archivo de oferta'), grande);
+    expect(screen.getByRole('alert')).toHaveTextContent('el máximo es 20.0 MB');
+    expect(alElegir).toHaveBeenLastCalledWith(null);
+
+    const justo = new File(['x'], 'justo.xlsx');
+    Object.defineProperty(justo, 'size', { value: 20 * 1024 * 1024 });
+    await userEvent.upload(screen.getByLabelText('Archivo de oferta'), justo);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Archivo de oferta')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('justo.xlsx · 20.0 MB');
+    expect(alElegir).toHaveBeenLastCalledWith(justo);
   });
 
   it('acepta un archivo soltado en la zona y marca la zona al arrastrar', () => {
@@ -64,6 +87,11 @@ describe('SubirArchivo (FR-004, WCAG 2.5.7)', () => {
   });
 
   it('su CSS define los estados de la zona', () => {
-    tieneEstados(css, [':hover', ':focus-within', "[data-sobre='true']", "[data-deshabilitado='true']"]);
+    tieneEstados(css, [
+      ':hover',
+      ':focus-within',
+      "[data-sobre='true']",
+      "[data-deshabilitado='true']",
+    ]);
   });
 });

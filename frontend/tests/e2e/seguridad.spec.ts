@@ -52,7 +52,7 @@ test('40. tras 15 minutos sin actividad la sesión se cierra y hay que iniciarla
   await abrir(page, 'admin1', url());
   await apoyo(page, 'POST', 'inactividad');
   await page.reload();
-  await expect(page.getByRole('status')).toContainText('Tu sesión se cerró tras 15 minutos sin actividad');
+  await expect(page.getByRole('status')).toContainText('Su sesión se cerró tras 15 minutos sin actividad');
   await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
   await sinViolaciones(page, 'sesión cerrada por inactividad');
 

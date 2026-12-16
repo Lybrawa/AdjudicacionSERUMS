@@ -1,6 +1,10 @@
 {
   "realm": "serums-dev",
   "enabled": true,
+  "loginTheme": "sigap",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["es"],
+  "defaultLocale": "es",
   "sslRequired": "external",
   "bruteForceProtected": true,
   "failureFactor": 5,

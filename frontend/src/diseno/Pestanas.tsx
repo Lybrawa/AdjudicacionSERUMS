@@ -51,7 +51,8 @@ export function Pestanas({ etiqueta, pestanas, activa, alCambiar, children }: Pr
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${pestanas[i]?.id}`} tabIndex={0} className={estilos.panel}>
+      {/* La clave por pestaña repite la entrada del panel al cambiar (prototipo v9). */}
+      <div key={activa} role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${pestanas[i]?.id}`} tabIndex={0} className={estilos.panel}>
         {children}
       </div>
     </div>

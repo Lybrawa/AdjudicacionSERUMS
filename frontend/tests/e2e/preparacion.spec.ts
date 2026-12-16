@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { abrir, archivo, esperado, llenarConfiguracion, pedirApi, sinViolaciones } from './apoyo';
+import { nombreCodigo } from '../../src/features/oferta/nombres';
 
 // Escenarios 1 a 20 del quickstart: preparación de un proceso hasta "Listo para convocar".
 test.describe.configure({ mode: 'serial' });
@@ -24,7 +25,7 @@ async function subirPadron(page: Page, clave: string, sha = '') {
 async function totalesIguales(seccion: Locator, titulo: string, valores: Record<string, number>) {
   const tabla = seccion.getByRole('table', { name: titulo }).first();
   for (const [clave, n] of Object.entries(valores)) {
-    const fila = tabla.getByRole('row').filter({ has: seccion.page().getByRole('cell', { name: clave, exact: true }) });
+    const fila = tabla.getByRole('row').filter({ has: seccion.page().getByRole('cell', { name: nombreCodigo(clave), exact: true }) });
     await expect(fila.getByRole('cell').last()).toHaveText(String(n));
   }
 }
@@ -45,7 +46,7 @@ test('1. admin1 crea el proceso 2026-II con sus reglas y su cronograma', async (
   await abrir(page, 'admin1', '/procesos');
   await sinViolaciones(page, 'lista de procesos');
   await crearProceso(page, '2026', 'II');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Proceso 2026-II');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('SERUMS 2026-II');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('En preparación');
   await expect(page.getByText('Proceso 2026-II creado')).toBeVisible();
   // 002 (FR-023a): al crear, la web abre el paso en curso; se guarda la dirección del proceso.

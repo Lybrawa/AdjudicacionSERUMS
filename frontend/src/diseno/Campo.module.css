@@ -12,26 +12,36 @@
 .control {
   width: 100%;
   min-height: var(--toque);
-  padding: 0 var(--e-3);
-  border: var(--b-fino) solid var(--borde);
-  border-radius: var(--r-s);
+  padding: 0 var(--e-4);
+  border: var(--b-fino) solid var(--campo-borde);
+  border-radius: var(--r-campo);
   font: inherit;
-  font-size: var(--f-m);
+  font-size: var(--f-s);
   color: var(--texto);
-  background: var(--sup);
-  transition: border-color var(--t-rapida) var(--curva);
+  background: var(--campo-fondo);
+  box-shadow: var(--sombra-suave);
+  transition:
+    border-color var(--t-media) var(--curva),
+    box-shadow var(--t-media) var(--curva);
 }
 
 textarea.control {
-  padding: var(--e-3);
+  padding: var(--e-3) var(--e-4);
   resize: vertical;
 }
 
 .control:hover:not(:disabled) {
-  border-color: var(--texto-2);
+  border-color: var(--borde);
 }
 
+/* Foco del prototipo: borde celeste y anillo suave; en alto contraste queda el contorno del sistema. */
 .control:focus-visible {
+  border-color: var(--celeste);
+  outline: var(--b-foco) solid transparent;
+  box-shadow: var(--anillo);
+}
+
+:global(:root[data-tema='alto']) .control:focus-visible {
   outline: var(--b-foco) solid var(--foco);
   outline-offset: var(--b-foco);
 }
@@ -63,4 +73,11 @@ textarea.control {
   font-size: var(--f-xs);
   font-weight: var(--peso-medio);
   color: var(--error);
+}
+
+/* La ayuda aparece solo al usar el campo, para que los formularios largos no se llenen de texto.
+   Sigue en aria-describedby: el lector de pantalla la lee al enfocar. Guarda su espacio: si
+   desapareciera al perder el foco, lo de al lado se movería a mitad de un clic y el clic se perdería. */
+.campo:not(:focus-within) .ayuda {
+  visibility: hidden;
 }

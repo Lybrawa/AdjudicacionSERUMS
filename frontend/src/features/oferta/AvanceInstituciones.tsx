@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { peticion } from '../../api/cliente';
 import { useConsulta, useOperacion } from '../../api/consultas';
 import type { paths } from '../../api/schema';
-import { MensajeProblema } from '../../components/MensajeProblema';
-import { Aviso, Boton, cifra, Estado, Insignia, Tabla } from '../../diseno';
+import { Aviso, Boton, Cifra, cifra, Estado, Insignia, MensajeProblema, Tabla } from '../../diseno';
 import estilos from './Oferta.module.css';
 import type { OfertaVersion } from './api';
 
@@ -28,20 +27,44 @@ export function AvanceInstituciones({ procesoId, versionProceso, editable }: Pro
   if (q.isPending) return <Estado tipo="cargando" mensaje="Cargando avance por institución…" />;
   if (q.error) return <MensajeProblema error={q.error} />;
   const conCarga = q.data.filter((f) => f.cargo).length;
+  const total = q.data.length;
+  const porcentaje = total ? Math.round((conCarga / total) * 100) : 0;
+  // Primero las que faltan: es lo que busca el administrador antes de consolidar.
+  const filas = [...q.data].sort((a, b) => Number(a.cargo) - Number(b.cargo) || a.nombre.localeCompare(b.nombre, 'es'));
   return (
     <div className={estilos.pila}>
-      <p className={estilos.secundario}>
-        {conCarga} de {q.data.length} instituciones cargaron plazas.
-      </p>
+      <div className={estilos.avance}>
+        <p className={estilos.secundario}>
+          <Cifra>{conCarga}</Cifra> de <Cifra>{total}</Cifra> instituciones cargaron plazas.
+        </p>
+        {/* Una sola barra con el avance total: por institución solo se sabe si cargó o no. */}
+        <div
+          className={estilos.barra}
+          role="progressbar"
+          aria-label="Instituciones que cargaron plazas"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={conCarga}
+          aria-valuetext={`${conCarga} de ${total} (${porcentaje} %)`}
+        >
+          <i style={{ inlineSize: `${porcentaje}%` }} />
+        </div>
+      </div>
       <Tabla
         titulo="Avance de carga por institución"
+        tituloOculto
+        controlDensidad={false}
         parametro="pagina-instituciones"
-        filas={q.data}
+        filas={filas}
         clave={(f) => f.institucion_id}
         columnas={[
           { titulo: 'Institución', celda: (f) => f.nombre, ordenable: (f) => f.nombre },
           { titulo: 'Código', celda: (f) => f.institucion_id },
-          { titulo: 'Cargó', celda: (f) => (f.cargo ? <Insignia texto="Sí" tono="exito" /> : <Insignia texto="No" tono="neutro" />) },
+          {
+            titulo: 'Estado',
+            celda: (f) => (f.cargo ? <Insignia texto="Cargó" tono="exito" /> : <Insignia texto="Falta" tono="neutro" />),
+            ordenable: (f) => Number(f.cargo),
+          },
           { titulo: 'Plazas', celda: (f) => cifra(f.total_plazas ?? 0), numerica: true, ordenable: (f) => f.total_plazas ?? 0 },
         ]}
       />

@@ -76,6 +76,9 @@ describe('BotonEnlace', () => {
 
   it('con href usa un enlace normal (por ejemplo, al inicio de sesión)', () => {
     render(<BotonEnlace href="/api/v1/auth/login">Iniciar sesión</BotonEnlace>);
-    expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/api/v1/auth/login');
+    expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/login',
+    );
   });
 });

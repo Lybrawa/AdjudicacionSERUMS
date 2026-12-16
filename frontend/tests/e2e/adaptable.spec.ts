@@ -37,7 +37,10 @@ async function controlesChicos(page: Page): Promise<string[]> {
       if (el.matches('input[type="checkbox"], input[type="radio"]')) continue;
       if (el.id === 'contenido' || el.matches('a[href="#contenido"]')) continue;
       const enlaceTexto = el.matches('a') && !/boton/i.test(el.className) && !el.closest('nav[aria-label="Secciones"]');
-      const minimo = el.closest('table') ? 24 : 44;
+      // Controles secundarios (FR-019, 2026-12-15): dentro de tablas, el número de pendientes del menú
+      // y los botones de densidad piden 24 × 24 px; el resto, 44 × 44 px.
+      const secundario = el.closest('table, [aria-label="Densidad de la tabla"]') || el.matches('a[title^="Ir a lo pendiente"]');
+      const minimo = secundario ? 24 : 44;
       const malo = enlaceTexto ? Math.round(r.height) < 24 : Math.round(r.width) < minimo || Math.round(r.height) < minimo;
       if (malo) {
         const nombre = el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 30) ?? el.tagName;
@@ -88,7 +91,7 @@ test.describe('barra lateral según el dispositivo', () => {
     await boton.click();
     await expect(menu).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cerrar menú' }).first()).toHaveAttribute('aria-expanded', 'true');
-    await menu.getByRole('link', { name: 'Procesos' }).click();
+    await menu.getByRole('link', { name: 'Procesos', exact: true }).click();
     await expect(page).toHaveURL(/\/procesos$/);
     await expect(menu).toBeHidden();
     await expect(boton).toBeFocused();

@@ -1,0 +1,14 @@
+/* Cuadro celeste para cifras dentro de una frase (prototipo v9). Sin amarillo (RI-012). */
+.cifra {
+  display: inline-block;
+  min-width: var(--cifra-ancho);
+  padding: 0 var(--e-2);
+  border: var(--b-fino) solid var(--cifra-borde);
+  border-radius: var(--r-s);
+  font-weight: var(--peso-fuerte);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--interlinea);
+  text-align: center;
+  color: var(--cifra-texto);
+  background: var(--cifra-fondo);
+}

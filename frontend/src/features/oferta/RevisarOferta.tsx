@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { ErrorApi, peticion } from '../../api/cliente';
 import { useOperacion } from '../../api/consultas';
-import { MensajeProblema } from '../../components/MensajeProblema';
-import { Aviso, Boton, Campo } from '../../diseno';
+import { Aviso, Boton, Campo, MensajeProblema } from '../../diseno';
 import type { OfertaVersion } from './api';
 import estilos from './Oferta.module.css';
 

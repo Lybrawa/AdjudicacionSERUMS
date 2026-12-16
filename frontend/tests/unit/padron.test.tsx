@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
 import { CargarPadron } from '../../src/features/padron/CargarPadron';
 import { ComparacionPadron } from '../../src/features/padron/ComparacionPadron';
 import { DecisionPadron } from '../../src/features/padron/DecisionPadron';
@@ -11,7 +12,10 @@ import { ConsultaAuditoria } from '../../src/features/auditoria/ConsultaAuditori
 import type { PadronVersion } from '../../src/features/padron/api';
 
 function json(status: number, cuerpo: unknown) {
-  return new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(cuerpo), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
 }
 
 function simularApi(rutas: Record<string, { status: number; cuerpo: unknown }>) {
@@ -21,7 +25,13 @@ function simularApi(rutas: Record<string, { status: number; cuerpo: unknown }>) 
     const u = String(url).replace('/api/v1', '');
     llamadas.push({ metodo, url: u, init });
     const r = rutas[`${metodo} ${u}`];
-    if (!r) return json(404, { type: 'about:blank', title: 'Not Found', status: 404, codigo: 'NO_ENCONTRADO' });
+    if (!r)
+      return json(404, {
+        type: 'about:blank',
+        title: 'Not Found',
+        status: 404,
+        codigo: 'NO_ENCONTRADO',
+      });
     return json(r.status, r.cuerpo);
   });
   return llamadas;
@@ -29,7 +39,11 @@ function simularApi(rutas: Record<string, { status: number; cuerpo: unknown }>) 
 
 function conConsultas(ui: ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 }
 
 const carga = (id: string, por: string) => ({
@@ -69,7 +83,12 @@ describe('CargarPadron', () => {
           estado: 'ACEPTADA',
           filas_totales: 2,
           filas_con_error: 0,
-          padron_version: { ...pendiente, estado: 'ESPERANDO_SEGUNDA_CARGA', carga_b: null, coinciden: null },
+          padron_version: {
+            ...pendiente,
+            estado: 'ESPERANDO_SEGUNDA_CARGA',
+            carga_b: null,
+            coinciden: null,
+          },
           totales: { total: 2, por_profesion: { MEDICINA: 2 } },
           errores: [],
         },
@@ -77,7 +96,10 @@ describe('CargarPadron', () => {
     });
     conConsultas(<CargarPadron procesoId="p1" versionProceso={4} esSegunda={false} />);
     expect(screen.getByText(/primera de las dos cargas/)).toBeInTheDocument();
-    await userEvent.upload(screen.getByLabelText('Archivo de padrón'), new File(['x'], 'padron.csv'));
+    await userEvent.upload(
+      screen.getByLabelText('Archivo de padrón'),
+      new File(['x'], 'padron.csv'),
+    );
     await userEvent.type(screen.getByLabelText(/SHA-256 declarado/), 'AB'.repeat(32));
     await userEvent.click(screen.getByRole('button', { name: 'Cargar padrón' }));
 
@@ -94,7 +116,10 @@ describe('CargarPadron', () => {
     const llamadas = simularApi({});
     conConsultas(<CargarPadron procesoId="p1" versionProceso={4} esSegunda />);
     expect(screen.getByText(/segunda carga/)).toBeInTheDocument();
-    await userEvent.upload(screen.getByLabelText('Archivo de padrón'), new File(['x'], 'padron.csv'));
+    await userEvent.upload(
+      screen.getByLabelText('Archivo de padrón'),
+      new File(['x'], 'padron.csv'),
+    );
     await userEvent.type(screen.getByLabelText(/SHA-256 declarado/), 'xyz');
     await userEvent.click(screen.getByRole('button', { name: 'Cargar padrón' }));
     expect(screen.getByText(/64 caracteres hexadecimales/)).toBeInTheDocument();
@@ -134,7 +159,10 @@ describe('Comparación y decisión', () => {
 
   it('no deja aprobar si las cargas no coinciden y exige motivo para rechazar', async () => {
     const llamadas = simularApi({
-      'POST /procesos/p1/padron/versiones/v1/rechazar': { status: 200, cuerpo: { ...pendiente, estado: 'NO_APROBADO' } },
+      'POST /procesos/p1/padron/versiones/v1/rechazar': {
+        status: 200,
+        cuerpo: { ...pendiente, estado: 'NO_APROBADO' },
+      },
     });
     conConsultas(<DecisionPadron procesoId="p1" version={pendiente} />);
     expect(screen.getByRole('button', { name: 'Aprobar padrón' })).toBeDisabled();
@@ -144,14 +172,21 @@ describe('Comparación y decisión', () => {
     expect(rechazar).toBeEnabled();
     await userEvent.click(rechazar);
     await waitFor(() => expect(llamadas.some((l) => l.metodo === 'POST')).toBe(true));
-    expect(JSON.parse(llamadas.find((l) => l.metodo === 'POST')!.init?.body as string)).toEqual({ motivo: 'Las copias difieren' });
+    expect(JSON.parse(llamadas.find((l) => l.metodo === 'POST')!.init?.body as string)).toEqual({
+      motivo: 'Las copias difieren',
+    });
   });
 
   it('con cargas coincidentes deja aprobar', async () => {
     const llamadas = simularApi({
-      'POST /procesos/p1/padron/versiones/v1/aprobar': { status: 200, cuerpo: { ...pendiente, estado: 'APROBADO', coinciden: true } },
+      'POST /procesos/p1/padron/versiones/v1/aprobar': {
+        status: 200,
+        cuerpo: { ...pendiente, estado: 'APROBADO', coinciden: true },
+      },
     });
-    conConsultas(<DecisionPadron procesoId="p1" version={{ ...pendiente, coinciden: true, diferencias: 0 }} />);
+    conConsultas(
+      <DecisionPadron procesoId="p1" version={{ ...pendiente, coinciden: true, diferencias: 0 }} />,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Aprobar padrón' }));
     await waitFor(() => expect(llamadas.some((l) => l.url.endsWith('/aprobar'))).toBe(true));
   });
@@ -162,7 +197,7 @@ describe('Registro de archivos y auditoría', () => {
 
   it('ofrece la descarga solo de los archivos que el rol puede descargar', async () => {
     simularApi({
-      'GET /procesos/p1/cargas?pagina=1&tamano=50': {
+      'GET /procesos/p1/cargas?pagina=1&tamano=25': {
         status: 200,
         cuerpo: {
           total: 3,
@@ -184,7 +219,7 @@ describe('Registro de archivos y auditoría', () => {
 
   it('indica si la cadena de la auditoría está íntegra', async () => {
     simularApi({
-      'GET /procesos/p1/auditoria?pagina=1&tamano=50': {
+      'GET /procesos/p1/auditoria?pagina=1&tamano=25': {
         status: 200,
         cuerpo: {
           total: 1,

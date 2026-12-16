@@ -1,0 +1,60 @@
+.grupo {
+  display: flex;
+  gap: var(--e-1);
+  align-items: center;
+}
+
+.boton {
+  display: inline-grid;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  padding: 0;
+  border: var(--b-fino) solid var(--transparente);
+  border-radius: var(--r-pildora);
+  color: inherit;
+  background: var(--transparente);
+  cursor: pointer;
+}
+
+.boton:hover {
+  background: var(--fila-hover);
+}
+
+.boton:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}
+
+.boton[aria-pressed='true'] {
+  background: var(--az-fondo);
+}
+
+/* Sol y luna en la misma celda: uno gira y se esconde mientras el otro aparece (prototipo v9). */
+.diaNoche > * {
+  grid-area: 1 / 1;
+  transition:
+    transform 0.4s ease,
+    opacity 0.3s ease;
+}
+
+.diaNoche > :last-child {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+
+.diaNoche[data-oscuro] > :first-child {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
+}
+
+.diaNoche[data-oscuro] > :last-child {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diaNoche > * {
+    transition: none;
+  }
+}

@@ -163,7 +163,7 @@ func (s *Servidor) registrarPadron() {
 		}
 		q := r.URL.Query()
 		entradas, total, err := s.Dep.Servicios.Auditoria.Consultar(r.Context(), auditoriacu.Filtro{ProcesoID: id,
-			Accion: q.Get("accion"), Resultado: q.Get("resultado"), Pagina: pagina, Tamano: tamano})
+			Accion: q.Get("accion"), Resultado: q.Get("resultado"), Usuario: q.Get("usuario"), Pagina: pagina, Tamano: tamano})
 		if err != nil {
 			ResponderError(w, r, rech, err, e)
 			return
@@ -173,6 +173,11 @@ func (s *Servidor) registrarPadron() {
 			ResponderError(w, r, rech, err, e)
 			return
 		}
-		EscribirJSON(w, http.StatusOK, map[string]any{"total": total, "cadena_integra": integra, "elementos": entradas})
+		acciones, err := s.Dep.Servicios.Auditoria.Acciones(r.Context(), id)
+		if err != nil {
+			ResponderError(w, r, rech, err, e)
+			return
+		}
+		EscribirJSON(w, http.StatusOK, map[string]any{"total": total, "cadena_integra": integra, "acciones": acciones, "elementos": entradas})
 	})
 }

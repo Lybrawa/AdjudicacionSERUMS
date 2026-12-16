@@ -87,8 +87,8 @@ var Permisos = map[Accion][]string{
 	AccionIncidenteConsultar:   internos,
 	AccionIncidenteRestaurar:   soloAprob,
 	AccionIncidenteResolver:    soloAprob,
-	AccionAvisosConsultar:      supervision,
-	AccionAvisosLeer:           supervision,
+	AccionAvisosConsultar:      internos, // 002: el administrador lee los avisos del auditor
+	AccionAvisosLeer:           internos,
 	AccionAuditoriaConsultar:   internos,
 }
 

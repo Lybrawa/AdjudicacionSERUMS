@@ -32,7 +32,10 @@ interface Props<T> {
   porPagina?: PorPagina;
   /** Parámetro de la dirección con la página; distinto si hay dos tablas paginadas en la pantalla. */
   parametro?: string;
+  /** Sin él, la tabla trae su selector de densidad; con `false` va fuera (por ejemplo en el encabezado). */
   controlDensidad?: boolean;
+  /** El título queda solo para lectores de pantalla cuando el encabezado de la página ya lo dice. */
+  tituloOculto?: boolean;
 }
 
 /** Desde cuántas filas la tabla se divide en páginas (FR-021a). */
@@ -42,6 +45,20 @@ const DENSIDADES: [Densidad, string][] = [
   ['comoda', 'Cómoda'],
   ['compacta', 'Compacta'],
 ];
+
+/** Selector «Cómoda / Compacta» en píldora, como el del prototipo v9; vale para todas las tablas. */
+export function ControlDensidad() {
+  const { densidad, elegirDensidad } = usePreferencias();
+  return (
+    <div role="group" aria-label="Densidad de la tabla" className={estilos.densidad}>
+      {DENSIDADES.map(([d, texto]) => (
+        <button key={d} type="button" aria-pressed={densidad === d} onClick={() => elegirDensidad(d)}>
+          {texto}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 type Orden = { columna: number; sentido: 'ascending' | 'descending' } | null;
 type IrA = (pagina: number, reemplazar?: boolean) => void;
@@ -95,10 +112,11 @@ function Cuerpo<T>({
   accionVacio,
   porPagina,
   controlDensidad = true,
+  tituloOculto = false,
   pagina,
   irA,
 }: Props<T> & { pagina: number; irA: IrA }) {
-  const { densidad, elegirDensidad, porPagina: preferido, elegirPorPagina } = usePreferencias();
+  const { densidad, porPagina: preferido, elegirPorPagina } = usePreferencias();
   const tamano = porPagina ?? preferido;
   const [orden, setOrden] = useState<Orden>(null);
   const [anuncioLocal, setAnuncioLocal] = useState('');
@@ -160,15 +178,7 @@ function Cuerpo<T>({
     if (pagina !== 1) irA(1, true);
   };
 
-  const densidadControl = controlDensidad && (
-    <div role="group" aria-label="Densidad de la tabla" className={estilos.densidad}>
-      {DENSIDADES.map(([d, texto]) => (
-        <button key={d} type="button" aria-pressed={densidad === d} onClick={() => elegirDensidad(d)}>
-          {texto}
-        </button>
-      ))}
-    </div>
-  );
+  const densidadControl = controlDensidad && <ControlDensidad />;
 
   if (filas.length === 0) {
     return (
@@ -187,7 +197,7 @@ function Cuerpo<T>({
       {/* Caja que se desplaza sola en pantallas chicas (US4-3, FR-018): se enfoca con el teclado. */}
       <div ref={caja} className={estilos.desplazable} role="region" aria-label={`${titulo} (se desplaza)`} tabIndex={0}>
         <table className={estilos.table} style={{ '--columnas': columnas.length } as CSSProperties}>
-          <caption className={estilos.titulo}>{titulo}</caption>
+          <caption className={tituloOculto ? 'solo-lector' : estilos.titulo}>{titulo}</caption>
           {columnas.some((c) => c.ancho) && (
             <colgroup>
               {columnas.map((c) => (

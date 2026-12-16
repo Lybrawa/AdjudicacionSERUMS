@@ -17,12 +17,13 @@
   --f-xl: 26px;
   --f-xxl: 36px;
   --f-titulo: clamp(2.25rem, 4vw, 3.25rem);
+  --f-encabezado: clamp(1.875rem, 3.6vw, 3rem);
   --peso-normal: 400;
   --peso-medio: 500;
   --peso-fuerte: 600;
   --peso-titulo: 700;
-  --interlinea: 1.5;
-  --interlinea-titulo: 1.2;
+  --interlinea: 1.55;
+  --interlinea-titulo: 1.15;
 
   /* Espacio: 7 pasos de 4 a 48 px (FR-003). */
   --e-1: 4px;
@@ -35,6 +36,7 @@
 
   /* Radio: 4 pasos. */
   --r-s: 8px;
+  --r-campo: 12px;
   --r-m: 14px;
   --r-l: 28px;
   --r-pildora: 999px;
@@ -86,7 +88,20 @@
   /* Composición del prototipo v9 (Phase 6b, T108–T111) */
   --r-xl: 24px;
   --armazon-margen: 16px;
-  --contenido-ancho: 1240px;
+  --boton-relleno: 20px;
+  --cifra-ancho: 2em;
+  --buscar-ancho: 300px;
+  --barra-alto: 8px;
+  --lista-max: min(28rem, 90vw);
+  --buscar-relleno: 42px;
+  --paso-desliza: 48px;
+  --t-paso: 0.45s;
+  --densidad-alto: 38px;
+  --densidad-relleno: 3px;
+  --densidad-separa: 2px;
+  --densidad-boton: 14px;
+  /* Como el prototipo v9: el contenido usa todo el ancho junto a la barra. */
+  --contenido-ancho: none;
   --f-saludo: clamp(2.25rem, 4.6vw, 3.75rem);
   --f-intro: clamp(1.0625rem, 1.6vw, 1.375rem);
   --f-cifra: clamp(2.5rem, 4.4vw, 3.5rem);
@@ -156,6 +171,10 @@
   --az-fondo: #e3edff;
   --az-borde: #b9cdf5;
   --contador: #2b62d6;
+  --paso-actual: #2b62d6; /* círculo del paso en curso, azul claro como el prototipo */
+  --sec-fondo: rgb(255 255 255 / 85%);
+  --sec-borde: transparent;
+  --sec-sombra: var(--sombra-suave);
   --avatar: linear-gradient(135deg, #3567d9, #1d4fc4);
   --barra: var(--vidrio);
   --sobre-barra: var(--texto);
@@ -166,10 +185,10 @@
   --sombra-suave: 0 1px 2px rgb(11 22 40 / 6%), 0 4px 12px rgb(11 22 40 / 6%);
   --foto-fondo: url('/medios/personal-dia.webp');
   --respaldo-fondo: #c9d9e6;
-  --vidrio: rgb(255 255 255 / 62%);
+  --vidrio: rgb(255 255 255 / 62%); /* igual al prototipo v9 */
   --vidrio-acceso: rgb(255 255 255 / 86%);
   --vidrio-borde: transparent;
-  --vidrio-desenfoque: blur(24px) saturate(1.4);
+  --vidrio-desenfoque: blur(24px) saturate(1.35);
   --sombra: 0 1px 2px rgb(11 22 40 / 6%), 0 8px 24px rgb(11 22 40 / 8%);
   --fila-par: transparent;
   --fila-hover: rgb(127 127 127 / 8%);
@@ -178,6 +197,14 @@
   --texto-cab: #3b4658;
   --cab-fija: #f3f6fa;
   --vidrio-denso: rgb(255 255 255 / 90%);
+  /* Campos como en el prototipo v9: blancos, sin borde, anillo celeste al enfocar. */
+  --campo-fondo: #fff;
+  --campo-borde: transparent;
+  --anillo: 0 0 0 4px rgb(56 189 248 / 22%);
+  --celeste: #38bdf8;
+  --cifra-fondo: #e0f2fe;
+  --cifra-texto: #075985;
+  --cifra-borde: transparent;
 }
 
 /* ---------- Tema oscuro ---------- */
@@ -215,6 +242,10 @@
   --az-fondo: rgb(56 120 255 / 22%);
   --az-borde: rgb(140 176 255 / 45%);
   --contador: #2b62d6;
+  --paso-actual: var(--azul-solido);
+  --sec-fondo: var(--sup);
+  --sec-borde: var(--borde);
+  --sec-sombra: none;
   --avatar: linear-gradient(135deg, #3567d9, #1d4fc4);
   --barra: var(--vidrio);
   --sobre-barra: var(--texto);
@@ -228,6 +259,13 @@
   --vidrio: rgb(22 22 24 / 70%);
   --vidrio-acceso: rgb(17 28 46 / 84%);
   --vidrio-borde: rgb(255 255 255 / 10%);
+  --campo-fondo: rgb(255 255 255 / 7%);
+  --campo-borde: transparent;
+  --anillo: 0 0 0 4px rgb(56 189 248 / 22%);
+  --celeste: #38bdf8;
+  --cifra-fondo: rgb(56 189 248 / 18%);
+  --cifra-texto: #bae6fd;
+  --cifra-borde: transparent;
   --vidrio-desenfoque: blur(24px) saturate(1.4);
   --sombra: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 35%);
   --fila-par: transparent;
@@ -274,6 +312,10 @@
   --az-fondo: #000;
   --az-borde: #fff;
   --contador: #000;
+  --paso-actual: var(--azul-solido);
+  --sec-fondo: var(--sup);
+  --sec-borde: var(--borde);
+  --sec-sombra: none;
   --avatar: #000;
   --barra: #000;
   --sobre-barra: #fff;
@@ -302,6 +344,13 @@
   --texto-cab: #fff;
   --cab-fija: #000;
   --vidrio-denso: #000;
+  --campo-fondo: #000;
+  --campo-borde: #fff;
+  --anillo: none;
+  --celeste: #fff;
+  --cifra-fondo: #000;
+  --cifra-texto: #fff;
+  --cifra-borde: #fff;
 }
 
 /* Sin transparencia: el vidrio pasa a superficie sólida (FR-003a). */

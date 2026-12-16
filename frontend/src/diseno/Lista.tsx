@@ -12,6 +12,8 @@ interface Props {
   activo?: boolean;
   deshabilitada?: boolean;
   ayuda?: string;
+  /** Nombre solo para lectores de pantalla: la lista ya se explica por su valor («Todas las regiones»). */
+  etiquetaOculta?: boolean;
   /** Si se indica, incluye un <select> oculto para enviar formularios. */
   nombre?: string;
 }
@@ -22,7 +24,7 @@ const normalizar = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLo
  * Lista desplegable propia con el patrón «select-only combobox» de WAI-ARIA APG (R-08): flechas,
  * Inicio/Fin, escribir para buscar, Enter o Espacio para elegir y Esc para cerrar.
  */
-export function Lista({ etiqueta, opciones, valor, alCambiar, activo, deshabilitada, ayuda, nombre }: Props) {
+export function Lista({ etiqueta, opciones, valor, alCambiar, activo, deshabilitada, ayuda, nombre, etiquetaOculta }: Props) {
   const id = useId();
   const [abierta, setAbierta] = useState(false);
   const elegido = Math.max(0, opciones.findIndex(([v]) => v === valor));
@@ -97,7 +99,7 @@ export function Lista({ etiqueta, opciones, valor, alCambiar, activo, deshabilit
   const idOpcion = (i: number) => `${id}-op-${i}`;
   return (
     <div className={estilos.lista} ref={raiz}>
-      <span id={`${id}-etiqueta`} className={estilos.etiqueta}>
+      <span id={`${id}-etiqueta`} className={etiquetaOculta ? 'solo-lector' : estilos.etiqueta}>
         {etiqueta}
       </span>
       {activo && (

@@ -27,6 +27,22 @@ func (s *Servidor) registrarCargas() {
 		_ = carga.EscribirReporte(w, errores)
 	})
 
+	// 002: los mismos errores del reporte, en JSON, para verlos en el detalle de la carga.
+	s.Ruta("GET /cargas/{cargaId}/errores", acceso.AccionReporteConsultar, func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("cargaId")
+		e := EntradaDe(r, string(acceso.AccionReporteConsultar), "carga", id)
+		errores, err := s.Dep.Servicios.Cargas.ReporteErrores(r.Context(), id, quienDe(r))
+		if err != nil {
+			ResponderError(w, r, rech, err, e)
+			return
+		}
+		elementos := make([]map[string]any, len(errores))
+		for i, x := range errores {
+			elementos[i] = map[string]any{"fila": x.Fila, "columna": x.Columna, "valor": x.Valor, "codigo_motivo": x.Codigo, "motivo": x.Motivo}
+		}
+		EscribirJSON(w, http.StatusOK, map[string]any{"elementos": elementos})
+	})
+
 	s.Ruta("GET /procesos/{procesoId}/cargas", acceso.AccionCargasConsultar, func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("procesoId")
 		e := EntradaDe(r, string(acceso.AccionCargasConsultar), "proceso", id)
@@ -39,7 +55,7 @@ func (s *Servidor) registrarCargas() {
 			return
 		}
 		q := r.URL.Query()
-		cargas, total, err := s.Dep.Servicios.Cargas.Listar(r.Context(), cargacu.Filtro{ProcesoID: id, Tipo: q.Get("tipo"), Estado: q.Get("estado"),
+		cargas, total, err := s.Dep.Servicios.Cargas.Listar(r.Context(), cargacu.Filtro{ProcesoID: id, Tipo: q.Get("tipo"), Estado: q.Get("estado"), CargaID: q.Get("carga"),
 			Pagina: pagina, Tamano: tamano}, quienDe(r))
 		if err != nil {
 			ResponderError(w, r, rech, err, e)

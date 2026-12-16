@@ -1,12 +1,12 @@
 import { tieneRol, useConsulta, type Usuario } from '../../api/consultas';
-import { MensajeProblema } from '../../components/MensajeProblema';
-import { Estado, Insignia, Tabla } from '../../diseno';
+import { ControlDensidad, Estado, Insignia, MensajeProblema, Tarjeta } from '../../diseno';
 import estilos from './Padron.module.css';
 import { fechaHora } from '../procesos/api';
 import { TablaTotales } from '../oferta/TablaTotales';
 import { CargarPadron } from './CargarPadron';
 import { ComparacionPadron } from './ComparacionPadron';
 import { DecisionPadron } from './DecisionPadron';
+import { TablaVersionesPadron } from './HistorialPadron';
 import { clavesPadron, type PadronVersion } from './api';
 
 interface Props {
@@ -20,10 +20,14 @@ interface Props {
    * «decision» (paso 5: sin subir cargas). Sin ella, todo.
    */
   parte?: 'carga' | 'decision';
+  /** Título del recuadro de la carga o la decisión. */
+  titulo: string;
+  /** Mostrar también los recuadros «Padrón aprobado» e «Historial del padrón» (por omisión, sí). */
+  conHistorial?: boolean;
 }
 
 /** Estado del padrón: carga en curso, comparación, decisión, vigente e historial (historia 3). */
-export function EstadoPadron({ procesoId, versionProceso, usuario, editable, parte }: Props) {
+export function EstadoPadron({ procesoId, versionProceso, usuario, editable, parte, titulo, conHistorial = true }: Props) {
   const q = useConsulta<PadronVersion[]>(
     clavesPadron.versiones(procesoId),
     `/procesos/${procesoId}/padron/versiones`,
@@ -38,69 +42,63 @@ export function EstadoPadron({ procesoId, versionProceso, usuario, editable, par
   const admin = tieneRol(usuario, 'administrador_funcional');
   const aprobador = tieneRol(usuario, 'aprobador_digep');
 
+  const subir = parte !== 'decision' && editable && admin && enCurso?.estado !== 'PENDIENTE_APROBACION';
+
   return (
     <div className={estilos.pila}>
-      {parte !== 'decision' && editable && admin && enCurso?.estado !== 'PENDIENTE_APROBACION' && (
-        <CargarPadron procesoId={procesoId} versionProceso={versionProceso} esSegunda={!!enCurso} />
-      )}
-      {enCurso && (
-        <section aria-label="Padrón en curso" className={estilos.pila}>
-          <h3 className={estilos.subtitulo}>
-            Padrón en curso: versión {enCurso.numero} <Insignia estado={enCurso.estado} />
-          </h3>
-          <p className={estilos.secundario}>
-            Carga A: {enCurso.carga_a.subido_por}, {fechaHora(enCurso.carga_a.subido_en)}
-            {enCurso.carga_b
-              ? ` · Carga B: ${enCurso.carga_b.subido_por}, ${fechaHora(enCurso.carga_b.subido_en)}`
-              : ''}
-          </p>
-          {enCurso.estado === 'PENDIENTE_APROBACION' && (
-            <>
-              <ComparacionPadron procesoId={procesoId} versionId={enCurso.id} />
-              {parte !== 'carga' && aprobador && editable && (
-                <DecisionPadron procesoId={procesoId} version={enCurso} />
+      <Tarjeta titulo={titulo} nivel={3} vidrio>
+        <div className={estilos.pila}>
+          {subir && <CargarPadron procesoId={procesoId} versionProceso={versionProceso} esSegunda={!!enCurso} />}
+          {enCurso ? (
+            <section aria-label="Padrón en curso" className={estilos.pila}>
+              <h4 className={estilos.subtitulo}>
+                Padrón en curso: versión {enCurso.numero} <Insignia estado={enCurso.estado} />
+              </h4>
+              <p className={estilos.secundario}>
+                Carga A: {enCurso.carga_a.subido_por}, {fechaHora(enCurso.carga_a.subido_en)}
+                {enCurso.carga_b
+                  ? ` · Carga B: ${enCurso.carga_b.subido_por}, ${fechaHora(enCurso.carga_b.subido_en)}`
+                  : ''}
+              </p>
+              {enCurso.estado === 'PENDIENTE_APROBACION' && (
+                <>
+                  <ComparacionPadron procesoId={procesoId} versionId={enCurso.id} />
+                  {parte !== 'carga' && aprobador && editable && (
+                    <DecisionPadron procesoId={procesoId} version={enCurso} />
+                  )}
+                </>
               )}
-            </>
+            </section>
+          ) : (
+            !subir && (
+              <Estado
+                tipo="vacio"
+                mensaje={parte === 'decision' ? 'No hay padrón pendiente de aprobación.' : 'No hay una carga del padrón en curso.'}
+              />
+            )
           )}
-        </section>
+        </div>
+      </Tarjeta>
+      {conHistorial && (
+        <>
+          <Tarjeta titulo="Padrón aprobado" nivel={3} vidrio>
+            {vigente ? (
+              <div className={estilos.pila}>
+                <p className={estilos.secundario}>
+                  Versión {vigente.numero} <Insignia estado={vigente.estado} /> · aprobada por {vigente.decidido_por} el{' '}
+                  {fechaHora(vigente.decidido_en ?? undefined)}
+                </p>
+                {vigente.totales && <TablaTotales totales={vigente.totales} />}
+              </div>
+            ) : (
+              <Estado tipo="vacio" mensaje="El proceso aún no tiene padrón aprobado." />
+            )}
+          </Tarjeta>
+          <Tarjeta titulo="Historial del padrón" nivel={3} vidrio acciones={<ControlDensidad />}>
+            <TablaVersionesPadron versiones={versiones} />
+          </Tarjeta>
+        </>
       )}
-      <>
-        <h3 className={estilos.subtitulo}>Padrón aprobado</h3>
-        {vigente ? (
-          <>
-            <p className={estilos.secundario}>
-              Versión {vigente.numero}, aprobada por {vigente.decidido_por} el{' '}
-              {fechaHora(vigente.decidido_en ?? undefined)}
-            </p>
-            {vigente.totales && <TablaTotales totales={vigente.totales} />}
-          </>
-        ) : (
-          <Estado tipo="vacio" mensaje="El proceso aún no tiene padrón aprobado." />
-        )}
-        <Tabla
-          titulo="Versiones del padrón"
-          filas={versiones}
-          clave={(v) => v.id}
-          vacio="Aún no hay cargas del padrón."
-          columnas={[
-            { titulo: 'Versión', celda: (v) => v.numero },
-            { titulo: 'Estado', celda: (v) => <Insignia estado={v.estado} /> },
-            { titulo: 'Carga A', celda: (v) => v.carga_a.subido_por },
-            { titulo: 'Carga B', celda: (v) => v.carga_b?.subido_por ?? '—' },
-            {
-              titulo: 'Coinciden',
-              celda: (v) => (v.coinciden == null ? '—' : v.coinciden ? 'Sí' : 'No'),
-            },
-            {
-              titulo: 'Decisión',
-              celda: (v) =>
-                v.decidido_por
-                  ? `${v.decidido_por}${v.motivo_rechazo ? `: ${v.motivo_rechazo}` : ''}`
-                  : '—',
-            },
-          ]}
-        />
-      </>
     </div>
   );
 }

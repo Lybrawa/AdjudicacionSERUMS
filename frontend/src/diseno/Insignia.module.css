@@ -9,6 +9,7 @@
   font-size: var(--f-xs);
   font-weight: var(--peso-fuerte);
   line-height: var(--interlinea-titulo);
+  letter-spacing: normal; /* dentro de un título grande no hereda su espaciado negativo */
   color: var(--blanco);
   vertical-align: middle;
 }
@@ -42,4 +43,23 @@
 
 .insignia[data-tono='neutro'] {
   background: var(--gris-solido);
+}
+
+/* Las insignias crecen al entrar, como en el prototipo v9. */
+@keyframes entra-escala {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .insignia {
+    animation: entra-escala 0.5s var(--curva) 0.3s backwards; /* no retiene la animación: si no, corta el desenfoque del vidrio */
+  }
 }

@@ -36,7 +36,9 @@ describe('Tarjeta', () => {
 
 describe('TarjetaCifra', () => {
   it('cifra grande con enlace descriptivo', async () => {
-    const { container } = conRutas(<TarjetaCifra titulo="Cargas con errores" valor={3} tono="error" enlace="/cargas" />);
+    const { container } = conRutas(
+      <TarjetaCifra titulo="Cargas con errores" valor={3} tono="error" enlace="/cargas" />,
+    );
     const enlace = screen.getByRole('link', { name: 'Cargas con errores: 3' });
     expect(enlace).toHaveAttribute('href', '/cargas');
     expect(enlace.dataset.tono).toBe('error');
@@ -44,8 +46,12 @@ describe('TarjetaCifra', () => {
   });
 
   it('sin valor muestra «No disponible»', () => {
-    conRutas(<TarjetaCifra titulo="Esperan aprobación" valor={null} tono="acento" enlace="/procesos" />);
-    expect(screen.getByRole('link', { name: 'Esperan aprobación: No disponible' })).toBeInTheDocument();
+    conRutas(
+      <TarjetaCifra titulo="Esperan aprobación" valor={null} tono="acento" enlace="/procesos" />,
+    );
+    expect(
+      screen.getByRole('link', { name: 'Esperan aprobación: No disponible' }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -53,7 +59,9 @@ describe('Logo (RI-014)', () => {
   it('logo SIGAP con el nombre completo como texto alternativo', async () => {
     const { container } = render(<Logo />);
     expect(screen.getByText('SIGAP')).toBeInTheDocument();
-    expect(screen.getByText('Sistema Integrado de Gestión y Adjudicación de Plazas', { exact: false })).toHaveClass('solo-lector');
+    expect(
+      screen.getByText('Sistema Integrado de Gestión y Adjudicación de Plazas', { exact: false }),
+    ).toHaveClass('solo-lector');
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(await axe(container)).toHaveNoViolations();
   });

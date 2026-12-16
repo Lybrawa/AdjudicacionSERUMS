@@ -37,10 +37,12 @@ test('cualquier sección se alcanza en 2 clics o menos (SC-008)', async ({ page 
   test.skip(info.project.name.endsWith('-360'), 'en celular se abre el menú primero (US4)');
   await abrir(page, 'admin1', '/tablero');
   const barra = page.getByRole('navigation', { name: 'Secciones' });
-  const enlaces = await barra.getByRole('link').all();
+  // T125: los números del menú son enlaces aparte (llevan a lo pendiente); aquí cuentan las secciones.
+  const secciones = barra.getByRole('link').and(barra.locator('[data-nombre]'));
+  const enlaces = await secciones.all();
   expect(enlaces.length).toBe(8);
   for (let i = 0; i < enlaces.length; i++) {
-    const enlace = barra.getByRole('link').nth(i);
+    const enlace = secciones.nth(i);
     const destino = await enlace.getAttribute('href');
     await enlace.click();
     await expect(page).toHaveURL(new RegExp(`${destino}$`));

@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorApi, peticion, urlDescarga } from '../../api/cliente';
 import { useOperacion } from '../../api/consultas';
-import { MensajeProblema } from '../../components/MensajeProblema';
-import { Boton, BotonEnlace, SubirArchivo } from '../../diseno';
+import { Boton, BotonEnlace, MensajeProblema, SubirArchivo } from '../../diseno';
 import estilos from './Oferta.module.css';
 import { ResultadoCarga } from './ResultadoCarga';
 import type { ResultadoCarga as Resultado } from './api';

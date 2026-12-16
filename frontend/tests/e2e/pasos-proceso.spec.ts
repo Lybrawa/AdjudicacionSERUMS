@@ -60,8 +60,9 @@ test('un paso bloqueado se ve, dice el motivo y sus acciones están deshabilitad
 test('el historial, los archivos y la auditoría van fuera de los pasos', async ({ page }) => {
   await abrir(page, 'auditor1', url());
   const mas = page.getByRole('navigation', { name: 'Más del proceso' });
-  await mas.getByRole('link', { name: 'Auditoría' }).click();
-  await expect(page).toHaveURL(new RegExp(`${url()}/auditoria$`));
+  // T126: el auditor ve el módulo Auditoría, así que el botón lleva allí; la vista del proceso sigue por su dirección.
+  await expect(mas.getByRole('link', { name: 'Auditoría' })).toHaveAttribute('href', /\/auditoria\?proceso=/);
+  await page.goto(`${url()}/auditoria`);
   await expect(page.getByRole('heading', { level: 2, name: 'Auditoría' })).toBeVisible();
   await expect(mas.getByRole('link', { name: 'Corrección' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Volver al paso en curso' }).click();

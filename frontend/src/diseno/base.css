@@ -11,6 +11,7 @@
 
 html {
   font-family: var(--fuente);
+  font-feature-settings: "cv11", "ss01"; /* formas alternas de Inter, como el prototipo v9 */
   font-size: var(--f-m);
   line-height: var(--interlinea);
   color: var(--texto);
@@ -24,6 +25,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  overflow-x: clip; /* como el prototipo v9: lo que se desliza al entrar no abre desplazamiento lateral */
 }
 
 h1,
@@ -99,4 +101,11 @@ table,
     transition-duration: 0ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Cambio de tema: el revelado circular reemplaza el fundido por defecto (prototipo v9). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }

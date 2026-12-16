@@ -1,107 +1,141 @@
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { useConsulta } from '../../api/consultas';
 import type { components } from '../../api/schema';
-import { MensajeProblema } from '../../components/MensajeProblema';
+import {
+  Aviso,
+  Buscador,
+  Estado,
+  Insignia,
+  Lista,
+  Paginacion,
+  TablaLigera,
+  TAMANOS_PAGINA,
+  usePreferencias,
+} from '../../diseno';
+import { MensajeProblema } from '../../diseno';
 import { fechaHora } from '../procesos/api';
+import estilos from './Auditoria.module.css';
 
 type Entrada = components['schemas']['EntradaAuditoria'];
-const TAMANO = 50;
+
+const RESULTADOS = [
+  ['', 'Todos los resultados'],
+  ['PERMITIDO', 'Permitido'],
+  ['RECHAZADO', 'Rechazado'],
+] as const;
 
 /** Auditoría del proceso con filtros e indicador de cadena íntegra (FR-064, RN-054). */
 export function ConsultaAuditoria({ procesoId }: { procesoId: string }) {
   const [pagina, setPagina] = useState(1);
   const [accion, setAccion] = useState('');
   const [resultado, setResultado] = useState('');
-  const q = useConsulta<{ total: number; cadena_integra: boolean; elementos: Entrada[] }>(
-    ['procesos', procesoId, 'auditoria', pagina, accion, resultado],
+  const [usuario, setUsuario] = useState('');
+  const buscado = useDeferredValue(usuario.trim());
+  const { porPagina, elegirPorPagina } = usePreferencias();
+  const q = useConsulta<{ total: number; cadena_integra: boolean; acciones?: string[]; elementos: Entrada[] }>(
+    ['procesos', procesoId, 'auditoria', pagina, porPagina, accion, resultado, buscado],
     `/procesos/${procesoId}/auditoria`,
-    { consulta: { pagina, tamano: TAMANO, accion: accion || undefined, resultado: resultado || undefined } },
+    {
+      consulta: {
+        pagina,
+        tamano: porPagina,
+        accion: accion || undefined,
+        resultado: resultado || undefined,
+        usuario: buscado || undefined,
+      },
+    },
   );
-  const paginas = q.data ? Math.max(1, Math.ceil(q.data.total / TAMANO)) : 1;
+  // Las acciones vienen del servidor; se recuerdan para que la lista no se vacíe al filtrar.
+  const [acciones, setAcciones] = useState<string[]>([]);
+  const llegadas = q.data?.acciones;
+  if (llegadas && llegadas.join() !== acciones.join() && llegadas.length >= acciones.length) setAcciones(llegadas);
+
   return (
-    <div>
-      <form className="formulario-linea" onSubmit={(e) => e.preventDefault()}>
-        <fieldset>
-          <legend>Filtros</legend>
-          <div className="campo">
-            <label htmlFor="filtro-accion">Acción</label>
-            <input
-              id="filtro-accion"
-              value={accion}
-              onChange={(e) => {
-                setAccion(e.target.value.toUpperCase());
-                setPagina(1);
-              }}
-              placeholder="p. ej. PADRON_CARGAR"
-            />
-          </div>
-          <div className="campo">
-            <label htmlFor="filtro-resultado">Resultado</label>
-            <select
-              id="filtro-resultado"
-              value={resultado}
-              onChange={(e) => {
-                setResultado(e.target.value);
-                setPagina(1);
-              }}
-            >
-              <option value="">Todos</option>
-              <option value="PERMITIDO">Permitido</option>
-              <option value="RECHAZADO">Rechazado</option>
-            </select>
-          </div>
-        </fieldset>
-      </form>
-      {q.isPending && <p role="status">Cargando auditoría…</p>}
+    <div className={estilos.pila}>
+      {/* Filtros como el prototipo v9: sin recuadro; buscador por usuario y listas desplegables. */}
+      <div className={estilos.filtros} role="search" aria-label="Filtrar la auditoría">
+        <Buscador
+          etiqueta="Buscar usuario"
+          valor={usuario}
+          alCambiar={(v) => {
+            setUsuario(v);
+            setPagina(1);
+          }}
+        />
+        <Lista
+          etiqueta="Acción"
+          etiquetaOculta
+          opciones={[['', 'Todas las acciones'], ...acciones.map((a) => [a, a] as const)]}
+          valor={accion}
+          activo={Boolean(accion)}
+          alCambiar={(v) => {
+            setAccion(v);
+            setPagina(1);
+          }}
+        />
+        <Lista
+          etiqueta="Resultado"
+          etiquetaOculta
+          opciones={RESULTADOS}
+          valor={resultado}
+          activo={Boolean(resultado)}
+          alCambiar={(v) => {
+            setResultado(v);
+            setPagina(1);
+          }}
+        />
+      </div>
+      {q.isPending && <Estado tipo="cargando" mensaje="Cargando auditoría…" />}
       <MensajeProblema error={q.error} />
       {q.data && (
         <>
-          <p className={q.data.cadena_integra ? 'estado estado-ok' : 'estado estado-error'}>
-            {q.data.cadena_integra
-              ? 'Cadena íntegra: ninguna entrada fue alterada.'
-              : 'Cadena rota: alguna entrada de la auditoría fue alterada.'}
-          </p>
-          <table className="tabla">
-            <caption>Auditoría del proceso ({q.data.total} entradas)</caption>
-            <thead>
-              <tr>
-                {['Fecha', 'Usuario', 'Rol', 'Acción', 'Elemento', 'Resultado', 'Detalle'].map((t) => (
-                  <th key={t} scope="col">
-                    {t}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {q.data.elementos.map((e) => (
-                <tr key={e.id}>
-                  <td>{fechaHora(e.ocurrido_en)}</td>
-                  <td>{e.usuario}</td>
-                  <td>{e.rol}</td>
-                  <td>{e.accion}</td>
-                  <td>
-                    {e.elemento_tipo} {e.elemento_id}
-                  </td>
-                  <td>{e.resultado === 'PERMITIDO' ? 'Permitido' : 'Rechazado'}</td>
-                  <td>
-                    <code className="detalle">{e.detalle ? JSON.stringify(e.detalle) : ''}</code>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {paginas > 1 && (
-            <nav className="paginacion" aria-label="Paginación de la auditoría">
-              <button type="button" className="boton" disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>
-                Anterior
-              </button>
-              <span aria-live="polite">
-                Página {pagina} de {paginas}
-              </span>
-              <button type="button" className="boton" disabled={pagina === paginas} onClick={() => setPagina(pagina + 1)}>
-                Siguiente
-              </button>
-            </nav>
+          {q.data.cadena_integra ? (
+            <Aviso tono="exito">Cadena íntegra: ninguna entrada fue alterada.</Aviso>
+          ) : (
+            <Aviso tono="error">Cadena rota: alguna entrada de la auditoría fue alterada.</Aviso>
+          )}
+          <TablaLigera
+            desplazable
+            titulo={`Auditoría del proceso (${q.data.total} entradas)`}
+            filas={q.data.elementos}
+            clave={(e) => String(e.id)}
+            columnas={[
+              { titulo: 'Fecha', celda: (e) => fechaHora(e.ocurrido_en) },
+              { titulo: 'Usuario', celda: (e) => e.usuario },
+              { titulo: 'Rol', celda: (e) => e.rol },
+              { titulo: 'Acción', celda: (e) => e.accion },
+              { titulo: 'Elemento', celda: (e) => `${e.elemento_tipo} ${e.elemento_id}` },
+              {
+                titulo: 'Resultado',
+                celda: (e) =>
+                  e.resultado === 'PERMITIDO' ? (
+                    <Insignia texto="Permitido" tono="exito" />
+                  ) : (
+                    <Insignia texto="Rechazado" tono="error" />
+                  ),
+              },
+              {
+                titulo: 'Detalle',
+                celda: (e) => (
+                  <code className={estilos.detalle}>
+                    {e.detalle ? JSON.stringify(e.detalle) : ''}
+                  </code>
+                ),
+              },
+            ]}
+          />
+          {q.data.total > TAMANOS_PAGINA[0] && (
+            <Paginacion
+              etiqueta="Paginación de la auditoría"
+              pagina={pagina}
+              total={q.data.total}
+              porPagina={porPagina}
+              alCambiar={setPagina}
+              alCambiarTamano={(t) => {
+                elegirPorPagina(t);
+                setPagina(1);
+              }}
+            />
           )}
         </>
       )}

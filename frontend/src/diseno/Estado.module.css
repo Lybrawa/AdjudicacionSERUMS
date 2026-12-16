@@ -7,7 +7,17 @@
   color: var(--texto-2);
 }
 
+/* Vacío y error: ilustración propia de línea con el color del tema (T094). */
 .ilustracion {
+  color: var(--acento);
+}
+
+.estado[data-tipo='error'] .ilustracion {
+  color: var(--error);
+}
+
+/* Cargando: el ícono que gira dentro de su círculo. */
+.icono {
   display: grid;
   place-items: center;
   width: calc(var(--toque) + var(--e-4));
@@ -17,12 +27,7 @@
   background: var(--info-fondo);
 }
 
-.estado[data-tipo='error'] .ilustracion {
-  color: var(--error);
-  background: var(--error-fondo);
-}
-
-.estado[data-tipo='cargando'] .ilustracion svg {
+.estado[data-tipo='cargando'] .icono svg {
   animation: girar 1s linear infinite;
 }
 

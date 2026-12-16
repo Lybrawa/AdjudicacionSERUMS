@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useConsulta } from '../../api/consultas';
-import { Estado } from '../../components/Estado';
-import { MensajeProblema } from '../../components/MensajeProblema';
+import { Boton, Estado, Insignia, MensajeProblema, TablaLigera } from '../../diseno';
 import { fechaHora } from '../procesos/api';
 import { DetalleIncidente } from './DetalleIncidente';
 import { clavesIntegridad, nombresElemento, type Incidente } from './api';
+import estilos from './Integridad.module.css';
 
 interface Props {
   procesoId: string;
@@ -16,41 +16,33 @@ interface Props {
 export function Incidentes({ procesoId, puedeDecidir = false }: Props) {
   const [abierto, setAbierto] = useState<string | null>(null);
   const q = useConsulta<Incidente[]>(clavesIntegridad.incidentes(procesoId), `/procesos/${procesoId}/incidentes`);
-  if (q.isPending) return <p role="status">Cargando incidentes…</p>;
+  if (q.isPending) return <Estado tipo="cargando" mensaje="Cargando incidentes…" />;
   if (q.error) return <MensajeProblema error={q.error} />;
-  if (q.data.length === 0) return <p>No se ha detectado ninguna alteración.</p>;
+  if (q.data.length === 0) return <Estado tipo="vacio" mensaje="No se ha detectado ninguna alteración." />;
   return (
-    <div>
-      <table className="tabla">
-        <caption>Incidentes de integridad</caption>
-        <thead>
-          <tr>
-            {['Detectado', 'Origen', 'Elementos', 'Estado', 'Resolución', ''].map((t, i) => (
-              <th key={i} scope="col">
-                {t}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {q.data.map((i) => (
-            <tr key={i.id}>
-              <td>{fechaHora(i.detectado_en)}</td>
-              <td>{i.origen}</td>
-              <td>{i.elementos.map((e) => nombresElemento[e] ?? e).join(', ')}</td>
-              <td>
-                <Estado valor={i.estado} />
-              </td>
-              <td>{i.resolucion_numero ?? '—'}</td>
-              <td>
-                <button type="button" className="boton" onClick={() => setAbierto(abierto === i.id ? null : i.id)} aria-expanded={abierto === i.id}>
-                  {abierto === i.id ? 'Ocultar detalle' : 'Ver detalle'}
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className={estilos.pila}>
+      <TablaLigera
+        desplazable
+        titulo="Incidentes de integridad"
+        filas={q.data}
+        clave={(i) => i.id}
+        columnas={[
+          { titulo: 'Detectado', celda: (i) => fechaHora(i.detectado_en) },
+          { titulo: 'Origen', celda: (i) => i.origen },
+          { titulo: 'Elementos', celda: (i) => i.elementos.map((e) => nombresElemento[e] ?? e).join(', ') },
+          { titulo: 'Estado', celda: (i) => <Insignia estado={i.estado} /> },
+          { titulo: 'Resolución', celda: (i) => i.resolucion_numero ?? '—' },
+          {
+            titulo: 'Detalle',
+            tituloOculto: true,
+            celda: (i) => (
+              <Boton variante="secundario" icono="ver" aria-expanded={abierto === i.id} onClick={() => setAbierto(abierto === i.id ? null : i.id)}>
+                {abierto === i.id ? 'Ocultar detalle' : 'Ver detalle'}
+              </Boton>
+            ),
+          },
+        ]}
+      />
       {abierto && <DetalleIncidente incidenteId={abierto} procesoId={procesoId} puedeDecidir={puedeDecidir} />}
     </div>
   );

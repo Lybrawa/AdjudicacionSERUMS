@@ -127,6 +127,29 @@
   background: var(--contador);
 }
 
+/* El número con destino es un enlace aparte, encima del borde derecho de la sección. */
+.item {
+  position: relative;
+}
+
+.cuentaEnlace {
+  position: absolute;
+
+  /* Objetivo táctil de 24 × 24 px como mínimo (WCAG 2.5.8). */
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--toque-tabla);
+  min-height: var(--toque-tabla);
+  top: 50%;
+  right: var(--e-3);
+  text-decoration: none;
+  transform: translateY(-50%);
+}
+
+.cuentaEnlace:hover {
+  filter: brightness(1.15);
+}
+
 /* «Cerrar sesión» al pie: píldora roja (prototipo v9). */
 .pie {
   display: grid;
@@ -175,6 +198,7 @@
   top: 0;
   right: 0;
   margin: 0;
+  transform: none;
 }
 
 .barra[data-contraida='true'] .enlace:hover::after,
@@ -223,4 +247,36 @@
 
 .barra[data-movil][hidden] {
   display: none;
+}
+
+/* Como el prototipo v9: la píldora del enlace actual se estira al entrar y los enlaces se deslizan
+   un poco al pasar el puntero. */
+@keyframes pildora {
+  from {
+    opacity: 0;
+    transform: scaleX(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enlace {
+    transition:
+      background-color 0.35s var(--curva),
+      color 0.3s ease,
+      transform 0.35s var(--curva);
+  }
+
+  .enlace[aria-current='page'] {
+    transform-origin: left center;
+    animation: pildora 0.55s var(--curva) both;
+  }
+
+  .barra:not([data-contraida='true']) .enlace:hover {
+    transform: translateX(3px);
+  }
 }

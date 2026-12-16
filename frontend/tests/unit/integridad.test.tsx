@@ -22,7 +22,9 @@ function simularApi(rutas: Record<string, { status: number; cuerpo: unknown }>) 
     const u = String(url).replace('/api/v1', '');
     llamadas.push({ metodo, url: u, init });
     const r = rutas[`${metodo} ${u}`];
-    return r ? json(r.status, r.cuerpo) : json(404, { type: 'about:blank', title: 'Not Found', status: 404 });
+    return r
+      ? json(r.status, r.cuerpo)
+      : json(404, { type: 'about:blank', title: 'Not Found', status: 404 });
   });
   return llamadas;
 }
@@ -67,12 +69,17 @@ describe('Incidentes', () => {
   it('el detalle muestra los registros alterados y el Aprobador puede restaurar', async () => {
     const llamadas = simularApi({
       'GET /incidentes/i1': { status: 200, cuerpo: incidente },
-      'POST /incidentes/i1/restaurar': { status: 200, cuerpo: { ...incidente, estado: 'RESTAURADO', fuente_restauracion: 'SNAPSHOT' } },
+      'POST /incidentes/i1/restaurar': {
+        status: 200,
+        cuerpo: { ...incidente, estado: 'RESTAURADO', fuente_restauracion: 'SNAPSHOT' },
+      },
     });
     conConsultas(<DetalleIncidente incidenteId="i1" procesoId="p1" puedeDecidir />);
     expect(await screen.findByRole('cell', { name: '90000001|MEDICINA' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Restaurar la versión publicada' }));
-    await waitFor(() => expect(llamadas.some((l) => l.url === '/incidentes/i1/restaurar')).toBe(true));
+    await waitFor(() =>
+      expect(llamadas.some((l) => l.url === '/incidentes/i1/restaurar')).toBe(true),
+    );
   });
 
   it('registrar la resolución exige número y descripción', async () => {
@@ -86,7 +93,9 @@ describe('Incidentes', () => {
     await userEvent.type(screen.getByLabelText(/Número de resolución/), 'RD 050-2026');
     await userEvent.type(screen.getByLabelText(/Descripción/), 'Se restauró el padrón');
     await userEvent.click(boton);
-    await waitFor(() => expect(llamadas.some((l) => l.url === '/incidentes/i1/resolver')).toBe(true));
+    await waitFor(() =>
+      expect(llamadas.some((l) => l.url === '/incidentes/i1/resolver')).toBe(true),
+    );
     expect(JSON.parse(llamadas.find((l) => l.metodo === 'POST')!.init?.body as string)).toEqual({
       resolucion_numero: 'RD 050-2026',
       descripcion: 'Se restauró el padrón',
@@ -108,7 +117,16 @@ describe('BandejaAvisos', () => {
     const llamadas = simularApi({
       'GET /avisos': {
         status: 200,
-        cuerpo: [{ id: 'a1', proceso_id: 'p1', incidente_id: 'i1', texto: 'Incidente en el proceso 2026-II', creado_en: '2026-12-05T15:00:00Z', leido: false }],
+        cuerpo: [
+          {
+            id: 'a1',
+            proceso_id: 'p1',
+            incidente_id: 'i1',
+            texto: 'Incidente en el proceso 2026-II',
+            creado_en: '2026-12-05T15:00:00Z',
+            leido: false,
+          },
+        ],
       },
       'POST /avisos/a1/leer': { status: 204, cuerpo: null },
     });

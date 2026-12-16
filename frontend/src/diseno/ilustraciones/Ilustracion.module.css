@@ -1,0 +1,15 @@
+.ilustracion {
+  display: block;
+  width: calc(var(--toque) * 2.4);
+  aspect-ratio: 3 / 2;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.suelo,
+.suave {
+  opacity: 0.45;
+}

@@ -1,0 +1,15 @@
+.huella {
+  display: grid;
+  gap: var(--e-1);
+  margin: 0;
+  padding: var(--e-3) var(--e-4);
+  border: var(--b-fino) solid var(--cifra-borde);
+  border-radius: var(--r-m);
+  background: var(--cifra-fondo);
+  color: var(--cifra-texto);
+  font-size: var(--f-s);
+}
+
+.valor {
+  word-break: break-all;
+}

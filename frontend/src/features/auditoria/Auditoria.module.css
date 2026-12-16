@@ -1,0 +1,18 @@
+/* Auditoría del proceso: filtros, indicador de cadena y tabla paginada en el servidor. */
+.pila {
+  display: grid;
+  gap: var(--e-3);
+  min-width: 0;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.detalle {
+  font-size: var(--f-s);
+  word-break: break-all;
+}

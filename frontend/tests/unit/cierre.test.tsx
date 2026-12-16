@@ -7,7 +7,10 @@ import { Preparacion } from '../../src/features/procesos/Preparacion';
 import { Huellas } from '../../src/features/procesos/Huellas';
 
 function json(status: number, cuerpo: unknown) {
-  return new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(cuerpo), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
 }
 
 function simularApi(rutas: Record<string, { status: number; cuerpo: unknown }>) {
@@ -17,7 +20,9 @@ function simularApi(rutas: Record<string, { status: number; cuerpo: unknown }>) 
     const u = String(url).replace('/api/v1', '');
     llamadas.push({ metodo, url: u, init });
     const r = rutas[`${metodo} ${u}`];
-    return r ? json(r.status, r.cuerpo) : json(404, { type: 'about:blank', title: 'Not Found', status: 404 });
+    return r
+      ? json(r.status, r.cuerpo)
+      : json(404, { type: 'about:blank', title: 'Not Found', status: 404 });
   });
   return llamadas;
 }
@@ -42,14 +47,22 @@ describe('Marcar listo para convocar', () => {
 
   it('pide confirmación y envía la versión del proceso', async () => {
     const llamadas = simularApi({
-      'GET /procesos/p1/preparacion': { status: 200, cuerpo: { puede_cerrarse: true, faltantes: [] } },
+      'GET /procesos/p1/preparacion': {
+        status: 200,
+        cuerpo: { puede_cerrarse: true, faltantes: [] },
+      },
       'POST /procesos/p1/listo-para-convocar': {
         status: 200,
-        cuerpo: { proceso: { id: 'p1', estado: 'LISTO_PARA_CONVOCAR' }, huellas: [huella('OFERTA', 'ab'.repeat(32))] },
+        cuerpo: {
+          proceso: { id: 'p1', estado: 'LISTO_PARA_CONVOCAR' },
+          huellas: [huella('OFERTA', 'ab'.repeat(32))],
+        },
       },
     });
     conConsultas(<Preparacion procesoId="p1" puedeCerrar versionProceso={7} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Marcar listo para convocar' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Marcar listo para convocar' }),
+    );
     const dialogo = screen.getByRole('dialog', { name: /Marcar el proceso como listo/ });
     expect(within(dialogo).getByText(/quedarán congelados/)).toBeInTheDocument();
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Marcar listo' }));
@@ -59,10 +72,17 @@ describe('Marcar listo para convocar', () => {
   });
 
   it('sin todo listo no ofrece el botón', async () => {
-    simularApi({ 'GET /procesos/p1/preparacion': { status: 200, cuerpo: { puede_cerrarse: false, faltantes: ['Falta el padrón'] } } });
+    simularApi({
+      'GET /procesos/p1/preparacion': {
+        status: 200,
+        cuerpo: { puede_cerrarse: false, faltantes: ['Falta el padrón'] },
+      },
+    });
     conConsultas(<Preparacion procesoId="p1" puedeCerrar versionProceso={7} />);
     expect(await screen.findByText('Falta el padrón')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Marcar listo para convocar' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Marcar listo para convocar' }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -71,14 +91,27 @@ describe('Huellas', () => {
 
   it('lista las huellas por cierre y muestra el resultado de verificarlas', async () => {
     const llamadas = simularApi({
-      'GET /procesos/p1/huellas': { status: 200, cuerpo: [huella('CONFIGURACION', 'aa'.repeat(32)), huella('PADRON', 'bb'.repeat(32))] },
+      'GET /procesos/p1/huellas': {
+        status: 200,
+        cuerpo: [huella('CONFIGURACION', 'aa'.repeat(32)), huella('PADRON', 'bb'.repeat(32))],
+      },
       'POST /procesos/p1/huellas/verificar': {
         status: 200,
         cuerpo: {
           incidente_id: null,
           resultados: [
-            { elemento: 'CONFIGURACION', guardada: 'aa'.repeat(32), recalculada: 'aa'.repeat(32), coincide: true },
-            { elemento: 'PADRON', guardada: 'bb'.repeat(32), recalculada: 'cc'.repeat(32), coincide: false },
+            {
+              elemento: 'CONFIGURACION',
+              guardada: 'aa'.repeat(32),
+              recalculada: 'aa'.repeat(32),
+              coincide: true,
+            },
+            {
+              elemento: 'PADRON',
+              guardada: 'bb'.repeat(32),
+              recalculada: 'cc'.repeat(32),
+              coincide: false,
+            },
           ],
         },
       },
@@ -90,6 +123,10 @@ describe('Huellas', () => {
     expect(resultado).toHaveTextContent('Configuración: coincide');
     expect(resultado).toHaveTextContent('Padrón: NO coincide');
     // Tras verificar se vuelven a pedir las huellas del proceso (y con ellas su estado e incidentes).
-    await waitFor(() => expect(llamadas.filter((l) => l.metodo === 'GET' && l.url === '/procesos/p1/huellas')).toHaveLength(2));
+    await waitFor(() =>
+      expect(
+        llamadas.filter((l) => l.metodo === 'GET' && l.url === '/procesos/p1/huellas'),
+      ).toHaveLength(2),
+    );
   });
 });

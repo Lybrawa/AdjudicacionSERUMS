@@ -21,6 +21,8 @@ func (r *repoMemoria) Consultar(_ context.Context, f Filtro) ([]EntradaJSON, int
 	return []EntradaJSON{{ID: 1}}, 1, r.falla
 }
 
+func (r *repoMemoria) Acciones(_ context.Context, _ string) ([]string, error) { return nil, nil }
+
 func (r *repoMemoria) Recorrer(_ context.Context, fn func(auditoria.Registro) bool) error {
 	if r.falla != nil {
 		return r.falla

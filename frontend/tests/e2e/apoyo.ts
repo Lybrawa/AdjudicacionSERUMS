@@ -118,14 +118,25 @@ export async function llenarConfiguracion(page: Page) {
     reglas: Regla[];
     cronograma: Hito[];
   };
-  const hitos = (await (await pedirApi(page, 'GET', '/hitos-cronograma')).json()) as { codigo: string; nombre: string }[];
+  const hitos = (await (await pedirApi(page, 'GET', '/hitos-cronograma')).json()) as { codigo: string; nombre: string; etapa: string }[];
+  // 002: las reglas y cada etapa del cronograma van en su pestaña dentro del paso 1.
+  const pestanas = page.getByRole('tablist', { name: 'Secciones de la configuración' });
+  const TITULOS: Record<string, string> = {
+    CONVOCATORIA: 'Convocatoria',
+    INSCRIPCION: 'Inscripción',
+    ADJUDICACION_REMUNERADA: 'Adjudicación remunerada',
+    ADJUDICACION_EQUIVALENTE: 'Adjudicación equivalente',
+    INICIO_E_INDUCCION: 'Inicio e inducción',
+  };
+  await pestanas.getByRole('tab', { name: /^Reglas/ }).click();
   for (const r of ejemplo.reglas) {
     const texto = Array.isArray(r.valor) ? r.valor.join(', ') : String(r.valor);
     await page.getByLabel(r.clave, { exact: true }).fill(texto);
     await page.getByLabel(`Norma de ${r.clave}`, { exact: true }).fill(r.norma);
   }
   for (const h of ejemplo.cronograma) {
-    const nombre = hitos.find((x) => x.codigo === h.hito)!.nombre;
+    const { nombre, etapa } = hitos.find((x) => x.codigo === h.hito)!;
+    await pestanas.getByRole('tab', { name: new RegExp(`^${TITULOS[etapa]}`) }).click();
     await page.getByLabel(`${nombre}: inicio`, { exact: true }).fill(horaLima(h.inicio));
     await page.getByLabel(`${nombre}: fin`, { exact: true }).fill(horaLima(h.fin));
   }

@@ -1,0 +1,56 @@
+/* Integridad: avisos de incidentes, lista de incidentes y su detalle. */
+.pila {
+  display: grid;
+  gap: var(--e-3);
+  min-width: 0;
+}
+
+.texto {
+  margin: 0;
+}
+
+.subtitulo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  align-items: center;
+  margin: 0;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+.decision {
+  display: grid;
+  gap: var(--e-3);
+  padding: var(--e-4);
+  border: var(--b-fino) solid var(--borde);
+  border-radius: var(--r-m);
+}
+
+.avisos {
+  display: grid;
+  gap: var(--e-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2) var(--e-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--e-3);
+  border: var(--b-fino) solid var(--borde);
+  border-radius: var(--r-m);
+}
+
+.fecha {
+  font-weight: var(--peso-fuerte);
+  font-variant-numeric: tabular-nums;
+}

@@ -61,12 +61,12 @@ func EscanearCargaJSON(f pgx.Row, q carga.Quien) (casosdeuso.CargaJSON, error) {
 func (r Cargas) Listar(ctx context.Context, f casosdeuso.Filtro) ([]casosdeuso.CargaJSON, int, error) {
 	var total int
 	filtro := `FROM carga WHERE proceso_id = $1 AND ($2 = '' OR tipo = $2) AND ($3 = '' OR estado = $3)
-		AND (NOT $4 OR institucion_id = $5)`
-	if err := r.DB.QueryRow(ctx, `SELECT count(*) `+filtro, f.ProcesoID, f.Tipo, f.Estado, f.Acotada, f.Institucion).Scan(&total); err != nil {
+		AND (NOT $4 OR institucion_id = $5) AND ($6 = '' OR id::text = $6)`
+	if err := r.DB.QueryRow(ctx, `SELECT count(*) `+filtro, f.ProcesoID, f.Tipo, f.Estado, f.Acotada, f.Institucion, f.CargaID).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	filas, err := r.DB.Query(ctx, `SELECT `+ColumnasCargaJSON+` `+filtro+` ORDER BY subido_en DESC, id LIMIT $6 OFFSET $7`,
-		f.ProcesoID, f.Tipo, f.Estado, f.Acotada, f.Institucion, f.Tamano, (f.Pagina-1)*f.Tamano)
+	filas, err := r.DB.Query(ctx, `SELECT `+ColumnasCargaJSON+` `+filtro+` ORDER BY subido_en DESC, id LIMIT $7 OFFSET $8`,
+		f.ProcesoID, f.Tipo, f.Estado, f.Acotada, f.Institucion, f.CargaID, f.Tamano, (f.Pagina-1)*f.Tamano)
 	if err != nil {
 		return nil, 0, err
 	}

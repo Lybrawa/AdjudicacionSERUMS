@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { peticion } from '../../api/cliente';
 import { useConsulta, useOperacion } from '../../api/consultas';
-import { MensajeProblema } from '../../components/MensajeProblema';
-import { Aviso, Boton, Dialogo, Estado } from '../../diseno';
+import { Aviso, Boton, Dialogo, Estado, MensajeProblema } from '../../diseno';
 import estilos from './Preparacion.module.css';
 import { claves, type EstadoPreparacion } from './api';
 

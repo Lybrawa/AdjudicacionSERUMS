@@ -35,12 +35,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.grupos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--e-4);
-  align-items: start;
-}
 
 .decision {
   display: grid;
@@ -58,4 +52,59 @@
 .lista {
   margin: 0;
   padding-left: var(--e-4);
+}
+
+/* Detalle de plazas: bloque aparte del resumen, con su título y una línea que los separa. */
+.bloque {
+  display: grid;
+  gap: var(--e-3);
+  min-width: 0;
+  margin-top: var(--e-4);
+  padding-top: var(--e-5);
+  border-top: var(--b-fino) solid var(--borde);
+}
+
+/* Grado de dificultad como etiqueta de contorno, como en el prototipo v9. */
+.grado {
+  display: inline-block;
+  padding: 0 var(--e-2);
+  border: var(--b-fino) solid var(--borde);
+  border-radius: var(--r-s);
+  font-size: var(--f-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Filtros de la oferta como el prototipo v9: buscador en píldora, listas y densidad a la derecha. */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.densidad {
+  margin-left: auto;
+}
+
+
+/* Avance total de las instituciones: frase y una barra. */
+.avance {
+  display: grid;
+  gap: var(--e-2);
+}
+
+.barra {
+  block-size: var(--barra-alto);
+  overflow: hidden;
+  border: var(--b-fino) solid var(--linea);
+  border-radius: var(--r-pildora);
+  background: var(--sup-3);
+}
+
+.barra > i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--paso-actual);
 }

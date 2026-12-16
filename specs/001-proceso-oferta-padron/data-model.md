@@ -42,7 +42,7 @@ catálogos: institucion, establecimiento, ubigeo, profesion, grado_dificultad, c
 | Descargar archivo de oferta | Sí | Sí | Solo los suyos | Sí |
 | Descargar archivo de padrón | No | Sí | No | Sí |
 | Descargar documento de resolución | Sí | Sí | No | Sí |
-| Recibir avisos de incidentes | No | Sí | No | Sí |
+| Recibir avisos de incidentes | Sí (los del auditor, desde 002) | Sí | No | Sí |
 
 El rol `auditor` no puede ejecutar ningún método distinto de `GET`, salvo verificar las huellas, que
 no cambia datos: si detecta una alteración, el incidente y el cambio de estado los registra el

@@ -24,7 +24,13 @@ function simularApi(rutas: Record<string, Ruta>) {
     const u = String(url).replace('/api/v1', '');
     llamadas.push({ metodo, url: u, init });
     const r = rutas[`${metodo} ${u}`];
-    if (!r) return json(404, { type: 'about:blank', title: 'Not Found', status: 404, codigo: 'NO_ENCONTRADO' });
+    if (!r)
+      return json(404, {
+        type: 'about:blank',
+        title: 'Not Found',
+        status: 404,
+        codigo: 'NO_ENCONTRADO',
+      });
     return json(r.status, r.cuerpo);
   });
   return llamadas;
@@ -36,13 +42,30 @@ function conConsultas(ui: ReactNode) {
 }
 
 const claves = [
-  { clave: 'tiempo_turno_segundos', tipo_valor: 'entero', obligatoria: true, descripcion: 'Duración del turno' },
+  {
+    clave: 'tiempo_turno_segundos',
+    tipo_valor: 'entero',
+    obligatoria: true,
+    descripcion: 'Duración del turno',
+  },
   { clave: 'fases', tipo_valor: 'lista_ordenada', obligatoria: true, descripcion: 'Modalidades' },
 ];
 
 const hitos = [
-  { codigo: 'INSCRIPCION', nombre: 'Periodo de inscripción', etapa: 'INSCRIPCION', orden: 5, obligatorio: true },
-  { codigo: 'INICIO_SERUMS', nombre: 'Inicio del SERUMS', etapa: 'INICIO_E_INDUCCION', orden: 18, obligatorio: false },
+  {
+    codigo: 'INSCRIPCION',
+    nombre: 'Periodo de inscripción',
+    etapa: 'INSCRIPCION',
+    orden: 5,
+    obligatorio: true,
+  },
+  {
+    codigo: 'INICIO_SERUMS',
+    nombre: 'Inicio del SERUMS',
+    etapa: 'INICIO_E_INDUCCION',
+    orden: 18,
+    obligatorio: false,
+  },
 ];
 
 const vigente = {
@@ -71,7 +94,10 @@ describe('ConfiguracionForm', () => {
 
     const tiempo = await screen.findByLabelText(/^tiempo_turno_segundos/);
     await userEvent.type(tiempo, '60');
-    await userEvent.type(screen.getByLabelText(/Norma de tiempo_turno_segundos/), 'Instructivo, numeral 5');
+    await userEvent.type(
+      screen.getByLabelText(/Norma de tiempo_turno_segundos/),
+      'Instructivo, numeral 5',
+    );
     await userEvent.type(screen.getByLabelText(/^fases/), 'REMUNERADA, EQUIVALENTE');
     await userEvent.type(screen.getByLabelText(/Norma de fases/), 'Instructivo, numeral 6');
     expect(screen.queryByLabelText(/Motivo del cambio/)).not.toBeInTheDocument();
@@ -92,17 +118,30 @@ describe('ConfiguracionForm', () => {
     const llamadas = simularApi({
       'GET /claves-regla': {
         status: 200,
-        cuerpo: [...claves, { clave: 'bonificaciones', tipo_valor: 'lista', obligatoria: true, descripcion: 'Bonificaciones' }],
+        cuerpo: [
+          ...claves,
+          {
+            clave: 'bonificaciones',
+            tipo_valor: 'lista',
+            obligatoria: true,
+            descripcion: 'Bonificaciones',
+          },
+        ],
       },
       'GET /hitos-cronograma': { status: 200, cuerpo: hitos },
       'PUT /procesos/p1/configuracion': { status: 201, cuerpo: { ...vigente } },
     });
     conConsultas(<ConfiguracionForm procesoId="p1" editable />);
-    await userEvent.type(await screen.findByLabelText(/Norma de bonificaciones/), 'Instructivo, numeral 3');
+    await userEvent.type(
+      await screen.findByLabelText(/Norma de bonificaciones/),
+      'Instructivo, numeral 3',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Guardar versión 1' }));
     await waitFor(() => expect(llamadas.some((l) => l.metodo === 'PUT')).toBe(true));
     const cuerpo = JSON.parse(llamadas.find((l) => l.metodo === 'PUT')!.init?.body as string);
-    expect(cuerpo.reglas).toEqual([{ clave: 'bonificaciones', valor: [], norma: 'Instructivo, numeral 3' }]);
+    expect(cuerpo.reglas).toEqual([
+      { clave: 'bonificaciones', valor: [], norma: 'Instructivo, numeral 3' },
+    ]);
   });
 
   it('desde la versión 2 exige motivo y envía la versión vista', async () => {
@@ -112,7 +151,13 @@ describe('ConfiguracionForm', () => {
       'GET /procesos/p1/configuracion': { status: 200, cuerpo: vigente },
       'PUT /procesos/p1/configuracion': {
         status: 409,
-        cuerpo: { type: 'about:blank', title: 'Conflict', status: 409, codigo: 'VERSION_DESACTUALIZADA', detail: 'La configuración cambió' },
+        cuerpo: {
+          type: 'about:blank',
+          title: 'Conflict',
+          status: 409,
+          codigo: 'VERSION_DESACTUALIZADA',
+          detail: 'La configuración cambió',
+        },
       },
     });
     conConsultas(<ConfiguracionForm procesoId="p1" editable />);
@@ -137,10 +182,19 @@ describe('ConfiguracionForm', () => {
     });
     conConsultas(<ConfiguracionForm procesoId="p1" editable />);
 
-    expect(await screen.findByRole('group', { name: 'Inicio e inducción (opcional)' })).toBeInTheDocument();
-    expect(screen.getByText(/INSCRIPCION · Obligatorio/)).toBeInTheDocument();
+    // 002: cada etapa del cronograma va en su pestaña.
+    await userEvent.click(await screen.findByRole('tab', { name: 'Inicio e inducción' }));
+    expect(
+      screen.getByRole('group', { name: 'Inicio e inducción (opcional)' }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/INICIO_SERUMS · Opcional/)).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText(/Periodo de inscripción: inicio/), '2026-08-19T14:00');
+    await userEvent.click(screen.getByRole('button', { name: 'Adjudicación equivalente' }));
+    await userEvent.click(screen.getByRole('tab', { name: /^Inscripción/ }));
+    expect(screen.getByText(/INSCRIPCION · Obligatorio/)).toBeInTheDocument();
+    await userEvent.type(
+      screen.getByLabelText(/Periodo de inscripción: inicio/),
+      '2026-08-19T14:00',
+    );
     await userEvent.type(screen.getByLabelText(/Periodo de inscripción: fin/), '2026-08-25T18:00');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar versión 1' }));
 
@@ -174,12 +228,18 @@ describe('Preparacion e historial', () => {
     simularApi({
       'GET /procesos/p1/preparacion': {
         status: 200,
-        cuerpo: { puede_cerrarse: false, faltantes: ['Falta la regla nota_maxima', 'La oferta de plazas no está aprobada'] },
+        cuerpo: {
+          puede_cerrarse: false,
+          faltantes: ['Falta la regla nota_maxima', 'La oferta de plazas no está aprobada'],
+        },
       },
     });
     conConsultas(<Preparacion procesoId="p1" />);
     const items = await screen.findAllByRole('listitem');
-    expect(items.map((i) => i.textContent)).toEqual(['Falta la regla nota_maxima', 'La oferta de plazas no está aprobada']);
+    expect(items.map((i) => i.textContent)).toEqual([
+      'Falta la regla nota_maxima',
+      'La oferta de plazas no está aprobada',
+    ]);
   });
 
   it('muestra cada versión con autor, fecha y motivo', async () => {

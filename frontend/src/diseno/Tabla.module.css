@@ -17,15 +17,19 @@
 
 .densidad {
   display: inline-flex;
+  gap: var(--densidad-separa);
+  padding: var(--densidad-relleno);
   border: var(--b-fino) solid var(--borde);
-  border-radius: var(--r-s);
-  overflow: hidden;
+  border-radius: var(--r-pildora);
+  background: var(--sup);
 }
 
+/* Píldoras de 38 px dentro del marco, como el prototipo v9: con el marco suman 46 px de toque. */
 .densidad button {
-  min-height: var(--toque);
-  padding: 0 var(--e-3);
+  min-height: var(--densidad-alto);
+  padding: 0 var(--densidad-boton);
   border: 0;
+  border-radius: var(--r-pildora);
   font: inherit;
   font-size: var(--f-s);
   color: var(--texto);
@@ -39,7 +43,7 @@
 
 .densidad button:focus-visible {
   outline: var(--b-foco) solid var(--foco);
-  outline-offset: calc(var(--b-foco) * -1);
+  outline-offset: var(--b-fino);
 }
 
 .densidad button:active {
@@ -167,4 +171,14 @@ th[data-numerica] .ordenar {
   .table {
     min-width: calc(var(--columnas) * var(--columna-min));
   }
+}
+
+/* Dentro de una tarjeta de vidrio la tabla no pone otra capa: se ve con el mismo vidrio que el menú. */
+:global([data-vidrio='true']) .tabla {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--transparente);
+  backdrop-filter: none;
+  box-shadow: none;
 }

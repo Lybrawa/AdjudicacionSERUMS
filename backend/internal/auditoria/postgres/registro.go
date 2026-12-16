@@ -69,17 +69,18 @@ func (r Repositorio) Recorrer(ctx context.Context, fn func(auditoria.Registro) b
 // Una entrada pertenece al proceso si el proceso es el elemento, si aparece en la ruta rechazada
 // por el middleware o si el detalle lo nombra (cargas, versiones y descargas).
 const filtroProceso = `(elemento_id = $1 OR elemento_id LIKE '%' || $1 || '%' OR detalle->>'proceso_id' = $1)
-	AND ($2 = '' OR accion = $2) AND ($3 = '' OR resultado = $3)`
+	AND ($2 = '' OR accion = $2) AND ($3 = '' OR resultado = $3)
+	AND ($4 = '' OR usuario ILIKE '%' || $4 || '%')`
 
 // Consultar devuelve una página de la auditoría del proceso, la más reciente primero.
 func (r Repositorio) Consultar(ctx context.Context, f casosdeuso.Filtro) ([]casosdeuso.EntradaJSON, int, error) {
 	var total int
-	if err := r.DB.QueryRow(ctx, `SELECT count(*) FROM auditoria WHERE `+filtroProceso, f.ProcesoID, f.Accion, f.Resultado).Scan(&total); err != nil {
+	if err := r.DB.QueryRow(ctx, `SELECT count(*) FROM auditoria WHERE `+filtroProceso, f.ProcesoID, f.Accion, f.Resultado, f.Usuario).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	filas, err := r.DB.Query(ctx, `SELECT id, ocurrido_en, usuario, rol, ip, accion, elemento_tipo, elemento_id, resultado,
-		detalle, hash FROM auditoria WHERE `+filtroProceso+` ORDER BY id DESC LIMIT $4 OFFSET $5`,
-		f.ProcesoID, f.Accion, f.Resultado, f.Tamano, (f.Pagina-1)*f.Tamano)
+		detalle, hash FROM auditoria WHERE `+filtroProceso+` ORDER BY id DESC LIMIT $5 OFFSET $6`,
+		f.ProcesoID, f.Accion, f.Resultado, f.Usuario, f.Tamano, (f.Pagina-1)*f.Tamano)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -95,4 +96,14 @@ func (r Repositorio) Consultar(ctx context.Context, f casosdeuso.Filtro) ([]caso
 		return e, err
 	})
 	return entradas, total, err
+}
+
+// Acciones devuelve las acciones distintas de la auditoría del proceso, en orden alfabético.
+func (r Repositorio) Acciones(ctx context.Context, procesoID string) ([]string, error) {
+	filas, err := r.DB.Query(ctx, `SELECT DISTINCT accion FROM auditoria
+		WHERE (elemento_id = $1 OR elemento_id LIKE '%' || $1 || '%' OR detalle->>'proceso_id' = $1) ORDER BY accion`, procesoID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(filas, pgx.RowTo[string])
 }

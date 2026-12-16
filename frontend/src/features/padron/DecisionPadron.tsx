@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { peticion } from '../../api/cliente';
 import { useOperacion } from '../../api/consultas';
-import { MensajeProblema } from '../../components/MensajeProblema';
-import { Boton, Campo } from '../../diseno';
+import { Boton, Campo, MensajeProblema } from '../../diseno';
 import type { PadronVersion } from './api';
 import estilos from './Padron.module.css';
 

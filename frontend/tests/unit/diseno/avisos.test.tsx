@@ -23,7 +23,11 @@ describe('Aviso', () => {
   });
 
   it('vivo: status para info y éxito, alert para error', () => {
-    const { rerender } = render(<Aviso tono="exito" vivo>Guardado</Aviso>);
+    const { rerender } = render(
+      <Aviso tono="exito" vivo>
+        Guardado
+      </Aviso>,
+    );
     expect(screen.getByRole('status')).toHaveTextContent('Guardado');
     rerender(
       <Aviso tono="error" vivo>
@@ -49,11 +53,22 @@ describe('Estado (cargando, vacío, error)', () => {
 
   it('vacío con acción; error con reintentar', async () => {
     const reintentar = vi.fn();
-    const { rerender } = render(<Estado tipo="vacio" mensaje="No hay procesos." accion={<Boton>Crear proceso</Boton>} />);
+    const { rerender, container } = render(
+      <Estado tipo="vacio" mensaje="No hay procesos." accion={<Boton>Crear proceso</Boton>} />,
+    );
     expect(screen.getByText('No hay procesos.')).toBeInTheDocument();
+    // Ilustración propia de línea, decorativa (T094).
+    expect(container.querySelector('svg[data-nombre="vacio"]')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('button', { name: 'Crear proceso' })).toBeInTheDocument();
-    rerender(<Estado tipo="error" mensaje="No disponible." accion={<Boton onClick={reintentar}>Reintentar</Boton>} />);
+    rerender(
+      <Estado
+        tipo="error"
+        mensaje="No disponible."
+        accion={<Boton onClick={reintentar}>Reintentar</Boton>}
+      />,
+    );
     expect(screen.getByRole('alert')).toHaveTextContent('No disponible.');
+    expect(container.querySelector('svg[data-nombre="error"]')).toHaveAttribute('aria-hidden', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(reintentar).toHaveBeenCalled();
   });
@@ -73,7 +88,10 @@ describe('Insignia', () => {
     ['REEMPLAZADA', 'neutro'],
   ])('%s tiene tono %s', (estado, tono) => {
     render(<Insignia estado={estado} />);
-    expect(screen.getByText(textoEstado(estado)).closest('[data-tono]')).toHaveAttribute('data-tono', tono);
+    expect(screen.getByText(textoEstado(estado)).closest('[data-tono]')).toHaveAttribute(
+      'data-tono',
+      tono,
+    );
   });
 
   it('un estado desconocido muestra su código en tono neutro', () => {
@@ -83,7 +101,9 @@ describe('Insignia', () => {
 
   it('texto largo: se recorta con «…» y el completo queda en title', () => {
     render(<Insignia texto="Institución con un nombre muy largo para una insignia" tono="info" />);
-    const i = screen.getByText('Institución con un nombre muy largo para una insignia').closest('[data-tono]')!;
+    const i = screen
+      .getByText('Institución con un nombre muy largo para una insignia')
+      .closest('[data-tono]')!;
     expect(i).toHaveAttribute('title', 'Institución con un nombre muy largo para una insignia');
     expect(cssInsignia).toMatch(/text-overflow:\s*ellipsis/);
   });

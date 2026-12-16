@@ -1,0 +1,14 @@
+/* Error dicho para personas (FR-024): detalle, qué hacer y código de referencia. */
+.parrafo {
+  margin: var(--e-1) 0 0;
+}
+
+.lista {
+  margin: var(--e-1) 0 0;
+  padding-left: var(--e-4);
+}
+
+.codigo {
+  margin: var(--e-1) 0 0;
+  font-size: var(--f-s);
+}

@@ -1,4 +1,4 @@
-import { Aviso, Insignia, Tabla } from '../../diseno';
+import { Aviso, Huella, Insignia, Tabla } from '../../diseno';
 import { TablaTotales } from './TablaTotales';
 import type { ResultadoCarga as Resultado } from './api';
 import estilos from './Oferta.module.css';
@@ -29,9 +29,7 @@ export function ResultadoCarga({ resultado }: { resultado: Resultado }) {
         </div>
       )}
       {resultado.sha256_archivo && (
-        <p className={estilos.huella}>
-          Huella SHA-256 del archivo: <code>{resultado.sha256_archivo}</code>
-        </p>
+        <Huella etiqueta="Huella SHA-256 del archivo" valor={resultado.sha256_archivo} />
       )}
       {aceptada && resultado.totales && <TablaTotales totales={resultado.totales} />}
       {errores.length > 0 && (

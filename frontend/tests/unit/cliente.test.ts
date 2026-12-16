@@ -40,20 +40,30 @@ describe('cliente de la API', () => {
     const err = e as ErrorApi;
     expect(err.codigo).toBe('LIMITE_EXCEDIDO');
     expect(err.reintentarEn).toBe(7);
-    expect(err.message).toContain('Espera 7 segundos');
+    expect(err.message).toContain('Espere 7 segundos');
   });
 
   it('usa el detalle del Problema como mensaje', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      respuesta(409, { type: 'about:blank', title: 'Conflict', status: 409, codigo: 'PROCESO_DUPLICADO', detail: 'Ya existe el proceso 2026-II' }),
+      respuesta(409, {
+        type: 'about:blank',
+        title: 'Conflict',
+        status: 409,
+        codigo: 'PROCESO_DUPLICADO',
+        detail: 'Ya existe el proceso 2026-II',
+      }),
     );
-    await expect(peticion('/procesos', { metodo: 'POST', cuerpo: {} })).rejects.toThrow('Ya existe el proceso 2026-II');
+    await expect(peticion('/procesos', { metodo: 'POST', cuerpo: {} })).rejects.toThrow(
+      'Ya existe el proceso 2026-II',
+    );
   });
 
   it('guarda el token CSRF que entrega /me', async () => {
     const f = vi
       .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(respuesta(200, { usuario: 'admin1', roles: [] }, { 'X-CSRF-Token': 'nuevo' }))
+      .mockResolvedValueOnce(
+        respuesta(200, { usuario: 'admin1', roles: [] }, { 'X-CSRF-Token': 'nuevo' }),
+      )
       .mockResolvedValueOnce(respuesta(204, undefined));
     await peticion('/me');
     await peticion('/auth/logout', { metodo: 'POST' });
@@ -72,7 +82,12 @@ describe('sesión cerrada', () => {
     const avisos: (string | undefined)[] = [];
     fijarAlCerrarseLaSesion((codigo) => avisos.push(codigo));
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      respuesta(401, { type: 'about:blank', title: 'Unauthorized', status: 401, codigo: 'SESION_EXPIRADA' }),
+      respuesta(401, {
+        type: 'about:blank',
+        title: 'Unauthorized',
+        status: 401,
+        codigo: 'SESION_EXPIRADA',
+      }),
     );
     await expect(peticion('/procesos')).rejects.toBeInstanceOf(ErrorApi);
     expect(avisos).toEqual(['SESION_EXPIRADA']);
@@ -82,7 +97,12 @@ describe('sesión cerrada', () => {
     const avisos: (string | undefined)[] = [];
     fijarAlCerrarseLaSesion((codigo) => avisos.push(codigo));
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      respuesta(401, { type: 'about:blank', title: 'Unauthorized', status: 401, codigo: 'NO_AUTENTICADO' }),
+      respuesta(401, {
+        type: 'about:blank',
+        title: 'Unauthorized',
+        status: 401,
+        codigo: 'NO_AUTENTICADO',
+      }),
     );
     await expect(peticion('/me')).rejects.toBeInstanceOf(ErrorApi);
     expect(avisos).toEqual([]);

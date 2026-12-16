@@ -25,7 +25,7 @@ export class ErrorApi extends Error {
 function mensajeDe(status: number, p: Problema, reintentarEn?: number): string {
   if (status === 429) {
     const s = reintentarEn ?? 1;
-    return `Hiciste demasiadas peticiones seguidas. Espera ${s} ${s === 1 ? 'segundo' : 'segundos'} y vuelve a intentarlo.`;
+    return `Hizo demasiadas peticiones seguidas. Espere ${s} ${s === 1 ? 'segundo' : 'segundos'} y vuelva a intentarlo.`;
   }
   return p.detail ?? p.title ?? 'Ocurrió un error inesperado.';
 }

@@ -32,7 +32,9 @@ describe('Pestanas (APG tabs)', () => {
     expect(screen.getByRole('tablist', { name: 'Secciones del proceso' })).toBeInTheDocument();
     const oferta = screen.getByRole('tab', { name: 'Oferta' });
     expect(oferta).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tabpanel', { name: 'Oferta' })).toHaveTextContent('Contenido de oferta');
+    expect(screen.getByRole('tabpanel', { name: 'Oferta' })).toHaveTextContent(
+      'Contenido de oferta',
+    );
     oferta.focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'Padrón' })).toHaveFocus();
@@ -75,7 +77,10 @@ describe('Menu (APG menu button)', () => {
     await userEvent.keyboard('{Enter}');
     expect(screen.getByRole('menu', { name: 'Tema' })).toBeInTheDocument();
     expect(screen.getByRole('menuitemradio', { name: 'Claro' })).toHaveFocus();
-    expect(screen.getByRole('menuitemradio', { name: 'Claro' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('menuitemradio', { name: 'Claro' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
     await userEvent.keyboard('{ArrowDown}');
     expect(screen.getByRole('menuitemradio', { name: 'Oscuro' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
@@ -124,7 +129,9 @@ describe('Menu (APG menu button)', () => {
 
 describe('Migas (FR-011)', () => {
   it('nav en una línea; el último es la página actual', async () => {
-    const { container } = conRutas(<Migas pares={[['Inicio', '/tablero'], ['Procesos', '/procesos'], ['2026-II']]} />);
+    const { container } = conRutas(
+      <Migas pares={[['Inicio', '/tablero'], ['Procesos', '/procesos'], ['2026-II']]} />,
+    );
     const nav = screen.getByRole('navigation', { name: 'Migas de pan' });
     expect(screen.getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/tablero');
     expect(screen.getByText('2026-II')).toHaveAttribute('aria-current', 'page');

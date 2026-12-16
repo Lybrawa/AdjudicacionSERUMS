@@ -1,0 +1,15 @@
+/* Registro de archivos: tabla ancha que se desplaza en su caja y paginación del servidor. */
+.registro {
+  display: grid;
+  gap: var(--e-3);
+  min-width: 0;
+}
+
+.secundario {
+  color: var(--texto-2);
+}
+
+.huella {
+  font-size: var(--f-s);
+  font-variant-numeric: tabular-nums;
+}

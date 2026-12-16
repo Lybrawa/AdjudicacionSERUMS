@@ -1,6 +1,5 @@
 import { useConsulta } from '../../api/consultas';
-import { MensajeProblema } from '../../components/MensajeProblema';
-import { Estado, Tabla } from '../../diseno';
+import { Estado, MensajeProblema, Tabla } from '../../diseno';
 import estilos from './HistorialConfiguracion.module.css';
 import { claves, fechaHora, type Configuracion } from './api';
 
@@ -20,6 +19,8 @@ export function HistorialConfiguracion({ procesoId }: { procesoId: string }) {
     <div className={estilos.historial}>
       <Tabla
         titulo="Versiones de la configuración"
+        tituloOculto
+        controlDensidad={false}
         parametro="pagina-configuracion"
         filas={q.data}
         clave={(v) => String(v.numero)}

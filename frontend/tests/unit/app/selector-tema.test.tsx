@@ -43,38 +43,73 @@ afterEach(() => {
   reiniciarPreferencias();
 });
 
-async function elegir(nombre: string) {
-  await userEvent.click(screen.getByRole('button', { name: /^Tema:/ }));
-  await userEvent.click(screen.getByRole('menuitemradio', { name: nombre }));
-}
+const boton = (nombre: string | RegExp) => screen.getByRole('button', { name: nombre });
 
-describe('SelectorTema (T059, US3)', () => {
-  it('cambia data-tema y guarda serums.tema; axe sin fallas', async () => {
+describe('SelectorTema (T059, T127, US3)', () => {
+  it('sol/luna alterna claro y oscuro, alto contraste va aparte, y se guarda serums.tema; axe sin fallas', async () => {
     simularMedios();
     const { container } = render(<SelectorTema />);
-    expect(screen.getByRole('button', { name: 'Tema: Claro (del dispositivo)' })).toBeInTheDocument();
-    await elegir('Oscuro');
+    expect(html().dataset.tema).toBe('claro');
+    await userEvent.click(boton('Cambiar a tema oscuro'));
     expect(html().dataset.tema).toBe('oscuro');
     expect(localStorage.getItem('serums.tema')).toBe('oscuro');
-    expect(screen.getByRole('button', { name: 'Tema: Oscuro' })).toBeInTheDocument();
-    await elegir('Alto contraste');
+    expect(boton('Cambiar a tema claro')).toBeInTheDocument();
+    await userEvent.click(boton('Activar el alto contraste'));
     expect(html().dataset.tema).toBe('alto');
+    expect(boton('Quitar el alto contraste')).toHaveAttribute('aria-pressed', 'true');
+    // En alto contraste no hay video, así que tampoco botón de pausa.
+    expect(screen.queryByRole('button', { name: /animación del fondo/ })).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+    await userEvent.click(boton('Quitar el alto contraste'));
+    expect(html().dataset.tema).toBe('claro');
   });
 
-  it('sin elección sigue al dispositivo en vivo; «Como el dispositivo» vuelve a seguirlo', async () => {
+  it('el botón de pausa detiene y reanuda el fondo y lo recuerda', async () => {
+    simularMedios();
+    render(<SelectorTema />);
+    await userEvent.click(boton('Pausar la animación del fondo'));
+    expect(localStorage.getItem('serums.fondo-pausa')).toBe('1');
+    expect(boton('Reproducir la animación del fondo')).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(boton('Reproducir la animación del fondo'));
+    expect(localStorage.getItem('serums.fondo-pausa')).toBeNull();
+  });
+
+  it('con View Transitions revela el tema en un círculo desde el botón; con menos movimiento cambia de golpe', async () => {
+    simularMedios();
+    const animate = vi.fn();
+    html().animate = animate;
+    const startViewTransition = vi.fn((f: () => void) => {
+      f();
+      return { ready: Promise.resolve() };
+    });
+    Object.assign(document, { startViewTransition });
+    render(<SelectorTema />);
+    await userEvent.click(boton('Cambiar a tema oscuro'));
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+    expect(html().dataset.tema).toBe('oscuro');
+    await vi.waitFor(() => expect(animate).toHaveBeenCalledTimes(1));
+    const [marcos, opciones] = animate.mock.calls[0];
+    expect(marcos.clipPath[0]).toMatch(/^circle\(0px at /);
+    expect(opciones).toMatchObject({
+      duration: 1100,
+      pseudoElement: '::view-transition-new(root)',
+    });
+
+    simularMedios(['(prefers-reduced-motion: reduce)']);
+    await userEvent.click(boton('Cambiar a tema claro'));
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+    expect(html().dataset.tema).toBe('claro');
+    delete (document as { startViewTransition?: unknown }).startViewTransition;
+  });
+
+  it('sin elección sigue al dispositivo en vivo', () => {
     const medios = simularMedios(['(prefers-color-scheme: dark)']);
     reiniciarPreferencias();
     render(<SelectorTema />);
     expect(html().dataset.tema).toBe('oscuro');
+    expect(boton('Cambiar a tema claro')).toBeInTheDocument();
     medios.cambiar(['(prefers-contrast: more)']);
     expect(html().dataset.tema).toBe('alto');
-    await elegir('Claro');
-    medios.cambiar(['(prefers-color-scheme: dark)']);
-    expect(html().dataset.tema).toBe('claro');
-    await elegir('Como el dispositivo');
-    expect(localStorage.getItem('serums.tema')).toBeNull();
-    expect(html().dataset.tema).toBe('oscuro');
   });
 
   it('cambiar de tema deja abierto el diálogo y sigue la carga de archivo elegida', async () => {
@@ -86,20 +121,28 @@ describe('SelectorTema (T059, US3)', () => {
         <>
           <SelectorTema />
           <SubirArchivo etiqueta="Archivo de la oferta" alElegir={alElegir} />
-          <Dialogo titulo="Confirmar" abierto={abierto} alCerrar={() => setAbierto(false)} acciones={<Boton>Aceptar</Boton>}>
+          <Dialogo
+            titulo="Confirmar"
+            abierto={abierto}
+            alCerrar={() => setAbierto(false)}
+            acciones={<Boton>Aceptar</Boton>}
+          >
             <p>¿Seguro?</p>
           </Dialogo>
         </>
       );
     }
     render(<Pantalla />);
-    await userEvent.upload(screen.getByLabelText('Archivo de la oferta'), new File(['a'], 'oferta.csv', { type: 'text/csv' }));
+    await userEvent.upload(
+      screen.getByLabelText('Archivo de la oferta'),
+      new File(['a'], 'oferta.csv', { type: 'text/csv' }),
+    );
     // El selector queda bajo el diálogo modal: se cambia el tema como lo haría el atajo del sistema.
     const dialogo = screen.getByRole('dialog', { name: 'Confirmar' });
     act(() => {
       localStorage.setItem('serums.tema', 'oscuro');
     });
-    await elegir('Oscuro').catch(() => {});
+    await userEvent.click(boton('Cambiar a tema oscuro')).catch(() => {});
     expect(dialogo).toHaveAttribute('open');
     expect(screen.getByText('Archivo elegido: oferta.csv · 1 B')).toBeInTheDocument();
     expect(alElegir).toHaveBeenCalledTimes(1);
@@ -113,7 +156,12 @@ describe('Región aria-live común (T064, FR-016)', () => {
       const [guardado, setGuardado] = useState(false);
       return (
         <>
-          <Tabla titulo="Plazas" columnas={[{ titulo: 'Código', celda: (f: string) => f, ordenable: (f: string) => f }]} filas={['B', 'A']} clave={(f) => f} />
+          <Tabla
+            titulo="Plazas"
+            columnas={[{ titulo: 'Código', celda: (f: string) => f, ordenable: (f: string) => f }]}
+            filas={['B', 'A']}
+            clave={(f) => f}
+          />
           <Boton onClick={() => setGuardado(true)}>Guardar</Boton>
           {guardado && (
             <Aviso tono="exito" vivo>
@@ -126,8 +174,12 @@ describe('Región aria-live común (T064, FR-016)', () => {
     }
     render(<Pantalla />);
     const region = document.getElementById('region-viva')!;
-    await userEvent.click(within(screen.getByRole('columnheader', { name: /Código/ })).getByRole('button'));
-    await vi.waitFor(() => expect(region).toHaveTextContent('Ordenado por Código, de menor a mayor.'));
+    await userEvent.click(
+      within(screen.getByRole('columnheader', { name: /Código/ })).getByRole('button'),
+    );
+    await vi.waitFor(() =>
+      expect(region).toHaveTextContent('Ordenado por Código, de menor a mayor.'),
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await vi.waitFor(() => expect(region).toHaveTextContent('Configuración guardada.'));
     // El aviso no repite el anuncio con su propio rol.
@@ -141,7 +193,9 @@ describe('Región aria-live común (T064, FR-016)', () => {
         No se pudo guardar.
       </Aviso>,
     );
-    await vi.waitFor(() => expect(document.getElementById('region-alerta')).toHaveTextContent('No se pudo guardar.'));
+    await vi.waitFor(() =>
+      expect(document.getElementById('region-alerta')).toHaveTextContent('No se pudo guardar.'),
+    );
   });
 });
 

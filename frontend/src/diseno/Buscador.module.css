@@ -1,0 +1,31 @@
+/* Buscador en píldora (prototipo v9): lupa adentro, a la izquierda. */
+.buscador {
+  position: relative;
+  display: flex;
+  flex: 0 1 var(--buscar-ancho);
+  align-items: center;
+  color: var(--texto-2);
+}
+
+.buscador > svg {
+  position: absolute;
+  left: var(--e-3);
+  pointer-events: none;
+}
+
+.buscador input {
+  width: 100%;
+  min-height: var(--toque);
+  padding: 0 var(--e-3) 0 var(--buscar-relleno);
+  border: var(--b-fino) solid var(--borde);
+  border-radius: var(--r-pildora);
+  font: inherit;
+  color: var(--texto);
+  background: var(--sup);
+}
+
+@media (width < 640px) {
+  .buscador {
+    flex-basis: 100%;
+  }
+}

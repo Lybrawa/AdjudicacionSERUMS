@@ -15,7 +15,14 @@ const OPCIONES = [
   ['ODO', 'Odontología'],
 ] as const;
 
-function Controlada({ alCambiar = () => {}, ...resto }: { alCambiar?: (v: string) => void; activo?: boolean; nombre?: string }) {
+function Controlada({
+  alCambiar = () => {},
+  ...resto
+}: {
+  alCambiar?: (v: string) => void;
+  activo?: boolean;
+  nombre?: string;
+}) {
   const [valor, setValor] = useState('');
   return (
     <Lista
@@ -52,9 +59,13 @@ describe('Lista: «select-only combobox» de APG (R-08)', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect(combo).toHaveAttribute('aria-expanded', 'true');
     await userEvent.keyboard('{ArrowDown}');
-    expect(combo.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: 'Medicina' }).id);
+    expect(combo.getAttribute('aria-activedescendant')).toBe(
+      screen.getByRole('option', { name: 'Medicina' }).id,
+    );
     await userEvent.keyboard('{End}');
-    expect(combo.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: 'Odontología' }).id);
+    expect(combo.getAttribute('aria-activedescendant')).toBe(
+      screen.getByRole('option', { name: 'Odontología' }).id,
+    );
     await userEvent.keyboard('{Home}{ArrowDown}{ArrowDown}{ArrowUp}{Enter}');
     expect(alCambiar).toHaveBeenLastCalledWith('MED');
     expect(combo).toHaveAttribute('aria-expanded', 'false');
@@ -68,9 +79,13 @@ describe('Lista: «select-only combobox» de APG (R-08)', () => {
     combo.focus();
     await userEvent.keyboard('o');
     expect(combo).toHaveAttribute('aria-expanded', 'true');
-    expect(combo.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: 'Obstetricia' }).id);
+    expect(combo.getAttribute('aria-activedescendant')).toBe(
+      screen.getByRole('option', { name: 'Obstetricia' }).id,
+    );
     await userEvent.keyboard('o');
-    expect(combo.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: 'Odontología' }).id);
+    expect(combo.getAttribute('aria-activedescendant')).toBe(
+      screen.getByRole('option', { name: 'Odontología' }).id,
+    );
     await userEvent.keyboard('{Escape}');
     expect(combo).toHaveAttribute('aria-expanded', 'false');
     expect(alCambiar).not.toHaveBeenCalled();

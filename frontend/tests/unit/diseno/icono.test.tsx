@@ -26,7 +26,9 @@ describe('Icono (FR-005, FR-027)', () => {
 describe('AvisoPrototipo (FR-006)', () => {
   it('muestra el aviso fijo y no menciona marcas del Estado', async () => {
     const { container } = render(<AvisoPrototipo />);
-    expect(screen.getByText('Prototipo académico: no es un servicio oficial del Estado')).toBeInTheDocument();
+    expect(
+      screen.getByText('Prototipo académico: no es un servicio oficial del Estado'),
+    ).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/MINSA|gob\.pe/);
     expect(await axe(container)).toHaveNoViolations();
   });

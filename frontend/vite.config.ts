@@ -22,7 +22,6 @@ const cssComoTexto: Plugin = {
 const carpetas = [
   'api',
   'app',
-  'components',
   'diseno',
   'features/tablero',
   'features/auditoria',
@@ -47,6 +46,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./tests/unit/setup.ts'],
+    // axe sobre el armazón completo (con video de fondo y números del menú) tarda más de 5 s en Windows.
+    testTimeout: 20000,
     include: ['tests/unit/**/*.test.{ts,tsx}'],
     // Constitución VI (v1.1.0): 90 % de sentencias y líneas en el total y en cada carpeta de src/.
     coverage: {
@@ -57,9 +58,7 @@ export default defineConfig({
       thresholds: {
         statements: 90,
         lines: 90,
-        ...Object.fromEntries(
-          carpetas.map((c) => [`src/${c}/**`, { statements: 90, lines: 90 }]),
-        ),
+        ...Object.fromEntries(carpetas.map((c) => [`src/${c}/**`, { statements: 90, lines: 90 }])),
       },
     },
   },

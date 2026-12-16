@@ -20,6 +20,12 @@ test.beforeAll(async ({ browser }) => {
   await page.close();
 });
 
+/** 002: las listas son el combobox del sistema de diseño (patrón APG), no un <select>. */
+async function elegir(page: Page, lista: string, opcion: string) {
+  await page.getByRole('combobox', { name: lista, exact: true }).click();
+  await page.getByRole('option', { name: opcion, exact: true }).click();
+}
+
 async function subirPadron(page: Page, contenido: string) {
   await page.getByLabel('Archivo de padrón').setInputFiles({ name: 'padron.csv', mimeType: 'text/csv', buffer: Buffer.from(contenido) });
   await page.getByRole('button', { name: 'Cargar padrón' }).click();
@@ -57,12 +63,12 @@ test('25. admin1 registra una resolución que autoriza modificar una nota y soli
   await abrir(page, 'admin1', correccion());
   await page.getByLabel('Número de resolución').fill(RESOLUCION);
   await page.getByLabel('Fecha', { exact: true }).fill('2027-01-15');
-  await page.getByLabel('Tipo', { exact: true }).selectOption({ label: 'Rectificación' });
+  await elegir(page, 'Tipo', 'Rectificación');
   await page.getByLabel('Motivo', { exact: true }).fill('Rectificación de la nota de un postulante');
   await page.getByLabel('Documento de la resolución (PDF)').setInputFiles({ name: 'resolucion.pdf', mimeType: 'application/pdf', buffer: PDF_PRUEBA });
-  await page.getByLabel('Elemento del cambio 1').selectOption({ label: 'Padrón' });
+  await elegir(page, 'Elemento del cambio 1', 'Padrón');
   await page.getByLabel('Clave del cambio 1').fill('90000001|MEDICINA');
-  await page.getByLabel('Acción del cambio 1').selectOption({ label: 'Modificar' });
+  await elegir(page, 'Acción del cambio 1', 'Modificar');
   await sinViolaciones(page, 'registro de una resolución');
   await page.getByRole('button', { name: 'Registrar resolución' }).click();
   await expect(page.getByRole('table', { name: 'Resoluciones de corrección' })).toContainText(RESOLUCION);

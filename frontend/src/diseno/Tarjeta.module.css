@@ -28,6 +28,13 @@
   margin-bottom: var(--e-4);
 }
 
+.linea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+}
+
 .titulo {
   margin: 0;
   font-size: var(--f-l);
@@ -106,4 +113,11 @@
 
 .cifra .valor {
   order: -1;
+}
+
+/* Una tarjeta de vidrio dentro de otra no suma capa: así se ve igual que el menú. */
+.tarjeta[data-vidrio='true'] .tarjeta[data-vidrio='true'] {
+  background: var(--transparente);
+  backdrop-filter: none;
+  box-shadow: none;
 }

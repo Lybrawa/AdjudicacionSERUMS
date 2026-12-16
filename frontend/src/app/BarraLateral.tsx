@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { NavLink } from 'react-router';
+import { Link, NavLink } from 'react-router';
 import type { Usuario } from '../api/consultas';
 import { Icono, Logo, usePreferencias } from '../diseno';
 import { seccionesDe, type ClaveSeccion } from './secciones';
@@ -9,6 +9,8 @@ interface Props {
   usuario: Usuario;
   /** Pendientes por sección (cargas con errores, avisos sin leer…): píldora azul. */
   cuentas?: Partial<Record<ClaveSeccion, number>>;
+  /** Adónde lleva el número de cada sección: lo primero que espera una acción. */
+  destinos?: Partial<Record<ClaveSeccion, string | undefined>>;
   alCerrarSesion: () => void;
   /** Celular (FR-013): la barra es un menú que se abre con un botón de la cabecera. */
   movil?: boolean;
@@ -24,7 +26,7 @@ export const ID_MENU = 'menu-principal';
  * Barra lateral del personal (FR-010): vidrio flotante como en el prototipo v9, con las secciones
  * del rol y «Cerrar sesión» al pie; contraída, cada enlace conserva su nombre y un tooltip.
  */
-export function BarraLateral({ usuario, cuentas = {}, alCerrarSesion, movil = false, abierta = false, alCerrar }: Props) {
+export function BarraLateral({ usuario, cuentas = {}, destinos = {}, alCerrarSesion, movil = false, abierta = false, alCerrar }: Props) {
   const { barra, elegirBarra } = usePreferencias();
   const contraida = !movil && barra === 'contraida';
   const lista = useRef<HTMLUListElement>(null);
@@ -83,8 +85,9 @@ export function BarraLateral({ usuario, cuentas = {}, alCerrarSesion, movil = fa
           {seccionesDe(usuario).map((s) => {
             const n = cuentas[s.clave] ?? 0;
             const pendientes = n > 0 ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : '';
+            const destino = n > 0 ? destinos[s.clave] : undefined;
             return (
-              <li key={s.clave}>
+              <li key={s.clave} className={estilos.item}>
                 <NavLink
                   to={s.ruta}
                   className={estilos.enlace}
@@ -94,12 +97,24 @@ export function BarraLateral({ usuario, cuentas = {}, alCerrarSesion, movil = fa
                 >
                   <Icono nombre={s.icono} decorativo />
                   <span className={estilos.texto}>{s.nombre}</span>
-                  {n > 0 && (
+                  {n > 0 && !destino && (
                     <span className={estilos.cuenta} aria-label={pendientes}>
                       {n}
                     </span>
                   )}
                 </NavLink>
+                {/* El número es su propio enlace (no puede ir dentro del de la sección): lleva a lo pendiente. */}
+                {destino && (
+                  <Link
+                    to={destino}
+                    className={`${estilos.cuenta} ${estilos.cuentaEnlace}`}
+                    aria-label={`${s.nombre}: ${pendientes}, ir al primero`}
+                    title={`Ir a lo pendiente en ${s.nombre}`}
+                    onClick={movil ? alCerrar : undefined}
+                  >
+                    {n}
+                  </Link>
+                )}
               </li>
             );
           })}

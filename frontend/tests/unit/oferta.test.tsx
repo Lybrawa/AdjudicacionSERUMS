@@ -8,7 +8,10 @@ import { OfertaVigente } from '../../src/features/oferta/OfertaVigente';
 import { HistorialOferta } from '../../src/features/oferta/HistorialOferta';
 
 function json(status: number, cuerpo: unknown) {
-  return new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(cuerpo), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
 }
 
 function simularApi(rutas: Record<string, { status: number; cuerpo: unknown }>) {
@@ -18,7 +21,13 @@ function simularApi(rutas: Record<string, { status: number; cuerpo: unknown }>) 
     const u = String(url).replace('/api/v1', '');
     llamadas.push({ metodo, url: u, init });
     const r = rutas[`${metodo} ${u}`];
-    if (!r) return json(404, { type: 'about:blank', title: 'Not Found', status: 404, codigo: 'NO_ENCONTRADO' });
+    if (!r)
+      return json(404, {
+        type: 'about:blank',
+        title: 'Not Found',
+        status: 404,
+        codigo: 'NO_ENCONTRADO',
+      });
     return json(r.status, r.cuerpo);
   });
   return llamadas;
@@ -43,13 +52,27 @@ describe('CargarOferta', () => {
     const llamadas = simularApi({
       'POST /procesos/p1/oferta/cargas': {
         status: 201,
-        cuerpo: { carga_id: 'c1', estado: 'ACEPTADA', filas_totales: 2, filas_con_error: 0, version_id: 'v1', totales, errores: [] },
+        cuerpo: {
+          carga_id: 'c1',
+          estado: 'ACEPTADA',
+          filas_totales: 2,
+          filas_con_error: 0,
+          version_id: 'v1',
+          totales,
+          errores: [],
+        },
       },
     });
     conConsultas(<CargarOferta procesoId="p1" versionProceso={3} />);
-    expect(screen.getByRole('link', { name: /Plantilla .xlsx/ })).toHaveAttribute('href', '/api/v1/plantillas/oferta');
+    expect(screen.getByRole('link', { name: /Plantilla .xlsx/ })).toHaveAttribute(
+      'href',
+      '/api/v1/plantillas/oferta',
+    );
 
-    await userEvent.upload(screen.getByLabelText('Archivo de oferta'), new File(['x'], 'oferta.csv', { type: 'text/csv' }));
+    await userEvent.upload(
+      screen.getByLabelText('Archivo de oferta'),
+      new File(['x'], 'oferta.csv', { type: 'text/csv' }),
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Cargar oferta' }));
 
     // 002: el selector de archivo también anuncia el archivo elegido (role=status).
@@ -58,7 +81,7 @@ describe('CargarOferta', () => {
     expect((post.init?.headers as Record<string, string>)['If-Match']).toBe('"3"');
     expect(post.init?.body).toBeInstanceOf(FormData);
     expect((post.init?.body as FormData).get('archivo')).toBeInstanceOf(File);
-    expect(screen.getByRole('cell', { name: 'ENFERMERIA' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Enfermería' })).toBeInTheDocument();
   });
 
   it('con errores muestra cada fila con su motivo y el enlace al reporte', async () => {
@@ -70,20 +93,34 @@ describe('CargarOferta', () => {
           estado: 'CON_ERRORES',
           filas_totales: 10,
           filas_con_error: 1,
-          errores: [{ fila: 4, columna: 'cantidad', valor: '0', codigo_motivo: 'CANTIDAD_NO_POSITIVA', motivo: 'Debe ser mayor que 0' }],
+          errores: [
+            {
+              fila: 4,
+              columna: 'cantidad',
+              valor: '0',
+              codigo_motivo: 'CANTIDAD_NO_POSITIVA',
+              motivo: 'Debe ser mayor que 0',
+            },
+          ],
           url_reporte: '/api/v1/cargas/c2/reporte',
         },
       },
     });
     conConsultas(<CargarOferta procesoId="p1" versionProceso={3} />);
-    await userEvent.upload(screen.getByLabelText('Archivo de oferta'), new File(['x'], 'oferta.csv'));
+    await userEvent.upload(
+      screen.getByLabelText('Archivo de oferta'),
+      new File(['x'], 'oferta.csv'),
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Cargar oferta' }));
 
     const alerta = await screen.findByRole('alert');
     expect(alerta).toHaveTextContent('No se incorporó ninguna fila');
     const fila = screen.getByRole('row', { name: /CANTIDAD_NO_POSITIVA/ });
     expect(within(fila).getByRole('cell', { name: '4' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Descargar el reporte/ })).toHaveAttribute('href', '/api/v1/cargas/c2/reporte');
+    expect(screen.getByRole('link', { name: /Descargar el reporte/ })).toHaveAttribute(
+      'href',
+      '/api/v1/cargas/c2/reporte',
+    );
   });
 
   it('rechazada por el antivirus lo dice en vez de "no se pudo leer"; ilegible, lo contrario', async () => {
@@ -94,7 +131,9 @@ describe('CargarOferta', () => {
         estado: 'RECHAZADA',
         filas_totales: 0,
         filas_con_error: 0,
-        errores: [{ fila: null, columna: null, valor: null, codigo_motivo: codigo, motivo: 'motivo' }],
+        errores: [
+          { fila: null, columna: null, valor: null, codigo_motivo: codigo, motivo: 'motivo' },
+        ],
       },
     });
     for (const [codigo, texto, otro] of [
@@ -103,7 +142,10 @@ describe('CargarOferta', () => {
     ]) {
       simularApi({ 'POST /procesos/p1/oferta/cargas': rechazo(codigo) });
       const { unmount } = conConsultas(<CargarOferta procesoId="p1" versionProceso={3} />);
-      await userEvent.upload(screen.getByLabelText('Archivo de oferta'), new File(['x'], 'oferta.csv'));
+      await userEvent.upload(
+        screen.getByLabelText('Archivo de oferta'),
+        new File(['x'], 'oferta.csv'),
+      );
       await userEvent.click(screen.getByRole('button', { name: 'Cargar oferta' }));
       const alerta = await screen.findByRole('alert');
       expect(alerta).toHaveTextContent(texto);
@@ -127,7 +169,15 @@ describe('OfertaVigente e historial', () => {
     const llamadas = simularApi({
       'GET /procesos/p1/oferta': {
         status: 200,
-        cuerpo: { id: 'v1', numero: 1, ambito: 'NACIONAL', estado: 'BORRADOR', creado_por: 'admin1', creado_en: '2026-11-21T15:00:00Z', totales },
+        cuerpo: {
+          id: 'v1',
+          numero: 1,
+          ambito: 'NACIONAL',
+          estado: 'BORRADOR',
+          creado_por: 'admin1',
+          creado_en: '2026-11-21T15:00:00Z',
+          totales,
+        },
       },
       'GET /procesos/p1/oferta/versiones/v1/plazas?pagina=1&tamano=25': {
         status: 200,
@@ -163,8 +213,24 @@ describe('OfertaVigente e historial', () => {
       'GET /procesos/p1/oferta/versiones': {
         status: 200,
         cuerpo: [
-          { id: 'v2', numero: 2, ambito: 'NACIONAL', estado: 'BORRADOR', creado_por: 'admin1', creado_en: '2026-11-21T16:00:00Z', totales },
-          { id: 'v1', numero: 1, ambito: 'NACIONAL', estado: 'REEMPLAZADA', creado_por: 'admin1', creado_en: '2026-11-21T15:00:00Z', totales },
+          {
+            id: 'v2',
+            numero: 2,
+            ambito: 'NACIONAL',
+            estado: 'BORRADOR',
+            creado_por: 'admin1',
+            creado_en: '2026-11-21T16:00:00Z',
+            totales,
+          },
+          {
+            id: 'v1',
+            numero: 1,
+            ambito: 'NACIONAL',
+            estado: 'REEMPLAZADA',
+            creado_por: 'admin1',
+            creado_en: '2026-11-21T15:00:00Z',
+            totales,
+          },
         ],
       },
     });

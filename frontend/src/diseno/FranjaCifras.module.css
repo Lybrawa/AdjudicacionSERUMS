@@ -97,3 +97,10 @@
   outline-offset: calc(-1 * var(--b-foco));
   color: var(--error);
 }
+
+/* Dentro de una tarjeta de vidrio, sin segunda capa. */
+:global([data-vidrio='true']) .franja {
+  background: var(--transparente);
+  backdrop-filter: none;
+  box-shadow: none;
+}

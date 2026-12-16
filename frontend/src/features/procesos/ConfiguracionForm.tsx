@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorApi, peticion } from '../../api/cliente';
 import { useConsulta, useOperacion } from '../../api/consultas';
-import { MensajeProblema } from '../../components/MensajeProblema';
-import { Aviso, Boton, Campo } from '../../diseno';
+import { Aviso, Boton, Campo, Cifra, Icono, MensajeProblema, Pestanas } from '../../diseno';
 import estilos from './ConfiguracionForm.module.css';
 import {
   ETAPAS,
@@ -54,6 +53,17 @@ function aLocal(iso: string): string {
   const d = new Date(iso);
   return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
 }
+
+/** Secciones del paso 1 (002): las reglas y una por etapa del cronograma, en pestañas como el
+ *  prototipo v9, para no mostrar más de cuarenta campos seguidos. */
+const SECCIONES: readonly { id: string; titulo: string }[] = [
+  { id: 'reglas', titulo: 'Reglas' },
+  { id: 'CONVOCATORIA', titulo: 'Convocatoria' },
+  { id: 'INSCRIPCION', titulo: 'Inscripción' },
+  { id: 'ADJUDICACION_REMUNERADA', titulo: 'Adjudicación remunerada' },
+  { id: 'ADJUDICACION_EQUIVALENTE', titulo: 'Adjudicación equivalente' },
+  { id: 'INICIO_E_INDUCCION', titulo: 'Inicio e inducción' },
+];
 
 const ayudaTipo: Record<ClaveRegla['tipo_valor'], string> = {
   decimal: 'Número; use punto o coma decimal.',
@@ -128,6 +138,7 @@ function Formulario({ procesoId, editable, catalogo, hitos, vigente, guardada, o
   const [normas, setNormas] = useState(inicial.normas);
   const [fechas, setFechas] = useState(inicial.fechas);
   const [motivo, setMotivo] = useState('');
+  const [seccion, setSeccion] = useState('reglas');
 
   const numeroVisto = vigente?.numero ?? 0;
   const guardar = useOperacion(
@@ -164,6 +175,11 @@ function Formulario({ procesoId, editable, catalogo, hitos, vigente, guardada, o
     });
   }
 
+  const iSeccion = SECCIONES.findIndex((x) => x.id === seccion);
+  // Una regla está llena si tiene valor o norma: una lista vacía con su norma es válida (RN-005).
+  const conValor = catalogo.filter((k) => (valores[k.clave] ?? '').trim() !== '' || (normas[k.clave] ?? '').trim() !== '').length;
+  const pestanas = SECCIONES.map((x) => ({ id: x.id, titulo: x.titulo }));
+
   const fecha = (hito: string, campo: 'inicio' | 'fin', valor: string) =>
     setFechas((f) => ({ ...f, [hito]: { ...{ inicio: '', fin: '' }, ...f[hito], [campo]: valor } }));
 
@@ -184,52 +200,70 @@ function Formulario({ procesoId, editable, catalogo, hitos, vigente, guardada, o
         </Aviso>
       )}
 
-      <fieldset disabled={!editable || guardar.isPending} className={estilos.bloque}>
-        <legend className={estilos.leyenda}>Reglas del proceso</legend>
-        {catalogo.map((k) => (
-          <div key={k.clave} className={estilos.grupo}>
-            <Campo
-              etiqueta={k.clave}
-              ayuda={[k.descripcion, ayudaTipo[k.tipo_valor]].filter(Boolean).join(' · ')}
-              inputMode={k.tipo_valor === 'decimal' ? 'decimal' : k.tipo_valor === 'entero' ? 'numeric' : undefined}
-              value={valores[k.clave] ?? ''}
-              onChange={(e) => setValores((v) => ({ ...v, [k.clave]: e.target.value }))}
-            />
-            <Campo
-              etiqueta={`Norma de ${k.clave}`}
-              ayuda="Norma, resolución o numeral del instructivo que sustenta el valor."
-              value={normas[k.clave] ?? ''}
-              onChange={(e) => setNormas((n) => ({ ...n, [k.clave]: e.target.value }))}
-            />
-          </div>
-        ))}
-      </fieldset>
-
-      <h3 className={estilos.subtitulo}>Cronograma</h3>
-      {ETAPAS.map(([etapa, titulo]) => (
-        <fieldset key={etapa} disabled={!editable || guardar.isPending} className={estilos.bloque}>
-          <legend className={estilos.leyenda}>{titulo}</legend>
-          {hitos
-            .filter((h) => h.etapa === etapa)
-            .map((h) => (
-              <div key={h.codigo} className={estilos.grupo}>
+      <Pestanas etiqueta="Secciones de la configuración" pestanas={pestanas} activa={seccion} alCambiar={setSeccion}>
+        {seccion === 'reglas' ? (
+          <fieldset disabled={!editable || guardar.isPending} className={estilos.bloque}>
+            <legend className="solo-lector">Reglas del proceso</legend>
+            <p className={estilos.estado}>
+              Cada regla lleva su valor y la norma, resolución o numeral del instructivo que lo sustenta.{' '}
+              <Cifra>{conValor}</Cifra> de <Cifra>{catalogo.length}</Cifra> reglas llenas.
+            </p>
+            {catalogo.map((k) => (
+              <div key={k.clave} className={estilos.grupo}>
                 <Campo
-                  etiqueta={`${h.nombre}: inicio`}
-                  ayuda={ayudaHito(h)}
-                  type="datetime-local"
-                  value={fechas[h.codigo]?.inicio ?? ''}
-                  onChange={(e) => fecha(h.codigo, 'inicio', e.target.value)}
+                  etiqueta={k.clave}
+                  ayuda={[k.descripcion, ayudaTipo[k.tipo_valor]].filter(Boolean).join(' · ')}
+                  inputMode={k.tipo_valor === 'decimal' ? 'decimal' : k.tipo_valor === 'entero' ? 'numeric' : undefined}
+                  value={valores[k.clave] ?? ''}
+                  onChange={(e) => setValores((v) => ({ ...v, [k.clave]: e.target.value }))}
                 />
                 <Campo
-                  etiqueta={`${h.nombre}: fin`}
-                  type="datetime-local"
-                  value={fechas[h.codigo]?.fin ?? ''}
-                  onChange={(e) => fecha(h.codigo, 'fin', e.target.value)}
+                  etiqueta={`Norma de ${k.clave}`}
+                  value={normas[k.clave] ?? ''}
+                  onChange={(e) => setNormas((n) => ({ ...n, [k.clave]: e.target.value }))}
                 />
               </div>
             ))}
-        </fieldset>
-      ))}
+          </fieldset>
+        ) : (
+          <fieldset disabled={!editable || guardar.isPending} className={estilos.bloque}>
+            <legend className="solo-lector">{ETAPAS.find(([e]) => e === seccion)?.[1]}</legend>
+            <p className={estilos.estado}>Cronograma: fecha y hora de inicio y fin de cada hito, en hora de Lima.</p>
+            {hitos
+              .filter((h) => h.etapa === seccion)
+              .map((h) => (
+                <div key={h.codigo} className={estilos.grupo}>
+                  <Campo
+                    etiqueta={`${h.nombre}: inicio`}
+                    ayuda={ayudaHito(h)}
+                    type="datetime-local"
+                    value={fechas[h.codigo]?.inicio ?? ''}
+                    onChange={(e) => fecha(h.codigo, 'inicio', e.target.value)}
+                  />
+                  <Campo
+                    etiqueta={`${h.nombre}: fin`}
+                    type="datetime-local"
+                    value={fechas[h.codigo]?.fin ?? ''}
+                    onChange={(e) => fecha(h.codigo, 'fin', e.target.value)}
+                  />
+                </div>
+              ))}
+          </fieldset>
+        )}
+        <div className={estilos.navegar}>
+          {iSeccion > 0 && (
+            <Boton variante="secundario" icono="anterior" type="button" onClick={() => setSeccion(SECCIONES[iSeccion - 1].id)}>
+              {SECCIONES[iSeccion - 1].titulo}
+            </Boton>
+          )}
+          {iSeccion < SECCIONES.length - 1 && (
+            <Boton variante="secundario" type="button" onClick={() => setSeccion(SECCIONES[iSeccion + 1].id)}>
+              {SECCIONES[iSeccion + 1].titulo}
+              <Icono nombre="siguiente" decorativo />
+            </Boton>
+          )}
+        </div>
+      </Pestanas>
 
       {editable && (
         <>

@@ -1,3 +1,4 @@
+import { correccionDe } from '../cargas/correccion';
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { peticion } from '../../api/cliente';
 import { tieneRol, useConsulta, type Usuario } from '../../api/consultas';
@@ -39,7 +40,7 @@ export function useAvisos(usuario: Usuario) {
 }
 
 /** Una consulta por proceso; `combinar` resume todas en un valor con su estado común. */
-function usePorProceso<T, R>(procesos: readonly Proceso[], clave: (id: string) => readonly unknown[], ruta: (id: string) => string, combinar: (datos: T[], ps: readonly Proceso[]) => R, consulta?: Record<string, string | number>) {
+export function usePorProceso<T, R>(procesos: readonly Proceso[], clave: (id: string) => readonly unknown[], ruta: (id: string) => string, combinar: (datos: T[], ps: readonly Proceso[]) => R, consulta?: Record<string, string | number>) {
   return useQueries({
     queries: procesos.map((p) => ({
       queryKey: clave(p.id),
@@ -63,28 +64,32 @@ export function usePreparacion(procesos: readonly Proceso[]) {
   );
 }
 
-/** Cargas con errores o rechazadas en los procesos activos. */
+/** Las cargas que esperan un archivo corregido: con errores o rechazadas y aún sin corrección. */
+function sinCorregir(cargas: readonly Carga[]): Carga[] {
+  return cargas.filter((c) => (c.estado === 'CON_ERRORES' || c.estado === 'RECHAZADA') && !correccionDe(c, cargas));
+}
+
+/**
+ * Cargas con errores o rechazadas en los procesos activos que nadie ha corregido, y la más
+ * reciente: el número del menú lleva a su detalle, donde se sube el archivo corregido.
+ */
 export function useCargasConErrores(procesos: readonly Proceso[]) {
-  const conErrores = usePorProceso<Pagina<Carga>, number>(
+  const q = usePorProceso<Pagina<Carga>, { total: number; primera?: { proceso: string; carga: string } }>(
     procesos,
-    (id) => ['procesos', id, 'cargas', 'CON_ERRORES'],
+    (id) => ['procesos', id, 'cargas', 'por-corregir'],
     (id) => `/procesos/${id}/cargas`,
-    (ds) => ds.reduce((s, d) => s + d.total, 0),
-    { estado: 'CON_ERRORES', tamano: 1 },
+    (ds, ps) => {
+      const pendientes = ds.map((d) => sinCorregir(d.elementos));
+      const i = pendientes.findIndex((l) => l.length > 0);
+      return {
+        total: pendientes.reduce((n, l) => n + l.length, 0),
+        primera: i < 0 ? undefined : { proceso: ps[i].id, carga: pendientes[i][0].id },
+      };
+    },
+    // Las 200 más recientes de cada proceso bastan para ver si una carga ya tiene su corrección.
+    { pagina: 1, tamano: 200 },
   );
-  const rechazadas = usePorProceso<Pagina<Carga>, number>(
-    procesos,
-    (id) => ['procesos', id, 'cargas', 'RECHAZADA'],
-    (id) => `/procesos/${id}/cargas`,
-    (ds) => ds.reduce((s, d) => s + d.total, 0),
-    { estado: 'RECHAZADA', tamano: 1 },
-  );
-  return {
-    datos: conErrores.datos !== undefined && rechazadas.datos !== undefined ? conErrores.datos + rechazadas.datos : undefined,
-    isPending: conErrores.isPending || rechazadas.isPending,
-    error: conErrores.error ?? rechazadas.error,
-    refetch: () => Promise.all([conErrores.refetch(), rechazadas.refetch()]),
-  };
+  return { datos: q.datos?.total, primera: q.datos?.primera, isPending: q.isPending, error: q.error, refetch: q.refetch };
 }
 
 export interface Pendiente {

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useConsulta } from '../../api/consultas';
-import { MensajeProblema } from '../../components/MensajeProblema';
-import { Aviso, Estado, Paginacion, TablaLigera, usePreferencias } from '../../diseno';
+import { Aviso, Estado, MensajeProblema, Paginacion, TablaLigera, usePreferencias } from '../../diseno';
 import estilos from './Padron.module.css';
 import { clavesPadron, type Comparacion, type DiferenciaPadron } from './api';
 

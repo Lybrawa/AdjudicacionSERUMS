@@ -19,9 +19,8 @@
   gap: var(--e-4);
   min-inline-size: 0;
   margin: 0;
-  padding: var(--e-4);
-  border: var(--b-fino) solid var(--borde);
-  border-radius: var(--r-m);
+  padding: 0;
+  border: 0;
 }
 
 .leyenda {
@@ -37,10 +36,24 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   gap: var(--e-3) var(--e-4);
+  align-items: start;
 }
 
 .acciones {
   display: flex;
   flex-wrap: wrap;
   gap: var(--e-2);
+}
+
+/* Botones para pasar a la sección anterior o siguiente dentro del paso 1. */
+.navegar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  justify-content: space-between;
+  margin-top: var(--e-4);
+}
+
+.navegar > :last-child {
+  margin-inline-start: auto;
 }

@@ -69,9 +69,13 @@
 }
 
 .enlace[data-estado='actual'] .numero {
-  border-color: var(--azul-solido);
+  border-color: var(--paso-actual);
   color: var(--blanco);
-  background: var(--azul-solido);
+  background: var(--paso-actual);
+}
+
+.enlace[data-estado='bloqueado'] .numero {
+  border-width: var(--b-fino);
 }
 
 .enlace[data-estado='bloqueado'] .numero,
@@ -98,6 +102,30 @@
 .cuerpo {
   display: grid;
   gap: var(--e-4);
+}
+
+/* Cambio de paso: el cuerpo entra deslizándose según el sentido. Solo se mueve, sin opacidad:
+   así el vidrio de adentro sigue desenfocado mientras entra. */
+@media (prefers-reduced-motion: no-preference) {
+  .cuerpo[data-sentido='adelante'] {
+    animation: paso-adelante var(--t-paso) var(--curva) backwards;
+  }
+
+  .cuerpo[data-sentido='atras'] {
+    animation: paso-atras var(--t-paso) var(--curva) backwards;
+  }
+}
+
+@keyframes paso-adelante {
+  from {
+    transform: translateX(var(--paso-desliza));
+  }
+}
+
+@keyframes paso-atras {
+  from {
+    transform: translateX(calc(var(--paso-desliza) * -1));
+  }
 }
 
 .titulo {

@@ -7,13 +7,15 @@ interface Props {
   /** Superficie de vidrio sobre el fondo (RI-013); en alto contraste es sólida. */
   vidrio?: boolean;
   acciones?: ReactNode;
+  /** Insignia de estado junto al título, como en el encabezado de página. */
+  insignia?: ReactNode;
   nivel?: 2 | 3;
   children?: ReactNode;
   className?: string;
 }
 
 /** Tarjeta de contenido: una sección con nombre cuando tiene título. */
-export function Tarjeta({ titulo, vidrio = false, acciones, nivel = 2, children, className }: Props) {
+export function Tarjeta({ titulo, vidrio = false, acciones, insignia, nivel = 2, children, className }: Props) {
   const id = useId();
   const Titulo = `h${nivel}` as const;
   return (
@@ -25,9 +27,12 @@ export function Tarjeta({ titulo, vidrio = false, acciones, nivel = 2, children,
       {(titulo || acciones) && (
         <div className={estilos.cabecera}>
           {titulo && (
-            <Titulo id={id} className={estilos.titulo}>
-              {titulo}
-            </Titulo>
+            <div className={estilos.linea}>
+              <Titulo id={id} className={estilos.titulo}>
+                {titulo}
+              </Titulo>
+              {insignia}
+            </div>
           )}
           {acciones && <div className={estilos.acciones}>{acciones}</div>}
         </div>

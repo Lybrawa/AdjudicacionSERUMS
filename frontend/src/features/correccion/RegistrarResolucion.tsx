@@ -1,10 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { peticion } from '../../api/cliente';
 import { useOperacion } from '../../api/consultas';
-import { CampoLista } from '../../components/CampoLista';
-import { CampoTexto } from '../../components/CampoTexto';
-import { MensajeProblema } from '../../components/MensajeProblema';
-import { SubirArchivo } from '../../components/SubirArchivo';
+import { Aviso, Boton, Campo, Lista, MensajeProblema, SubirArchivo } from '../../diseno';
+import estilos from './Correccion.module.css';
 import { nombresElemento } from '../integridad/api';
 import {
   claveValida,
@@ -73,29 +71,33 @@ export function RegistrarResolucion({ procesoId }: { procesoId: string }) {
   }
 
   return (
-    <form onSubmit={enviar}>
-      <fieldset disabled={registrar.isPending}>
-        <legend>Registrar resolución de corrección</legend>
-        <CampoTexto etiqueta="Número de resolución" value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={80} />
-        <CampoTexto etiqueta="Fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
-        <CampoLista etiqueta="Tipo" opciones={TIPOS} value={tipo} onChange={(e) => setTipo(e.target.value as ResolucionEntrada['tipo'])} />
-        <CampoTexto etiqueta="Motivo" multilinea value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-        <SubirArchivo etiqueta="Documento de la resolución (PDF)" aceptar=".pdf" tamanoMaximo={TAMANO_MAXIMO_PDF} onCambio={setDocumento} />
+    <form onSubmit={enviar} className={estilos.pila}>
+      {/* El título lo pone el recuadro: la leyenda queda para lectores de pantalla. */}
+      <fieldset disabled={registrar.isPending} className={estilos.grupo}>
+        <legend className="solo-lector">Registrar resolución de corrección</legend>
+        <div className={estilos.campos}>
+          <Campo etiqueta="Número de resolución" value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={80} />
+          <Campo etiqueta="Fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          <Lista etiqueta="Tipo" opciones={TIPOS} valor={tipo} alCambiar={(v) => setTipo(v as ResolucionEntrada['tipo'])} deshabilitada={registrar.isPending} />
+        </div>
+        <Campo etiqueta="Motivo" multilinea value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        <SubirArchivo etiqueta="Documento de la resolución (PDF)" aceptar=".pdf" tamanoMaximo={TAMANO_MAXIMO_PDF} alElegir={setDocumento} />
 
-        <fieldset>
-          <legend>Alcance: registros que la resolución autoriza a cambiar</legend>
+        <fieldset className={estilos.bloque}>
+          <legend className={estilos.leyenda}>Alcance: registros que la resolución autoriza a cambiar</legend>
           {alcance.map((c, i) => {
             const n = i + 1;
             const error = c.clave.trim() && !claveValida(c) ? `La clave no tiene el formato de ${nombresElemento[c.elemento]}` : undefined;
             return (
-              <div key={i} className="fila-alcance">
-                <CampoLista
+              <div key={i} className={estilos.alcance}>
+                <Lista
                   etiqueta={`Elemento del cambio ${n}`}
                   opciones={ELEMENTOS}
-                  value={c.elemento}
-                  onChange={(e) => cambiar(i, { elemento: e.target.value as CambioAlcance['elemento'] })}
+                  valor={c.elemento}
+                  alCambiar={(v) => cambiar(i, { elemento: v as CambioAlcance['elemento'] })}
+                  deshabilitada={registrar.isPending}
                 />
-                <CampoTexto
+                <Campo
                   etiqueta={`Clave del cambio ${n}`}
                   ayuda={guiaClave[c.elemento]}
                   error={error}
@@ -104,34 +106,41 @@ export function RegistrarResolucion({ procesoId }: { procesoId: string }) {
                   spellCheck={false}
                   autoComplete="off"
                 />
-                <CampoLista
+                <Lista
                   etiqueta={`Acción del cambio ${n}`}
                   opciones={ACCIONES}
-                  value={c.accion}
-                  onChange={(e) => cambiar(i, { accion: e.target.value as CambioAlcance['accion'] })}
+                  valor={c.accion}
+                  alCambiar={(v) => cambiar(i, { accion: v as CambioAlcance['accion'] })}
+                  deshabilitada={registrar.isPending}
                 />
                 {alcance.length > 1 && (
-                  <button type="button" className="boton" onClick={() => setAlcance((a) => a.filter((_, j) => j !== i))}>
+                  <Boton variante="fantasma" onClick={() => setAlcance((a) => a.filter((_, j) => j !== i))}>
                     Quitar cambio {n}
-                  </button>
+                  </Boton>
                 )}
               </div>
             );
           })}
-          <button type="button" className="boton" onClick={() => setAlcance((a) => [...a, cambioVacio()])}>
-            Agregar cambio
-          </button>
+          <div className={estilos.acciones}>
+            <Boton variante="secundario" icono="mas" onClick={() => setAlcance((a) => [...a, cambioVacio()])}>
+              Agregar cambio
+            </Boton>
+          </div>
         </fieldset>
 
-        <button type="submit" className="boton boton-primario" disabled={!valido}>
-          {registrar.isPending ? 'Registrando…' : 'Registrar resolución'}
-        </button>
+        <div className={estilos.acciones}>
+          <Boton type="submit" cargando={registrar.isPending} disabled={!valido}>
+            Registrar resolución
+          </Boton>
+        </div>
       </fieldset>
       <MensajeProblema error={registrar.error} />
       {registrada && (
-        <p role="status">
-          Resolución {registrada.numero} registrada con {registrada.alcance.length} cambio(s) en su alcance.
-        </p>
+        <div role="status">
+          <Aviso tono="exito">
+            Resolución {registrada.numero} registrada con {registrada.alcance.length} cambio(s) en su alcance.
+          </Aviso>
+        </div>
       )}
     </form>
   );

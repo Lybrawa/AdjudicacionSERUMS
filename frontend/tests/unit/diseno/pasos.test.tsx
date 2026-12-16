@@ -10,7 +10,12 @@ import { conRutas } from './apoyo-diseno';
 const PASOS: Paso[] = [
   { titulo: 'Configuración del proceso', estado: 'completo', ruta: '/p/1' },
   { titulo: 'Oferta de plazas', estado: 'actual', ruta: '/p/2' },
-  { titulo: 'Aprobación de la oferta', estado: 'bloqueado', motivo: 'Se habilita cuando se apruebe la oferta.', ruta: '/p/3' },
+  {
+    titulo: 'Aprobación de la oferta',
+    estado: 'bloqueado',
+    motivo: 'Se habilita cuando se apruebe la oferta.',
+    ruta: '/p/3',
+  },
   { titulo: 'Padrón de postulantes', estado: 'bloqueado', ruta: '/p/4' },
   { titulo: 'Aprobación del padrón', estado: 'bloqueado', ruta: '/p/5' },
   { titulo: 'Huellas de integridad', estado: 'bloqueado', ruta: '/p/6' },
@@ -54,7 +59,9 @@ describe('Pasos (FR-023a)', () => {
     // El estado no depende solo del color: cada paso lleva marca (número o ícono) y texto.
     expect(enlaces[0].querySelector('svg')).toBeInTheDocument();
     expect(enlaces[2].querySelector('svg')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Paso 2 de 6: Oferta de plazas' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Paso 2 de 6: Oferta de plazas' }),
+    ).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -63,11 +70,19 @@ describe('Pasos (FR-023a)', () => {
     expect(screen.queryByRole('link', { name: /^Anterior/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Siguiente: Oferta de plazas' }));
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Paso 2 de 6');
-    await userEvent.click(screen.getByRole('link', { name: 'Anterior: Configuración del proceso' }));
+    await userEvent.click(
+      screen.getByRole('link', { name: 'Anterior: Configuración del proceso' }),
+    );
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Paso 1 de 6');
-    await userEvent.click(within(screen.getByRole('navigation', { name: 'Pasos del proceso' })).getByRole('link', { name: /Huellas/ }));
+    await userEvent.click(
+      within(screen.getByRole('navigation', { name: 'Pasos del proceso' })).getByRole('link', {
+        name: /Huellas/,
+      }),
+    );
     expect(screen.queryByRole('link', { name: /^Siguiente/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Anterior: Aprobación del padrón' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Anterior: Aprobación del padrón' }),
+    ).toBeInTheDocument();
   });
 
   it('un paso completo se puede volver a ver con sus acciones habilitadas', () => {
@@ -79,18 +94,24 @@ describe('Pasos (FR-023a)', () => {
 
   it('un paso bloqueado se ve, sus acciones quedan deshabilitadas y dicen el motivo', () => {
     abrir(3);
-    expect(screen.getByRole('heading', { level: 2, name: 'Paso 3 de 6: Aprobación de la oferta' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Paso 3 de 6: Aprobación de la oferta' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Este paso aún no está disponible')).toBeInTheDocument();
     const guardar = screen.getByRole('button', { name: 'Guardar' });
     expect(guardar).toBeDisabled();
     expect(screen.getByRole('textbox', { name: 'Dato del paso 3' })).toBeDisabled();
     const grupo = guardar.closest('fieldset')!;
-    expect(grupo).toHaveAccessibleDescription(/Se habilita cuando se apruebe la oferta\. Puede revisarlo, pero sus acciones están bloqueadas\./);
+    expect(grupo).toHaveAccessibleDescription(
+      /Se habilita cuando se apruebe la oferta\. Puede revisarlo, pero sus acciones están bloqueadas\./,
+    );
   });
 
   it('sin motivo propio dice que espera al paso anterior', () => {
     abrir(4);
-    expect(screen.getByText(/Se habilita cuando se complete el paso anterior\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Se habilita cuando se complete el paso anterior\./),
+    ).toBeInTheDocument();
   });
 
   it('al cambiar de paso el foco va a su título y se anuncia «Paso N de 6»; al abrir, no', async () => {

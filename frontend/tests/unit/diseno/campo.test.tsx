@@ -11,7 +11,14 @@ import { tieneEstados } from './apoyo-diseno';
 describe('Campo (FR-004)', () => {
   it('asocia etiqueta, ayuda y error, y marca aria-invalid', async () => {
     const { container } = render(
-      <Campo etiqueta="Nombre del proceso" ayuda="Por ejemplo, 2026-II" error="Escriba el nombre." required value="" onChange={() => {}} />,
+      <Campo
+        etiqueta="Nombre del proceso"
+        ayuda="Por ejemplo, 2026-II"
+        error="Escriba el nombre."
+        required
+        value=""
+        onChange={() => {}}
+      />,
     );
     const input = screen.getByLabelText('Nombre del proceso (obligatorio)');
     expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -34,7 +41,15 @@ describe('Campo (FR-004)', () => {
 
   it('multilínea usa <textarea> con las mismas asociaciones', async () => {
     const alCambiar = vi.fn();
-    render(<Campo etiqueta="Observaciones" multilinea ayuda="Máximo 500 caracteres" value="" onChange={alCambiar} />);
+    render(
+      <Campo
+        etiqueta="Observaciones"
+        multilinea
+        ayuda="Máximo 500 caracteres"
+        value=""
+        onChange={alCambiar}
+      />,
+    );
     const t = screen.getByLabelText('Observaciones');
     expect(t.tagName).toBe('TEXTAREA');
     expect(t).toHaveAccessibleDescription('Máximo 500 caracteres');
@@ -58,7 +73,9 @@ describe('Campo (FR-004)', () => {
 describe('Casilla', () => {
   it('es un checkbox nativo con etiqueta', async () => {
     const alCambiar = vi.fn();
-    const { container } = render(<Casilla etiqueta="Solo con errores" marcada={false} alCambiar={alCambiar} />);
+    const { container } = render(
+      <Casilla etiqueta="Solo con errores" marcada={false} alCambiar={alCambiar} />,
+    );
     const c = screen.getByRole('checkbox', { name: 'Solo con errores' });
     await userEvent.click(c);
     expect(alCambiar).toHaveBeenCalledWith(true);

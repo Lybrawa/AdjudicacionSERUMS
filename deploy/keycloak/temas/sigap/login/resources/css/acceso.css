@@ -1,0 +1,432 @@
+/*
+ * Acceso SIGAP en Keycloak (T084). Solo usa tokens de tokens.css (copia de la web), igual que el
+ * sistema de diseño: mismo vidrio, campos, botón y avisos que la pantalla de la web.
+ */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fuentes/inter-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--fuente);
+  font-feature-settings: "cv11", "ss01";
+  font-size: var(--f-m);
+  line-height: var(--interlinea);
+  color: var(--texto);
+  background: var(--respaldo-fondo);
+  text-size-adjust: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: clip;
+}
+
+h1 {
+  margin: 0 0 var(--e-3);
+  font-size: var(--f-xl);
+  font-weight: var(--peso-titulo);
+  line-height: var(--interlinea-titulo);
+}
+
+p {
+  margin: 0;
+}
+
+svg {
+  flex: none;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Saltar al contenido: visible solo con el foco. */
+.saltar {
+  position: absolute;
+  top: var(--e-2);
+  left: var(--e-2);
+  z-index: var(--capa-saltar);
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--r-pildora);
+  color: var(--sobre-prim);
+  background: var(--prim);
+  transform: translateY(-200%);
+}
+
+.saltar:focus {
+  transform: none;
+}
+
+:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}
+
+/* Video de fondo con el velo de la web; en alto contraste no hay video (RI-013). */
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: var(--capa-fondo);
+  overflow: hidden;
+}
+
+.video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+:root[data-tema="alto"] .fondo {
+  display: none;
+}
+
+.cabecera,
+.centro,
+.aviso-prototipo {
+  position: relative;
+}
+
+.cabecera {
+  display: flex;
+  gap: var(--e-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--e-3) var(--e-5);
+}
+
+.logo {
+  display: inline-flex;
+  gap: var(--e-3);
+  align-items: center;
+  padding: var(--e-2) var(--e-4) var(--e-2) var(--e-2);
+  border-radius: var(--r-pildora);
+  color: var(--prim);
+  background: var(--vidrio-acceso);
+  backdrop-filter: var(--vidrio-desenfoque);
+}
+
+:root[data-tema="oscuro"] .logo,
+:root[data-tema="alto"] .logo {
+  color: var(--blanco);
+}
+
+.simbolo {
+  width: var(--e-6);
+  height: var(--e-6);
+}
+
+.sigla {
+  font-size: var(--f-m);
+  font-weight: var(--peso-titulo);
+  letter-spacing: 0.06em;
+}
+
+.botones {
+  display: flex;
+  gap: var(--e-1);
+  padding: var(--e-1);
+  border-radius: var(--r-pildora);
+  background: var(--vidrio-acceso);
+  backdrop-filter: var(--vidrio-desenfoque);
+}
+
+.boton-icono {
+  display: inline-grid;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  padding: 0;
+  border: var(--b-fino) solid var(--transparente);
+  border-radius: var(--r-pildora);
+  color: var(--texto);
+  background: var(--transparente);
+  cursor: pointer;
+}
+
+.boton-icono[hidden] {
+  display: none;
+}
+
+.boton-icono:hover {
+  background: var(--fila-hover);
+}
+
+.boton-icono[aria-pressed="true"] {
+  background: var(--az-fondo);
+}
+
+.boton-icono svg {
+  width: var(--icono);
+  height: var(--icono);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.boton-icono .relleno {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.boton-icono[aria-pressed="true"] .icono-pausa,
+.boton-icono:not([aria-pressed="true"]) .icono-reproducir {
+  display: none;
+}
+
+/* Sol y luna en la misma celda: uno gira y se esconde mientras el otro aparece (como la web). */
+.dia-noche > svg {
+  grid-area: 1 / 1;
+  transition:
+    transform 0.4s ease,
+    opacity 0.3s ease;
+}
+
+.dia-noche > svg:last-child {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+
+.dia-noche[data-oscuro] > svg:first-child {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
+}
+
+.dia-noche[data-oscuro] > svg:last-child {
+  opacity: 1;
+  transform: none;
+}
+
+/* Panel de vidrio con el formulario. */
+.centro {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  padding: var(--e-5);
+}
+
+.panel {
+  display: grid;
+  gap: var(--e-4);
+  width: min(100%, 26rem);
+  padding: var(--e-6);
+  border: var(--b-fino) solid var(--vidrio-borde);
+  border-radius: var(--r-l);
+  background: var(--vidrio-acceso);
+  backdrop-filter: var(--vidrio-desenfoque);
+  box-shadow: var(--sombra);
+}
+
+:root[data-tema="alto"] .panel,
+:root[data-tema="alto"] .botones,
+:root[data-tema="alto"] .logo {
+  border: var(--b-fino) solid var(--borde);
+}
+
+.panel h1 {
+  margin: 0;
+}
+
+.intro {
+  color: var(--texto-2);
+}
+
+.formulario {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.campo {
+  display: grid;
+  gap: var(--e-1);
+}
+
+.etiqueta {
+  font-size: var(--f-s);
+  font-weight: var(--peso-fuerte);
+}
+
+.control {
+  width: 100%;
+  min-height: var(--toque);
+  padding: 0 var(--e-4);
+  border: var(--b-fino) solid var(--campo-borde);
+  border-radius: var(--r-campo);
+  font: inherit;
+  font-size: var(--f-s);
+  color: var(--texto);
+  background: var(--campo-fondo);
+  box-shadow: var(--sombra-suave);
+}
+
+.control:hover {
+  border-color: var(--borde);
+}
+
+.control:focus-visible {
+  border-color: var(--celeste);
+  outline: var(--b-foco) solid var(--transparente);
+  box-shadow: var(--anillo);
+}
+
+:root[data-tema="alto"] .control:focus-visible {
+  outline: var(--b-foco) solid var(--foco);
+  outline-offset: var(--b-foco);
+}
+
+.control[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.casilla {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  min-height: var(--toque);
+  font-size: var(--f-s);
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--toque) + var(--e-2));
+  padding: 0 var(--e-5);
+  border: var(--b-fino) solid var(--transparente);
+  border-radius: var(--r-pildora);
+  font: inherit;
+  font-size: var(--f-m);
+  font-weight: var(--peso-fuerte);
+  line-height: 1;
+  color: var(--sobre-prim);
+  background: var(--prim);
+  cursor: pointer;
+}
+
+.boton:hover {
+  color: var(--sobre-prim-hover);
+  background: var(--prim-hover);
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque);
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: var(--f-s);
+  color: var(--acento);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  cursor: pointer;
+}
+
+/* Avisos de color sólido con texto blanco, como la web (regla del 2026-12-14). */
+.aviso {
+  display: flex;
+  gap: var(--e-3);
+  align-items: center;
+  padding: var(--e-4);
+  border: var(--b-fino) solid var(--solido-borde);
+  border-radius: var(--r-m);
+  color: var(--blanco);
+  background: var(--azul-solido);
+}
+
+.aviso[data-tono="error"] {
+  background: var(--rojo);
+}
+
+.aviso[data-tono="exito"] {
+  background: var(--verde-solido);
+}
+
+.aviso a {
+  color: inherit;
+}
+
+.ilustracion {
+  width: calc(var(--icono-grande) * 1.5);
+  aspect-ratio: 3 / 2;
+}
+
+/* Aviso de prototipo al pie (FR-006): píldora de vidrio, sin ámbar. */
+.aviso-prototipo {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: calc(100% - var(--e-5) * 2);
+  margin: 0 auto var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--r-pildora);
+  font-size: var(--f-xs);
+  text-align: center;
+  background: var(--vidrio-acceso);
+  backdrop-filter: var(--vidrio-desenfoque);
+}
+
+:root[data-tema="alto"] .aviso-prototipo {
+  border: var(--b-fino) solid var(--borde);
+}
+
+.aviso-prototipo svg {
+  width: var(--icono-chico);
+  height: var(--icono-chico);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Celular: la cabecera y el panel se ajustan a 320 px sin desplazamiento lateral. */
+@media (width < 30rem) {
+  .cabecera,
+  .centro {
+    padding: var(--e-3);
+  }
+
+  .panel {
+    padding: var(--e-5);
+  }
+}
+
+/* El revelado del tema reemplaza el fundido por defecto (igual que base.css de la web). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+/* Movimiento reducido: sin animaciones ni transiciones (FR-017). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

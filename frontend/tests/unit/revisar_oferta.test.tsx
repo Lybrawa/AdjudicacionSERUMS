@@ -7,7 +7,10 @@ import { RevisarOferta } from '../../src/features/oferta/RevisarOferta';
 import type { OfertaVersion } from '../../src/features/oferta/api';
 
 function json(status: number, cuerpo: unknown) {
-  return new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(cuerpo), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
 }
 
 function simularApi(rutas: Record<string, { status: number; cuerpo: unknown }>) {
@@ -17,7 +20,9 @@ function simularApi(rutas: Record<string, { status: number; cuerpo: unknown }>) 
     const u = String(url).replace('/api/v1', '');
     llamadas.push({ metodo, url: u, init });
     const r = rutas[`${metodo} ${u}`];
-    return r ? json(r.status, r.cuerpo) : json(404, { type: 'about:blank', title: 'Not Found', status: 404 });
+    return r
+      ? json(r.status, r.cuerpo)
+      : json(404, { type: 'about:blank', title: 'Not Found', status: 404 });
   });
   return llamadas;
 }
@@ -42,7 +47,10 @@ describe('RevisarOferta', () => {
 
   it('aprueba con el número de resolución', async () => {
     const llamadas = simularApi({
-      'POST /procesos/p1/oferta/versiones/v1/aprobar': { status: 200, cuerpo: { ...borrador, estado: 'APROBADA' } },
+      'POST /procesos/p1/oferta/versiones/v1/aprobar': {
+        status: 200,
+        cuerpo: { ...borrador, estado: 'APROBADA' },
+      },
     });
     conConsultas(<RevisarOferta procesoId="p1" version={borrador} usuario="aprobador1" />);
     const aprobar = screen.getByRole('button', { name: 'Aprobar oferta' });
@@ -56,7 +64,10 @@ describe('RevisarOferta', () => {
 
   it('devuelve con observaciones obligatorias', async () => {
     const llamadas = simularApi({
-      'POST /procesos/p1/oferta/versiones/v1/devolver': { status: 200, cuerpo: { ...borrador, estado: 'DEVUELTA' } },
+      'POST /procesos/p1/oferta/versiones/v1/devolver': {
+        status: 200,
+        cuerpo: { ...borrador, estado: 'DEVUELTA' },
+      },
     });
     conConsultas(<RevisarOferta procesoId="p1" version={borrador} usuario="aprobador1" />);
     const devolver = screen.getByRole('button', { name: 'Devolver oferta' });
@@ -77,12 +88,20 @@ describe('RevisarOferta', () => {
     simularApi({
       'POST /procesos/p1/oferta/versiones/v1/aprobar': {
         status: 409,
-        cuerpo: { type: 'about:blank', title: 'Conflict', status: 409, codigo: 'VERSION_REEMPLAZADA', detail: 'Esta versión fue reemplazada' },
+        cuerpo: {
+          type: 'about:blank',
+          title: 'Conflict',
+          status: 409,
+          codigo: 'VERSION_REEMPLAZADA',
+          detail: 'Esta versión fue reemplazada',
+        },
       },
     });
     conConsultas(<RevisarOferta procesoId="p1" version={borrador} usuario="aprobador1" />);
     await userEvent.type(screen.getByLabelText(/Número de resolución/), 'RD 123-2026');
     await userEvent.click(screen.getByRole('button', { name: 'Aprobar oferta' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Se cargó una oferta nueva mientras revisaba');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Se cargó una oferta nueva mientras revisaba',
+    );
   });
 });

@@ -83,6 +83,9 @@ func LeerArchivo(w http.ResponseWriter, r *http.Request) (*ArchivoSubido, error)
 	return a, nil
 }
 
+// maxPlazasPorPagina es el tope de filas de una página de plazas (toda la oferta de una vez).
+const maxPlazasPorPagina = 50_000
+
 func entero(r *http.Request, nombre string, defecto, min, max int) (int, bool) {
 	v := r.URL.Query().Get(nombre)
 	if v == "" {
@@ -224,10 +227,12 @@ func (s *Servidor) registrarOferta() {
 		id, versionID := r.PathValue("procesoId"), r.PathValue("versionId")
 		e := EntradaDe(r, string(acceso.AccionOfertaConsultar), "oferta_version", versionID)
 		pagina, ok1 := entero(r, "pagina", 1, 1, 1_000_000)
-		tamano, ok2 := entero(r, "tamano", 50, 1, 200)
+		// 002: la oferta se pide entera para buscar, filtrar y ordenar en el navegador (FR-021a,
+		// FR-022); de ahí el tope de 50 000 filas, por encima de las 40 000 de la tabla más grande.
+		tamano, ok2 := entero(r, "tamano", 50, 1, maxPlazasPorPagina)
 		if !ok1 || !ok2 {
 			ResponderError(w, r, rech, proceso.PeticionInvalida("DATOS_INVALIDOS",
-				"pagina debe ser ≥ 1 y tamano entre 1 y 200"), e)
+				"pagina debe ser ≥ 1 y tamano entre 1 y 50000"), e)
 			return
 		}
 		institucion, ok := institucionPropia(r)

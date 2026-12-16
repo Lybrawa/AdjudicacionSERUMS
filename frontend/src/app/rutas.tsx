@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Route } from 'react-router';
 import type { Usuario } from '../api/consultas';
+import { DetalleCarga } from '../features/cargas/DetalleCarga';
 import { BandejaAvisos } from '../features/integridad/BandejaAvisos';
 import { DetalleProceso } from '../features/procesos/DetalleProceso';
 import { ListaProcesos } from '../features/procesos/ListaProcesos';
@@ -20,12 +21,14 @@ export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
       key="avisos"
       path="avisos"
       element={
-        <>
+        // En un contenedor, como las demás páginas: así el título entra con la animación.
+        <div className="pila-l">
           <h1>Avisos de integridad</h1>
           <BandejaAvisos todos />
-        </>
+        </div>
       }
     />,
-    ...SECCIONES.filter((s) => s.ancla).map((s) => <Route key={s.clave} path={s.ruta.slice(1)} element={<SeccionPorProceso seccion={s} />} />),
+    <Route key="carga" path="cargas/:cargaId" element={<DetalleCarga />} />,
+    ...SECCIONES.filter((s) => s.ancla).map((s) => <Route key={s.clave} path={s.ruta.slice(1)} element={<SeccionPorProceso seccion={s} usuario={usuario} />} />),
   ];
 }

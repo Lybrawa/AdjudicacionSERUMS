@@ -1,6 +1,7 @@
 import { peticion } from '../../api/cliente';
 import { tieneRol, useConsulta, useOperacion, type Usuario } from '../../api/consultas';
-import { MensajeProblema } from '../../components/MensajeProblema';
+import { Boton, Estado, Insignia, MensajeProblema, TablaLigera, Tarjeta } from '../../diseno';
+import estilos from './Correccion.module.css';
 import { claves, type Proceso } from '../procesos/api';
 import { clavesCorreccion, type Reapertura, type Resolucion } from './api';
 import { ConfirmarReapertura } from './ConfirmarReapertura';
@@ -31,66 +32,57 @@ export function Correccion({ proceso, usuario }: Props) {
   const puedeSolicitar = esAdmin && proceso.estado === 'LISTO_PARA_CONVOCAR' && !activa && !reaperturas.isPending;
 
   return (
-    <>
-      {activa?.estado === 'SOLICITADA' && <p>Hay una reapertura solicitada: espera la decisión de un Aprobador de la DIGEP.</p>}
-      {activa && (
-        <ConfirmarReapertura reapertura={activa} procesoId={id} versionProceso={proceso.version} usuario={usuario} />
-      )}
+    <div className="pila">
+      {activa && <ConfirmarReapertura reapertura={activa} procesoId={id} versionProceso={proceso.version} usuario={usuario} />}
       {activa?.estado === 'CONFIRMADA' && (
-        <>
-          <h3>Cambios frente al alcance</h3>
+        <Tarjeta titulo="Cambios frente al alcance" nivel={3} vidrio>
           <VistaPreviaCambios reaperturaId={activa.id} />
-        </>
+        </Tarjeta>
       )}
 
-      <h3>Resoluciones registradas</h3>
-      {resoluciones.isPending && <p role="status">Cargando resoluciones…</p>}
-      <MensajeProblema error={resoluciones.error ?? reaperturas.error} />
-      {resoluciones.data && resoluciones.data.length === 0 && <p>No hay resoluciones registradas.</p>}
-      {resoluciones.data && resoluciones.data.length > 0 && (
-        <table className="tabla">
-          <caption>Resoluciones de corrección</caption>
-          <thead>
-            <tr>
-              <th scope="col">Número</th>
-              <th scope="col">Fecha</th>
-              <th scope="col">Cambios</th>
-              <th scope="col">Situación</th>
-            </tr>
-          </thead>
-          <tbody>
-            {resoluciones.data.map((r) => (
-              <tr key={r.id}>
-                <td>{r.numero}</td>
-                <td>{r.fecha}</td>
-                <td>{r.alcance.length}</td>
-                <td>
-                  {usada(r) ? (
-                    'Usada en una reapertura'
-                  ) : puedeSolicitar ? (
-                    <button
-                      type="button"
-                      className="boton"
-                      disabled={solicitar.isPending}
-                      onClick={() => solicitar.mutate(r.id)}
-                    >
-                      Solicitar reapertura con {r.numero}
-                    </button>
-                  ) : (
-                    'Disponible'
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <Tarjeta titulo="Resoluciones registradas" nivel={3} vidrio>
+        <div className={estilos.pila}>
+          {resoluciones.isPending && <Estado tipo="cargando" mensaje="Cargando resoluciones…" />}
+          <MensajeProblema error={resoluciones.error ?? reaperturas.error} />
+          {resoluciones.data && resoluciones.data.length === 0 && <Estado tipo="vacio" mensaje="No hay resoluciones registradas." />}
+          {resoluciones.data && resoluciones.data.length > 0 && (
+            <TablaLigera
+              titulo="Resoluciones de corrección"
+              filas={resoluciones.data}
+              clave={(r) => r.id}
+              columnas={[
+                { titulo: 'Número', celda: (r) => r.numero },
+                { titulo: 'Fecha', celda: (r) => r.fecha },
+                { titulo: 'Cambios', celda: (r) => r.alcance.length },
+                {
+                  titulo: 'Situación',
+                  celda: (r) =>
+                    usada(r) ? (
+                      <Insignia texto="Usada en una reapertura" tono="info" />
+                    ) : puedeSolicitar ? (
+                      <Boton variante="secundario" cargando={solicitar.isPending} onClick={() => solicitar.mutate(r.id)}>
+                        Solicitar reapertura con {r.numero}
+                      </Boton>
+                    ) : (
+                      <Insignia texto="Disponible" tono="exito" />
+                    ),
+                },
+              ]}
+            />
+          )}
+          <MensajeProblema error={solicitar.error} />
+        </div>
+      </Tarjeta>
+
+      {esAdmin && proceso.estado !== 'EN_PREPARACION' && (
+        <Tarjeta titulo="Registrar resolución de corrección" nivel={3} vidrio>
+          <RegistrarResolucion procesoId={id} />
+        </Tarjeta>
       )}
-      <MensajeProblema error={solicitar.error} />
 
-      {esAdmin && proceso.estado !== 'EN_PREPARACION' && <RegistrarResolucion procesoId={id} />}
-
-      <h3>Historial de reaperturas</h3>
-      <HistorialReaperturas procesoId={id} />
-    </>
+      <Tarjeta titulo="Historial de reaperturas" nivel={3} vidrio>
+        <HistorialReaperturas procesoId={id} />
+      </Tarjeta>
+    </div>
   );
 }

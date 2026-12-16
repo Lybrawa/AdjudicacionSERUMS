@@ -325,7 +325,7 @@ paths:
         (FR-033).
       parameters:
         - { $ref: '#/components/parameters/Pagina' }
-        - { $ref: '#/components/parameters/Tamano' }
+        - { $ref: '#/components/parameters/TamanoPlazas' }
         - { name: profesion, in: query, schema: { type: string } }
         - { name: institucion, in: query, schema: { type: string } }
       responses:
@@ -599,6 +599,7 @@ paths:
         - { $ref: '#/components/parameters/Tamano' }
         - { name: tipo, in: query, schema: { type: string, enum: [OFERTA, PADRON] } }
         - { name: estado, in: query, schema: { $ref: '#/components/schemas/EstadoCarga' } }
+        - { name: carga, in: query, description: 'Solo esa carga: el detalle de una carga (002)', schema: { type: string, format: uuid } }
       responses:
         '429': { $ref: '#/components/responses/LimiteExcedido' }
         '200':
@@ -634,6 +635,22 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problema' }
 
+  /cargas/{cargaId}/errores:
+    parameters: [ { name: cargaId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [Cargas]
+      summary: Errores de la carga en JSON, los mismos del reporte CSV (002, detalle de la carga)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [elementos]
+                properties:
+                  elementos: { type: array, items: { $ref: '#/components/schemas/ErrorCarga' } }
+        default: { $ref: '#/components/responses/Problema' }
   /cargas/{cargaId}/reporte:
     get:
       tags: [Cargas]
@@ -1082,6 +1099,7 @@ paths:
         - { $ref: '#/components/parameters/Tamano' }
         - { name: accion, in: query, schema: { type: string } }
         - { name: resultado, in: query, schema: { type: string, enum: [PERMITIDO, RECHAZADO] } }
+        - { name: usuario, in: query, description: 'Parte del nombre de usuario, sin distinguir mayúsculas (002)', schema: { type: string } }
       responses:
         '429': { $ref: '#/components/responses/LimiteExcedido' }
         '200':
@@ -1090,10 +1108,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [total, elementos, cadena_integra]
+                required: [total, elementos, cadena_integra, acciones]
                 properties:
                   total: { type: integer }
                   cadena_integra: { type: boolean, description: 'La cadena de hashes cuadra' }
+                  acciones: { type: array, items: { type: string }, description: 'Acciones distintas del proceso, para el filtro (002)' }
                   elementos: { type: array, items: { $ref: '#/components/schemas/EntradaAuditoria' } }
 
 components:
@@ -1117,6 +1136,7 @@ components:
       schema: { type: string, format: uuid }
     Pagina: { name: pagina, in: query, schema: { type: integer, minimum: 1, default: 1 } }
     Tamano: { name: tamano, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+    TamanoPlazas: { name: tamano, in: query, description: 'Hasta 50 000 para pedir la oferta entera (002, FR-021a).', schema: { type: integer, minimum: 1, maximum: 50000, default: 50 } }
   responses:
     Problema:
       description: Error (RFC 9457)

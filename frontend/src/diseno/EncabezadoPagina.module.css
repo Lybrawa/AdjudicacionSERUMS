@@ -1,0 +1,40 @@
+/* Encabezado de página (prototipo v9): título grande y frase a la izquierda; acciones a la derecha. */
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3) var(--e-4);
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.cabeza {
+  display: grid;
+  gap: var(--e-1);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--f-encabezado);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.detalle {
+  margin: 0;
+  color: var(--texto-2);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  align-items: center;
+}
+
+.linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-3);
+}

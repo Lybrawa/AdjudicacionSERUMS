@@ -11,9 +11,13 @@
 .titulo {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--e-3);
+  gap: var(--e-3) var(--e-4);
   align-items: center;
   margin: 0;
+  font-size: var(--f-encabezado);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
 }
 
 .detalle {

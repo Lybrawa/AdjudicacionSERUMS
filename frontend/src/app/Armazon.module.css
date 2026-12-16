@@ -47,9 +47,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--e-3);
-  align-items: center;
+  align-items: flex-start; /* la miga empieza a la altura del marco de la barra */
   justify-content: space-between;
-  padding: var(--e-3) var(--e-2) 0;
+  padding: 0 var(--e-2);
 }
 
 .herramientas {
@@ -96,6 +96,16 @@
   width: 100%;
   max-width: var(--contenido-ancho);
   padding: var(--e-5) var(--e-2) var(--e-7);
+}
+
+/* Título de cada página (Oferta de plazas, Padrón, Avisos…) igual al de «Procesos SERUMS» y
+   «SERUMS 2026-II», como el prototipo v9. Los títulos con clase propia (saludo, proceso) mandan. */
+.contenido h1:not([class]) {
+  margin: 0;
+  font-size: var(--f-encabezado);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
 }
 
 .contenido:focus {
@@ -159,5 +169,115 @@
 
   .contenido {
     padding: var(--e-4) 0 var(--e-6);
+  }
+}
+
+/* Página dentro del contenido: hereda la rejilla del contenido. */
+.pagina {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e-5);
+  align-content: start;
+  min-width: 0;
+}
+
+/* Entrada de cada página, como el prototipo v9: los bloques suben en cascada, las filas de las
+   tablas entran de lado y las insignias crecen. Los bloques solo se deslizan, sin opacidad ni
+   filtro: en un contenedor, cualquiera de los dos apaga el desenfoque del vidrio de adentro mientras
+   dura la animación (Chrome toma el contenedor como límite del desenfoque). */
+@keyframes entra-arriba {
+  from {
+    transform: translateY(18px);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes entra-fila {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes entra-escala {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pagina > * > * {
+    animation: entra-arriba 0.75s var(--curva) backwards; /* no retiene la animación: si no, corta el desenfoque del vidrio */
+  }
+
+  .pagina > * > :nth-child(1) {
+    animation-delay: 0.04s;
+  }
+
+  .pagina > * > :nth-child(2) {
+    animation-delay: 0.12s;
+  }
+
+  .pagina > * > :nth-child(3) {
+    animation-delay: 0.2s;
+  }
+
+  .pagina > * > :nth-child(4) {
+    animation-delay: 0.28s;
+  }
+
+  .pagina > * > :nth-child(n + 5) {
+    animation-delay: 0.36s;
+  }
+
+  .pagina tbody tr {
+    animation: entra-fila 0.55s var(--curva) backwards; /* no retiene la animación: si no, corta el desenfoque del vidrio */
+  }
+
+  .pagina tbody tr:nth-child(1) {
+    animation-delay: 0.3s;
+  }
+
+  .pagina tbody tr:nth-child(2) {
+    animation-delay: 0.36s;
+  }
+
+  .pagina tbody tr:nth-child(3) {
+    animation-delay: 0.42s;
+  }
+
+  .pagina tbody tr:nth-child(4) {
+    animation-delay: 0.48s;
+  }
+
+  .pagina tbody tr:nth-child(5) {
+    animation-delay: 0.54s;
+  }
+
+  .pagina tbody tr:nth-child(n + 6) {
+    animation-delay: 0.6s;
+  }
+
+  /* Las tablas grandes no animan más allá de lo que se ve al entrar. */
+  .pagina tbody tr:nth-child(n + 13) {
+    animation: none;
+  }
+
+  .pagina [role='tabpanel'] {
+    animation: entra-escala 0.45s var(--curva) backwards; /* no retiene la animación: si no, corta el desenfoque del vidrio */
   }
 }

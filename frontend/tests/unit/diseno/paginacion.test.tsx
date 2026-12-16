@@ -8,12 +8,19 @@ import css from '../../../src/diseno/Paginacion.module.css?raw';
 describe('Paginacion (FR-021a)', () => {
   it('rango «Filas 26 a 50 de 15 000», botones con nombre y deshabilitados en los bordes', async () => {
     const alCambiar = vi.fn();
-    const { container, rerender } = render(<Paginacion pagina={2} total={15_000} porPagina={25} alCambiar={alCambiar} />);
+    const { container, rerender } = render(
+      <Paginacion pagina={2} total={15_000} porPagina={25} alCambiar={alCambiar} />,
+    );
     const nav = screen.getByRole('navigation', { name: 'Paginación' });
     expect(nav).toBeInTheDocument();
     expect(screen.getByText('Filas 26 a 50 de 15 000')).toHaveAttribute('aria-live', 'polite');
     expect(screen.getByText('Página 2 de 600')).toBeInTheDocument();
-    for (const nombre of ['Primera página', 'Página anterior', 'Página siguiente', 'Última página']) {
+    for (const nombre of [
+      'Primera página',
+      'Página anterior',
+      'Página siguiente',
+      'Última página',
+    ]) {
       expect(screen.getByRole('button', { name: nombre })).toBeEnabled();
     }
     await userEvent.click(screen.getByRole('button', { name: 'Primera página' }));
@@ -37,7 +44,16 @@ describe('Paginacion (FR-021a)', () => {
 
   it('elige 25, 50 o 100 filas por página', async () => {
     const alCambiarTamano = vi.fn();
-    render(<Paginacion pagina={1} total={120} porPagina={25} alCambiar={() => {}} alCambiarTamano={alCambiarTamano} etiqueta="Paginación de plazas" />);
+    render(
+      <Paginacion
+        pagina={1}
+        total={120}
+        porPagina={25}
+        alCambiar={() => {}}
+        alCambiarTamano={alCambiarTamano}
+        etiqueta="Paginación de plazas"
+      />,
+    );
     expect(screen.getByRole('navigation', { name: 'Paginación de plazas' })).toBeInTheDocument();
     const lista = screen.getByRole('combobox', { name: 'Filas por página' });
     expect([...lista.querySelectorAll('option')].map((o) => o.value)).toEqual(['25', '50', '100']);
@@ -46,15 +62,33 @@ describe('Paginacion (FR-021a)', () => {
   });
 
   it('con una sola página y sin selector no se muestra; con selector sí', () => {
-    const { container, rerender } = render(<Paginacion pagina={1} total={20} porPagina={25} alCambiar={() => {}} />);
+    const { container, rerender } = render(
+      <Paginacion pagina={1} total={20} porPagina={25} alCambiar={() => {}} />,
+    );
     expect(container).toBeEmptyDOMElement();
-    rerender(<Paginacion pagina={1} total={30} porPagina={50} alCambiar={() => {}} alCambiarTamano={() => {}} />);
+    rerender(
+      <Paginacion
+        pagina={1}
+        total={30}
+        porPagina={50}
+        alCambiar={() => {}}
+        alCambiarTamano={() => {}}
+      />,
+    );
     expect(screen.getByText('Filas 1 a 30 de 30')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Página siguiente' })).toBeDisabled();
   });
 
   it('sin filas dice 0 a 0 y una página fuera de rango se acota', () => {
-    const { rerender } = render(<Paginacion pagina={1} total={0} porPagina={25} alCambiar={() => {}} alCambiarTamano={() => {}} />);
+    const { rerender } = render(
+      <Paginacion
+        pagina={1}
+        total={0}
+        porPagina={25}
+        alCambiar={() => {}}
+        alCambiarTamano={() => {}}
+      />,
+    );
     expect(screen.getByText('Filas 0 a 0 de 0')).toBeInTheDocument();
     rerender(<Paginacion pagina={9} total={60} porPagina={25} alCambiar={() => {}} />);
     expect(screen.getByText('Filas 51 a 60 de 60')).toBeInTheDocument();

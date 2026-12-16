@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
-import { tieneRol, type Usuario } from '../api/consultas';
-import { AvisoPrototipo, CONSULTA_MOVIL, Icono, Migas, RegionViva, useMedio, type Miga } from '../diseno';
+import { tieneRol, useConsulta, type Usuario } from '../api/consultas';
+import { AvisoPrototipo, CONSULTA_MOVIL, FondoVideo, Icono, Migas, RegionViva, useMedio, type Miga } from '../diseno';
 import { BandejaAvisos } from '../features/integridad/BandejaAvisos';
-import { activos, useAvisos, useCargasConErrores, useProcesos } from '../features/tablero/consultas';
+import { claves, type Proceso } from '../features/procesos/api';
+import { usePendientesMenu } from './pendientes';
 import { useAvisarActividad } from './actividad';
 import { BarraLateral, ID_MENU } from './BarraLateral';
 import { NOMBRES_ROL, seccionDeRuta } from './secciones';
@@ -24,12 +25,12 @@ export function iniciales(u: Pick<Usuario, 'usuario' | 'nombre'>): string {
     .join('');
 }
 
-/** Migas «Inicio / Sección» de la ruta actual (FR-011). */
-export function migasDe(ruta: string): Miga[] {
+/** Migas «Inicio / Sección» de la ruta actual (FR-011); en un proceso, la última es su nombre. */
+export function migasDe(ruta: string, nombre?: string): Miga[] {
   const s = seccionDeRuta(ruta);
   if (!s || s.clave === 'inicio') return [['Inicio', '/tablero'], ['Tablero']];
   if (ruta === s.ruta) return [['Inicio', '/tablero'], [s.nombre]];
-  return [['Inicio', '/tablero'], [s.nombre, s.ruta], ['Detalle']];
+  return [['Inicio', '/tablero'], [s.nombre, s.ruta], [nombre ?? 'Detalle']];
 }
 
 /**
@@ -40,10 +41,11 @@ export function migasDe(ruta: string): Miga[] {
 export default function Armazon({ usuario, alCerrarSesion }: Props) {
   useAvisarActividad();
   const { pathname } = useLocation();
+  // En un proceso, la miga muestra su nombre; la consulta es la misma que usa el detalle.
+  const idProceso = /^\/procesos\/([^/]+)/.exec(pathname)?.[1];
+  const proceso = useConsulta<Proceso>(claves.proceso(idProceso ?? ''), idProceso ? `/procesos/${idProceso}` : null);
   const supervision = tieneRol(usuario, 'aprobador_digep', 'auditor');
-  const avisos = useAvisos(usuario);
-  const procesos = useProcesos(tieneRol(usuario, 'administrador_funcional'));
-  const cargas = useCargasConErrores(activos(procesos.data));
+  const pendientes = usePendientesMenu(usuario);
   const rol = usuario.roles.map((r) => NOMBRES_ROL[r] ?? r).join(', ');
   // Celular (FR-013): la barra es un menú; su estado no se guarda (T067).
   const movil = useMedio(CONSULTA_MOVIL);
@@ -58,13 +60,16 @@ export default function Armazon({ usuario, alCerrarSesion }: Props) {
 
   return (
     <div className={estilos.armazon}>
-      <div className={estilos.fondo} aria-hidden="true" />
+      <div className={estilos.fondo} aria-hidden="true">
+        <FondoVideo escena="personal" />
+      </div>
       <a className={estilos.saltar} href="#contenido">
         Saltar al contenido
       </a>
       <BarraLateral
         usuario={usuario}
-        cuentas={{ avisos: avisos.data?.filter((a) => !a.leido).length, cargas: cargas.datos }}
+        cuentas={pendientes.cuentas}
+        destinos={pendientes.destinos}
         alCerrarSesion={alCerrarSesion}
         movil={movil}
         abierta={abierto}
@@ -88,7 +93,7 @@ export default function Armazon({ usuario, alCerrarSesion }: Props) {
                 <Icono nombre="menu" decorativo />
               </button>
             )}
-            <Migas pares={migasDe(pathname)} />
+            <Migas pares={migasDe(pathname, pathname.startsWith('/cargas/') ? 'Resultado de la carga' : proceso.data && `SERUMS ${proceso.data.nombre}`)} />
           </div>
           <div className={estilos.herramientas}>
             <SelectorTema />
@@ -106,7 +111,11 @@ export default function Armazon({ usuario, alCerrarSesion }: Props) {
         </header>
         <main id="contenido" tabIndex={-1} className={estilos.contenido}>
           {supervision && <BandejaAvisos />}
-          <Outlet />
+          {/* La clave por ruta vuelve a montar la página y repite su entrada animada (prototipo v9).
+              Los pasos de un proceso comparten clave: cambiar de paso no remonta (el foco va al título). */}
+          <div key={pathname.replace(/\/paso\/\d+$/, '')} className={estilos.pagina}>
+            <Outlet />
+          </div>
         </main>
         <AvisoPrototipo />
       </div>

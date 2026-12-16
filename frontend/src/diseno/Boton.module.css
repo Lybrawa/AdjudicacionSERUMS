@@ -5,9 +5,9 @@
   gap: var(--e-2);
   min-width: var(--toque);
   min-height: var(--toque);
-  padding: 0 var(--e-4);
+  padding: 0 var(--boton-relleno);
   border: var(--b-fino) solid var(--transparente);
-  border-radius: var(--r-s);
+  border-radius: var(--r-pildora); /* píldora, como el prototipo v9 */
   font: inherit;
   font-size: var(--f-s);
   font-weight: var(--peso-fuerte);
@@ -43,9 +43,10 @@
 
 /* Secundario */
 .boton[data-variante='secundario'] {
-  background: var(--sup);
+  background: var(--sec-fondo);
   color: var(--texto);
-  border-color: var(--borde);
+  border-color: var(--sec-borde);
+  box-shadow: var(--sec-sombra);
 }
 
 .boton[data-variante='secundario']:hover:not(:disabled) {

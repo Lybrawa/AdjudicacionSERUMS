@@ -1,6 +1,7 @@
 package casosdeuso
 
 import (
+	"slices"
 	"context"
 	"encoding/json"
 	"errors"
@@ -440,9 +441,19 @@ func (s *Servicio) Incidentes(ctx context.Context, procesoID string) ([]*integri
 	return s.Lectura.Incidentes(ctx, procesoID)
 }
 
+// rolesDeAvisos agrega «auditor» al administrador funcional (002): los avisos se guardan para el
+// aprobador y el auditor, y el administrador lee los del auditor. Cada lectura es por usuario, así
+// que marcar uno como leído no lo marca para el auditor.
+func rolesDeAvisos(roles []string) []string {
+	if slices.Contains(roles, "administrador_funcional") && !slices.Contains(roles, "auditor") {
+		return append(slices.Clone(roles), "auditor")
+	}
+	return roles
+}
+
 // Avisos devuelve los avisos de los roles del usuario, nunca nil.
 func (s *Servicio) Avisos(ctx context.Context, usuario string, roles []string, soloNoLeidos bool) ([]integridad.Aviso, error) {
-	as, err := s.Lectura.Avisos(ctx, usuario, roles, soloNoLeidos)
+	as, err := s.Lectura.Avisos(ctx, usuario, rolesDeAvisos(roles), soloNoLeidos)
 	if err == nil && as == nil {
 		as = []integridad.Aviso{}
 	}
@@ -451,7 +462,7 @@ func (s *Servicio) Avisos(ctx context.Context, usuario string, roles []string, s
 
 // MarcarLeido registra que el usuario leyó un aviso dirigido a alguno de sus roles.
 func (s *Servicio) MarcarLeido(ctx context.Context, avisoID, usuario string, roles []string) error {
-	return s.Lectura.MarcarLeido(ctx, avisoID, usuario, roles)
+	return s.Lectura.MarcarLeido(ctx, avisoID, usuario, rolesDeAvisos(roles))
 }
 
 // TareaPeriodica es la función que el proceso en segundo plano ejecuta cada intervalo.

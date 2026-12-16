@@ -1,8 +1,7 @@
 import { peticion } from '../../api/cliente';
 import { useConsulta, useOperacion } from '../../api/consultas';
 import type { components } from '../../api/schema';
-import { MensajeProblema } from '../../components/MensajeProblema';
-import { Aviso, Boton, Estado, Tabla } from '../../diseno';
+import { Aviso, Boton, Estado, MensajeProblema, Tabla } from '../../diseno';
 import estilos from './Huellas.module.css';
 import { claves, fechaHora } from './api';
 
@@ -33,11 +32,13 @@ export function Huellas({ procesoId }: { procesoId: string }) {
     <div className={estilos.huellas}>
       <Tabla
         titulo="Huellas SHA-256 por cierre"
+        tituloOculto
+        controlDensidad={false}
         parametro="pagina-huellas"
         filas={q.data}
         clave={(h) => `${h.cierre}-${h.elemento}`}
         columnas={[
-          { titulo: 'Cierre', celda: (h) => h.cierre, numerica: true },
+          { titulo: 'Cierre', celda: (h) => h.cierre },
           { titulo: 'Elemento', celda: (h) => nombres[h.elemento] ?? h.elemento },
           { titulo: 'Huella', celda: (h) => <span className={estilos.valor}>{h.valor}</span> },
           { titulo: 'Calculada', celda: (h) => `${fechaHora(h.calculada_en)}${h.calculada_por ? ` · ${h.calculada_por}` : ''}` },
