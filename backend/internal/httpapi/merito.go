@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"serums/backend/internal/acceso"
 	"serums/backend/internal/merito"
@@ -227,15 +228,21 @@ func RegistrarMerito(s *Servidor, svc meritocu.Servicio) {
 		EscribirJSON(w, http.StatusOK, ver)
 	})
 
+	cacheMeritoPublico := NuevoCachePublico(15*time.Second, 256)
 	s.Mux.HandleFunc("GET "+Prefijo+"/publico/procesos/{procesoId}/merito", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		id := r.PathValue("procesoId")
+		fase := r.URL.Query().Get("fase")
+		profesion := r.URL.Query().Get("profesion")
 		entrada := EntradaDe(r, "MERITO_PUBLICO_CONSULTAR", "proceso", id)
-		pub, err := svc.ObtenerPublicacionPublica(r.Context(), id, merito.Fase(r.URL.Query().Get("fase")), r.URL.Query().Get("profesion"))
+		clave := id + "|" + fase + "|" + profesion
+		err := cacheMeritoPublico.ServirJSON(w, r, clave, func() (any, error) {
+			return svc.ObtenerPublicacionPublica(r.Context(), id, merito.Fase(fase), profesion)
+		})
 		if err != nil {
+			w.Header().Set("Cache-Control", "no-store")
 			ResponderError(w, r, rechazos, err, entrada)
 			return
 		}
-		EscribirJSON(w, http.StatusOK, pub)
 	})
 }

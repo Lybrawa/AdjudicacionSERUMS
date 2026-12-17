@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
 	"serums/backend/internal/acceso"
 	adjcu "serums/backend/internal/adjudicacion/casosdeuso"
@@ -248,17 +249,19 @@ func RegistrarAdjudicacion(s *Servidor, svc adjcu.Servicio) {
 		EscribirJSON(w, http.StatusOK, res)
 	})
 
-	// Tablero público de sala (sin PII, X-Robots-Tag: noindex, nofollow)
+	// Tablero público de sala (sin PII, X-Robots-Tag: noindex, nofollow, caché 2 s + ETag)
+	cacheSalaPublica := NuevoCachePublico(2*time.Second, 512)
 	s.Mux.HandleFunc("GET "+Prefijo+"/publico/salas/{salaId}/estado", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
-		w.Header().Set("Cache-Control", "no-store")
 		id := r.PathValue("salaId")
 		entrada := EntradaDe(r, "SALA_PUBLICA_ESTADO", "sala_viva", id)
-		snap, err := svc.ObtenerEstado(r.Context(), id, "")
+		err := cacheSalaPublica.ServirJSON(w, r, id, func() (any, error) {
+			return svc.ObtenerEstado(r.Context(), id, "")
+		})
 		if err != nil {
+			w.Header().Set("Cache-Control", "no-store")
 			ResponderError(w, r, rechazos, err, entrada)
 			return
 		}
-		EscribirJSON(w, http.StatusOK, snap)
 	})
 }

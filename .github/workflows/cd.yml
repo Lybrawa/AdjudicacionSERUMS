@@ -1,0 +1,74 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desplegar-spa-cdn:
+    name: Build y despliegue SPA a Cloudflare Edge CDN
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Compilar SPA de producción
+        run: npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: serums-spa-dist
+          path: frontend/dist
+      - name: Publicar en Cloudflare Workers Assets (si CLOUDFLARE_API_TOKEN está configurado)
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_HIDE_BANNER: "true"
+        run: npx --yes wrangler deploy
+
+  compilar-y-desplegar-api-oci:
+    name: Build Linux amd64 y despliegue API Go en 3 VMs OCI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Compilar binario Go Linux amd64 estático
+        working-directory: backend
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: amd64
+        run: go build -o ../serums-api-linux-amd64 ./cmd/api
+      - uses: actions/upload-artifact@v7
+        with:
+          name: serums-api-linux-amd64
+          path: serums-api-linux-amd64
+      - name: Desplegar binario en las 3 VMs OCI (si OCI_SSH_KEY está configurado)
+        if: ${{ secrets.OCI_SSH_KEY != '' && secrets.OCI_VM_HOSTS != '' }}
+        env:
+          OCI_SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
+          OCI_VM_HOSTS: ${{ secrets.OCI_VM_HOSTS }}
+        run: |
+          install -m 600 /dev/null ~/.ssh/oci_deploy_key
+          printf '%s\n' "$OCI_SSH_KEY" > ~/.ssh/oci_deploy_key
+          for host in $OCI_VM_HOSTS; do
+            echo "Desplegando en $host..."
+            scp -i ~/.ssh/oci_deploy_key -o StrictHostKeyChecking=accept-new serums-api-linux-amd64 "opc@${host}:/home/opc/serums/api.new"
+            ssh -i ~/.ssh/oci_deploy_key -o StrictHostKeyChecking=accept-new "opc@${host}" \
+              'chmod +x /home/opc/serums/api.new; pkill -9 -x api || true; sleep 1; mv /home/opc/serums/api.new /home/opc/serums/api; set -a; source /home/opc/serums/services.env; source /home/opc/serums/app.env; set +a; setsid -f /home/opc/serums/api > /home/opc/serums/api.log 2>&1 < /dev/null'
+          done
+          rm -f ~/.ssh/oci_deploy_key
