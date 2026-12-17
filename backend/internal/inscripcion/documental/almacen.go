@@ -59,5 +59,10 @@ func (a AlmacenLocal) Leer(ctx context.Context, id string) ([]byte, error) {
 	if !proceso.EsUUID(id) {
 		return nil, errors.New("identificador de objeto inválido")
 	}
-	return os.ReadFile(filepath.Join(a.dir, id+".bin"))
+	raiz, err := os.OpenRoot(a.dir)
+	if err != nil {
+		return nil, err
+	}
+	defer raiz.Close()
+	return raiz.ReadFile(id + ".bin")
 }

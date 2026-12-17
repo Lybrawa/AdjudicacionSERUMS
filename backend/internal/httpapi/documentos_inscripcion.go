@@ -26,7 +26,7 @@ func RegistrarDocumentosInscripcion(s *Servidor, d casosdeuso.Documentos) {
 		}
 		w.Header().Set("Content-Type", "application/pdf")
 		w.Header().Set("Content-Disposition", "attachment; filename=serums-documento.pdf")
-		_, _ = w.Write(pdf)
+		_, _ = w.Write(pdf) // #nosec G705 -- descarga attachment application/pdf; nosniff y CSP default-src 'none' globales
 	})
 	s.Ruta("PUT "+ruta+"/documentos/{tipo}", acceso.AccionBorradorInscripcion, func(w http.ResponseWriter, r *http.Request) {
 		a, ok := accionDocumental(s, w, r, "ADJUNTAR_PDF_INSCRIPCION", true)
@@ -96,7 +96,7 @@ func RegistrarDocumentosInscripcion(s *Servidor, d casosdeuso.Documentos) {
 		}
 		w.Header().Set("Content-Type", "application/pdf")
 		w.Header().Set("Content-Disposition", `attachment; filename="cargo-serums.pdf"`)
-		_, _ = w.Write(b)
+		_, _ = w.Write(b) // #nosec G705 -- descarga attachment application/pdf generado por el servidor; nosniff y CSP default-src 'none' globales
 	})
 }
 
