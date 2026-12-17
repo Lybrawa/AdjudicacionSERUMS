@@ -52,8 +52,13 @@ export function ElegirProcesoRevision({ admin = false, postulante = false }: { a
       <div className="pila">
         {q.data.length === 0 && <Estado tipo="vacio" mensaje={postulante ? 'Aún no tiene procesos disponibles para inscribirse.' : 'Aún no tiene expedientes asignados.'} />}
         {q.data.map((p) => (
-          <div key={p.id}>
+          <div key={p.id} className="fila-s">
             <BotonEnlace a={(postulante ? '/inscripcion/' : '/revision-inscripcion/') + p.id}>{postulante ? 'Ver inscripción' : 'Revisar'} SERUMS {p.nombre}</BotonEnlace>
+            {postulante && (
+              <BotonEnlace variante="secundario" a={`/procesos/${p.id}/merito`}>
+                Ver orden de mérito y sala
+              </BotonEnlace>
+            )}
           </div>
         ))}
         <div><Boton variante="secundario" disabled={q.isFetching} onClick={() => { void q.refetch(); }}>Actualizar procesos</Boton></div>

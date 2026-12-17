@@ -110,6 +110,7 @@ export interface MiMerito {
   sorteoActaId?: string;
   causalNoApto?: string;
   turno?: {
+    salaId?: string;
     salaNombre: string;
     inicio: string;
     fin: string;

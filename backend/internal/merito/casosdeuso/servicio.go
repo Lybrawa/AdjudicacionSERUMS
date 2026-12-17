@@ -68,6 +68,7 @@ type ProgramaVista struct {
 
 // TurnoPostulante muestra la asignación de sala y turno al postulante autenticado.
 type TurnoPostulante struct {
+	SalaID      string    `json:"salaId,omitempty"`
 	SalaNombre  string    `json:"salaNombre"`
 	Inicio      time.Time `json:"inicio"`
 	Fin         time.Time `json:"fin"`

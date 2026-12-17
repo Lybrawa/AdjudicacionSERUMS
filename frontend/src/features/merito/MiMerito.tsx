@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { obtenerMiMerito, type FaseMerito, type MiMerito as DatosMiMerito } from '../../api/merito';
-import { Aviso, EncabezadoPagina, FranjaCifras, Insignia, Selector, Tarjeta } from '../../diseno';
+import { Aviso, BotonEnlace, EncabezadoPagina, FranjaCifras, Insignia, Selector, Tarjeta } from '../../diseno';
 
 const OPCIONES_FASE = [
   ['REMUNERADA', 'Remunerada'],
@@ -117,6 +117,11 @@ export function MiMerito({ procesoId }: { procesoId: string }) {
                 <p>
                   <strong>Horario (hora de Lima):</strong> {datos.turno.inicio} → {datos.turno.fin}
                 </p>
+                {datos.turno.salaId && (
+                  <div>
+                    <BotonEnlace a={`/salas/${datos.turno.salaId}`}>Ingresar a la sala de adjudicación</BotonEnlace>
+                  </div>
+                )}
               </div>
             ) : (
               <Aviso tono="info" titulo="Turno en programación">

@@ -493,12 +493,12 @@ func (a Almacen) ObtenerMiMerito(ctx context.Context, procesoID string, fase mer
 		mi.FormulaAplicada = "PPP × 0,3 + Nota × 0,7 (truncado a 4 decimales)"
 
 		var turno casosdeuso.TurnoPostulante
-		errT := a.Pool.QueryRow(ctx, `SELECT s.nombre, s.inicio, s.fin, t.numero_turno
+		errT := a.Pool.QueryRow(ctx, `SELECT s.id, s.nombre, s.inicio, s.fin, t.numero_turno
 			FROM turno_adjudicacion t
 			JOIN sala_programada s ON s.id = t.sala_id
 			JOIN programa_adjudicacion p ON p.id = t.programa_id
 			WHERE p.calculo_id = $1 AND p.estado = 'PUBLICADO' AND t.usuario = $2`, calcID, usuario).Scan(
-			&turno.SalaNombre, &turno.Inicio, &turno.Fin, &turno.NumeroTurno,
+			&turno.SalaID, &turno.SalaNombre, &turno.Inicio, &turno.Fin, &turno.NumeroTurno,
 		)
 		if errT == nil {
 			mi.Turno = &turno
