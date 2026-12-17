@@ -10,15 +10,18 @@ const (
 	RolAuditor       = "auditor"
 	RolPostulante    = "postulante"
 	RolRevisor       = "revisor"
-	RolComiteCentral = "comite_central"
-	RolVeedor        = "veedor"
-	RolConductorSala = "conductor_sala"
+	RolComiteCentral       = "comite_central"
+	RolVeedor              = "veedor"
+	RolConductorSala       = "conductor_sala"
+	RolRegistrador         = "registrador"
+	RolCoordinadorRegional = "coordinador_regional"
 )
 
 // RolesConocidos son los únicos roles que se aceptan del proveedor de identidad.
 var RolesConocidos = []string{
 	RolAdministrador, RolAprobador, RolInstitucion, RolAuditor,
 	RolPostulante, RolRevisor, RolComiteCentral, RolVeedor, RolConductorSala,
+	RolRegistrador, RolCoordinadorRegional,
 }
 
 // Accion es el permiso que declara cada ruta.
@@ -39,6 +42,12 @@ const (
 	AccionSalasAprobar         Accion = "SALAS_APROBAR"
 	AccionSalasPublicar        Accion = "SALAS_PUBLICAR"
 	AccionMiMeritoConsultar    Accion = "MI_MERITO_CONSULTAR"
+	AccionSalaEstado           Accion = "SALA_ESTADO"
+	AccionSalaConducir         Accion = "SALA_CONDUCIR"
+	AccionSalaAdjudicar        Accion = "SALA_ADJUDICAR"
+	AccionSalaActa             Accion = "SALA_ACTA"
+	AccionAdjudicacionAnular   Accion = "ADJUDICACION_ANULAR"
+	AccionAdjudicacionIncid    Accion = "ADJUDICACION_INCIDENCIA"
 )
 
 // Acciones de la funcionalidad 001.
@@ -101,6 +110,12 @@ var Permisos = map[Accion][]string{
 	AccionSalasAprobar:         soloAprob,
 	AccionSalasPublicar:        {RolComiteCentral},
 	AccionMiMeritoConsultar:    {RolPostulante},
+	AccionSalaEstado:           {RolAdministrador, RolAprobador, RolComiteCentral, RolAuditor, RolVeedor, RolConductorSala, RolRegistrador, RolPostulante, RolCoordinadorRegional},
+	AccionSalaConducir:         {RolConductorSala},
+	AccionSalaAdjudicar:        {RolPostulante, RolRegistrador},
+	AccionSalaActa:             {RolAdministrador, RolAprobador, RolComiteCentral, RolAuditor, RolVeedor, RolConductorSala, RolRegistrador, RolCoordinadorRegional},
+	AccionAdjudicacionAnular:   {RolComiteCentral},
+	AccionAdjudicacionIncid:    {RolCoordinadorRegional},
 	AccionSesion:               RolesConocidos,
 	AccionBorradorInscripcion:  {RolPostulante},
 	AccionProcesoConsultar:     {RolAdministrador, RolAprobador, RolInstitucion, RolAuditor, RolComiteCentral, RolVeedor},

@@ -11,6 +11,9 @@ import (
 
 	accesopg "serums/backend/internal/acceso/postgres"
 	accesoweb "serums/backend/internal/acceso/web"
+	"serums/backend/internal/adjudicacion"
+	adjcu "serums/backend/internal/adjudicacion/casosdeuso"
+	adjpg "serums/backend/internal/adjudicacion/postgres"
 	"serums/backend/internal/antivirus"
 	auditoriacu "serums/backend/internal/auditoria/casosdeuso"
 	auditoriapg "serums/backend/internal/auditoria/postgres"
@@ -56,6 +59,8 @@ type Dependencias struct {
 	Cargas *cargacu.Servicio
 	// Sesiones es el almacén de sesiones; nil: se arma con Pool y Cifrador.
 	Sesiones *accesopg.Almacen
+	// HubSSE difunde eventos SSE de la sala de adjudicación (005); nil: se crea uno local.
+	HubSSE *adjudicacion.HubSSE
 }
 
 // NuevoServicioCargas une los casos de uso de las cargas con su adaptador PostgreSQL.
@@ -97,6 +102,11 @@ func NuevoServidor(d Dependencias) (http.Handler, error) {
 			httpapi.RegistrarPostulantes(s, inscripcioncu.Postulantes{Repo: inscripcionpg.Postulantes{Pool: d.Pool, Cifrador: d.Cifrador}})
 			httpapi.RegistrarRevisionInscripcion(s, inscripcioncu.Revisores{Repo: inscripcionpg.Revisores{Pool: d.Pool}})
 			httpapi.RegistrarMerito(s, meritocu.Servicio{Almacen: meritopg.Almacen{Pool: d.Pool}})
+			hubSSE := d.HubSSE
+			if hubSSE == nil {
+				hubSSE = adjudicacion.NuevoHubSSE()
+			}
+			httpapi.RegistrarAdjudicacion(s, adjcu.Servicio{Almacen: adjpg.Almacen{Pool: d.Pool, Hub: hubSSE}, Hub: hubSSE})
 			if d.DocumentosInscripcion != nil {
 				httpapi.RegistrarDocumentosInscripcion(s, *d.DocumentosInscripcion)
 			}

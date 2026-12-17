@@ -9,7 +9,7 @@ func TestRoles003NoHeredanPermisos001(t *testing.T) {
 		}
 		for accion := range Permisos {
 			switch accion {
-			case AccionSesion, AccionBorradorInscripcion, AccionBandejaInscripcion, AccionRevisarInscripcion, AccionReasignarInscripcion, AccionLeerPDFInscripcion, AccionMiMeritoConsultar:
+			case AccionSesion, AccionBorradorInscripcion, AccionBandejaInscripcion, AccionRevisarInscripcion, AccionReasignarInscripcion, AccionLeerPDFInscripcion, AccionMiMeritoConsultar, AccionSalaEstado, AccionSalaAdjudicar:
 				continue
 			}
 			if Permite(accion, []string{rol}) {

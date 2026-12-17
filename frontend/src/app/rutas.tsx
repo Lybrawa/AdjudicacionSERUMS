@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import { Route, useParams } from 'react-router';
 import type { Usuario } from '../api/consultas';
 import { DetalleCarga } from '../features/cargas/DetalleCarga';
+import { ActaSala } from '../features/adjudicacion/ActaSala';
+import { ControlPosterior } from '../features/adjudicacion/ControlPosterior';
+import { SalaAdjudicacion } from '../features/adjudicacion/SalaAdjudicacion';
 import { BandejaAvisos } from '../features/integridad/BandejaAvisos';
 import { MiMerito } from '../features/merito/MiMerito';
 import { PanelMerito } from '../features/merito/PanelMerito';
@@ -32,6 +35,16 @@ function VistaMeritoPublico() {
   return <PortalMeritoPublico procesoId={procesoId} />;
 }
 
+function VistaSalaViva({ usuario, publica = false }: { usuario?: Usuario; publica?: boolean }) {
+  const { salaId = '' } = useParams();
+  return <SalaAdjudicacion salaId={salaId} usuario={usuario} publica={publica} />;
+}
+
+function VistaActaSala() {
+  const { salaId = '' } = useParams();
+  return <ActaSala salaId={salaId} />;
+}
+
 /** Cada funcionalidad agrega aquí sus rutas; `/tablero` es el inicio del personal (FR-012). */
 export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
   const postulante = usuario.roles.some((rol) => String(rol) === 'postulante');
@@ -41,6 +54,10 @@ export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
     <Route key="merito-proceso" path="procesos/:procesoId/merito" element={<VistaMeritoProceso usuario={usuario} />} />,
     <Route key="salas-proceso" path="procesos/:procesoId/salas" element={<VistaSalasProceso usuario={usuario} />} />,
     <Route key="merito-publico" path="publico/procesos/:procesoId/merito" element={<VistaMeritoPublico />} />,
+    <Route key="sala-viva" path="salas/:salaId" element={<VistaSalaViva usuario={usuario} />} />,
+    <Route key="sala-acta" path="salas/:salaId/acta" element={<VistaActaSala />} />,
+    <Route key="sala-publica" path="publico/salas/:salaId" element={<VistaSalaViva publica />} />,
+    <Route key="control-posterior" path="control-posterior" element={<ControlPosterior usuario={usuario} />} />,
     <Route key="merito-raiz" path="merito" element={<ListaProcesos usuario={usuario} />} />,
     ...(revisor || administrador ? [
       <Route key="elegir-proceso-revision" path="revision-inscripcion" element={<ElegirProcesoRevision admin={administrador && !revisor} />} />,
