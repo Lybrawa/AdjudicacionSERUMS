@@ -44,6 +44,8 @@ describe('secciones.ts (FR-010, US2-6)', () => {
     ]);
     expect(claves(['institucion_ofertante'])).toEqual(['inicio', 'oferta', 'cargas']);
     expect(claves(['auditor'])).toEqual(['inicio', 'procesos', 'avisos', 'auditoria']);
+    expect(claves(['revisor'])).toEqual(['inicio']);
+    expect(claves(['postulante'])).toEqual(['inicio']);
     expect(claves([])).toEqual([]);
   });
 
