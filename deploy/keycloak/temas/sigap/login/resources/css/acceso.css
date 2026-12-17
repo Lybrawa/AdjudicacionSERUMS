@@ -231,24 +231,25 @@ svg {
   transform: none;
 }
 
-/* Zona principal en dos columnas (como el prototipo): hero a la izquierda y panel de vidrio a la derecha. */
+/* Zona principal en dos columnas (como el prototipo): hero a la izquierda y panel de vidrio centrado a la derecha. */
 .zona {
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
   gap: var(--e-6);
-  align-items: end;
-  width: min(100%, var(--contenido-max));
-  margin: 0 auto;
-  padding: var(--e-4) var(--e-5) var(--e-5);
+  align-items: center;
+  width: 100%;
+  padding: var(--e-4) var(--e-6) var(--e-5);
 }
 
 .hero {
   display: grid;
   gap: var(--e-4);
+  align-self: end;
   align-content: end;
+  justify-self: start;
   max-width: 40rem;
-  padding-bottom: var(--e-2);
+  padding-bottom: var(--e-4);
   color: var(--sobre-foto);
 }
 
@@ -300,6 +301,8 @@ svg {
 
 .col-acceso {
   display: grid;
+  align-self: center;
+  justify-self: end;
   width: 100%;
 }
 
@@ -310,7 +313,7 @@ svg {
   padding: var(--e-6);
   border: var(--b-fino) solid var(--vidrio-borde);
   border-radius: var(--r-l);
-  background: var(--vidrio-acceso);
+  background: var(--vidrio);
   backdrop-filter: var(--vidrio-desenfoque);
   box-shadow: var(--sombra);
 }
