@@ -22,6 +22,7 @@ import (
 	"serums/backend/internal/antivirus"
 	correccionpg "serums/backend/internal/correccion/postgres"
 	"serums/backend/internal/httpapi"
+	inscripcionpg "serums/backend/internal/inscripcion/postgres"
 	"serums/backend/internal/plataforma"
 	"serums/backend/internal/publicacion"
 )
@@ -55,7 +56,8 @@ func ejecutar() error {
 
 	almacen := accesopg.NuevoAlmacen(pool, cif)
 	bff, err := accesoweb.NuevoBFF(ctx, accesoweb.ConfigBFF{
-		Emisor: cfg.OIDCEmisor, ClienteID: cfg.OIDCClienteID, Secreto: cfg.OIDCSecreto,
+		PuertoKeycloakLocal: os.Getenv("OIDC_LOCAL_PORT"),
+		Emisor:              cfg.OIDCEmisor, ClienteID: cfg.OIDCClienteID, Secreto: cfg.OIDCSecreto,
 		URLRetorno: cfg.OIDCRetorno, URLWeb: cfg.WebURL, DuracionSesion: 8 * time.Hour,
 	}, almacen)
 	if err != nil {
@@ -63,6 +65,11 @@ func ejecutar() error {
 	}
 
 	segundoPlano := composicion.SegundoPlano(pool, almacen)
+	segundoPlano.Tareas = append(segundoPlano.Tareas, httpapi.Tarea{Nombre: "avisos-simulados-inscripcion", Cada: 15 * time.Second, Ejecutar: inscripcionpg.Postulantes{Pool: pool, Cifrador: cif}.SimularAvisos})
+	if os.Getenv("INSCRIPCION_VERIFICACIONES_SIMULADAS") == "true" {
+		segundoPlano.Tareas = append(segundoPlano.Tareas, httpapi.Tarea{Nombre: "verificaciones-simuladas-inscripcion",
+			Cada: 15 * time.Second, Ejecutar: inscripcionpg.VerificacionesSimuladas{Pool: pool}.Atender})
+	}
 	// Antivirus de los archivos subidos (RNF-10, R-07); si clamd no responde, quedan pendientes.
 	escaner := antivirus.ClamAV{Direccion: cfg.ClamAVDireccion}
 	firmante, destino, err := publicacionDesde(cfg)
@@ -71,8 +78,13 @@ func ejecutar() error {
 	}
 	// Raíz de composición (ADR 0001): los casos de uso se unen aquí con sus adaptadores.
 	cargas := composicion.NuevoServicioCargas(pool, cif, escaner)
+	documentos, err := documentosLocales(pool, cif, escaner)
+	if err != nil {
+		return fmt.Errorf("configurar carga de inscripción: %w", err)
+	}
 	h, err := composicion.NuevoServidor(composicion.Dependencias{
-		Pool: pool, Cifrador: cif, BFF: bff, Firmante: firmante, Publico: destino,
+		DocumentosInscripcion: documentos,
+		Pool:                  pool, Cifrador: cif, BFF: bff, Firmante: firmante, Publico: destino,
 		Antivirus: escaner, Cargas: cargas, Sesiones: almacen,
 		Config: httpapi.ConfigServidor{Limites: httpapi.ConfigLimite{
 			UsuarioRPS: cfg.LimiteUsuarioRPS, CargasPorMinuto: cfg.LimiteCargasPorMinuto, IPRPS: cfg.LimiteIPRPS,

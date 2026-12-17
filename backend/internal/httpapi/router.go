@@ -96,6 +96,8 @@ const (
 	RutaArchivo OpcionRuta = iota + 1
 	// RutaDocumento recibe un PDF (corte propio de 10 MB) sin contar como carga.
 	RutaDocumento
+	// RutaIdempotenciaPropia evita cachear en claro una respuesta con datos de contacto.
+	RutaIdempotenciaPropia
 )
 
 func usuarioDeSesion(r *http.Request) string {
@@ -150,7 +152,11 @@ func (s *Servidor) Ruta(patron string, accion acceso.Accion, h http.HandlerFunc,
 	metodo, ruta, _ := strings.Cut(patron, " ")
 	completo := metodo + " " + Prefijo + ruta
 	archivo := false
+	idem := true
 	for _, o := range opciones {
+		if o == RutaIdempotenciaPropia {
+			idem = false
+		}
 		if o == RutaArchivo || o == RutaDocumento {
 			archivo = true
 		}
@@ -159,7 +165,7 @@ func (s *Servidor) Ruta(patron string, accion acceso.Accion, h http.HandlerFunc,
 		}
 	}
 	var manejador http.Handler = h
-	if metodo == http.MethodPost || metodo == http.MethodPut {
+	if idem && (metodo == http.MethodPost || metodo == http.MethodPut) {
 		manejador = s.idem(manejador)
 	}
 	if !archivo {

@@ -36,3 +36,4 @@ export { CONSULTA_MOVIL, TAMANOS_PAGINA, usePreferencias, useMedio, type Barra, 
 export { Huella } from './Huella';
 export { FondoVideo } from './FondoVideo';
 export { Ilustracion, type NombreIlustracion } from './ilustraciones';
+export { Selector } from './Selector';

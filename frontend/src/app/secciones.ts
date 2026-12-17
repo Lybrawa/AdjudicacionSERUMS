@@ -8,8 +8,8 @@ export interface Seccion {
   nombre: string;
   icono: NombreIcono;
   ruta: string;
-  /** Roles de 001 que la usan (FR-010, US2-6); el servidor sigue aplicando los permisos. */
-  roles: readonly Rol[];
+  /** Roles que la usan (FR-010, US2-6); el servidor sigue aplicando los permisos. */
+  roles: readonly string[];
   /** Subruta de la sección dentro de un proceso (`/procesos/:id/<ancla>`), para las secciones por proceso. */
   ancla?: string;
 }
@@ -18,10 +18,12 @@ const ADMIN: Rol = 'administrador_funcional';
 const DIGEP: Rol = 'aprobador_digep';
 const INSTITUCION: Rol = 'institucion_ofertante';
 const AUDITOR: Rol = 'auditor';
+const REVISOR = 'revisor';
+const POSTULANTE = 'postulante';
 
 /** Secciones de la barra lateral (data-model.md, «Sección de navegación»), en su orden. */
 export const SECCIONES: readonly Seccion[] = [
-  { clave: 'inicio', nombre: 'Inicio', icono: 'inicio', ruta: '/tablero', roles: [ADMIN, DIGEP, INSTITUCION, AUDITOR] },
+  { clave: 'inicio', nombre: 'Inicio', icono: 'inicio', ruta: '/tablero', roles: [ADMIN, DIGEP, INSTITUCION, AUDITOR, REVISOR, POSTULANTE] },
   { clave: 'procesos', nombre: 'Procesos', icono: 'procesos', ruta: '/procesos', roles: [ADMIN, DIGEP, AUDITOR] },
   { clave: 'oferta', nombre: 'Oferta de plazas', icono: 'oferta', ruta: '/oferta', roles: [ADMIN, DIGEP, INSTITUCION], ancla: 'paso/2' },
   { clave: 'padron', nombre: 'Padrón', icono: 'padron', ruta: '/padron', roles: [ADMIN, DIGEP], ancla: 'paso/4' },
@@ -33,7 +35,7 @@ export const SECCIONES: readonly Seccion[] = [
 
 /** Secciones que ve un usuario según sus roles. */
 export function seccionesDe(usuario: Pick<Usuario, 'roles'>): Seccion[] {
-  return SECCIONES.filter((s) => s.roles.some((r) => usuario.roles.includes(r)));
+  return SECCIONES.filter((s) => usuario.roles.some((r) => s.roles.includes(r)));
 }
 
 /** Sección a la que pertenece una ruta (la de un proceso cuelga de «Procesos»). */
@@ -46,6 +48,8 @@ export const NOMBRES_ROL: Record<string, string> = {
   aprobador_digep: 'Aprobador DIGEP',
   institucion_ofertante: 'Institución ofertante',
   auditor: 'Auditor (solo lectura)',
+  revisor: 'Revisor documental',
+  postulante: 'Postulante',
 };
 
 /** Orden de los roles para elegir el tablero cuando el usuario tiene varios (FR-012). */

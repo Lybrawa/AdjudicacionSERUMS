@@ -8,8 +8,8 @@ Ubicación: `deploy/keycloak/temas/sigap/login/`. Se monta en el contenedor en
 | Archivo | Contenido |
 |---|---|
 | `theme.properties` | `parent=base`, `locales=es`, `styles=css/tokens.css css/acceso.css`, `scripts=js/tema.js` |
-| `template.ftl` | `<html lang="es" data-tema>`, video de fondo, panel de vidrio, logo SIGAP, botón sol/luna y botón de alto contraste con el revelado circular de la web, y aviso de prototipo |
-| `login.ftl` | Formulario de usuario y contraseña con el estilo de `Campo` y `Boton` |
+| `template.ftl` | `<html lang="es" data-tema>`, video de fondo con velo, disposición en dos columnas (hero «Cada plaza, con reglas claras.» + panel de vidrio), logo SIGAP, botón sol/luna y botón de alto contraste con el revelado circular de la web (sin enlaces públicos en cabecera), y aviso de prototipo |
+| `login.ftl` | Formulario de usuario y contraseña con el estilo de `Campo` y `Boton`, e interruptor accesible de mostrar/ocultar contraseña |
 | `messages/messages_es.properties` | Textos en español con trato de «usted» |
 | `resources/css/tokens.css` | Copia de `frontend/src/diseno/tokens.css` (la escribe `copiar-tokens.mjs`, no se edita a mano) |
 | `resources/css/acceso.css` | Maquetación del acceso, solo con tokens |

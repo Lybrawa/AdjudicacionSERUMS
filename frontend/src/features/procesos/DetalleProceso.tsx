@@ -7,6 +7,7 @@ import { RegistroArchivos } from '../cargas/RegistroArchivos';
 import { clavesCorreccion, type Elemento, type Reapertura } from '../correccion/api';
 import { Correccion } from '../correccion/Correccion';
 import { Incidentes } from '../integridad/Incidentes';
+import { Apertura } from '../inscripcion/Apertura';
 import { AvanceInstituciones } from '../oferta/AvanceInstituciones';
 import { CargaInstitucion } from '../oferta/CargaInstitucion';
 import { CargarOferta } from '../oferta/CargarOferta';
@@ -226,6 +227,7 @@ export function DetalleProceso({ usuario }: { usuario: Usuario }) {
     <EstadoPadron key="padron" titulo="Cargas del padrón" procesoId={procesoId} versionProceso={proceso.version} usuario={usuario} editable={modificableEl('PADRON')} parte="carga" />,
     <EstadoPadron key="aprobar-padron" titulo="Padrón para aprobar" procesoId={procesoId} versionProceso={proceso.version} usuario={usuario} editable={modificableEl('PADRON')} parte="decision" />,
     <div key="huellas" className="pila">
+      {esAdmin && proceso.estado === 'LISTO_PARA_CONVOCAR' && <Apertura procesoId={procesoId} version={proceso.version} />}
       <Tarjeta titulo="Qué falta" nivel={3} vidrio>
         <Preparacion procesoId={procesoId} puedeCerrar={esAdmin && (proceso.estado === 'EN_PREPARACION' || enCorreccion)} versionProceso={proceso.version} />
       </Tarjeta>

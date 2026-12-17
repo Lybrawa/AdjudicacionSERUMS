@@ -24,6 +24,7 @@ frontend/playwright-report/
 coverage/
 *.cover.out
 *.tsbuildinfo
+.wrangler/
 
 # Copias que genera frontend/scripts/copiar-tokens.mjs para el tema de Keycloak (T085)
 deploy/keycloak/temas/sigap/login/resources/css/tokens.css

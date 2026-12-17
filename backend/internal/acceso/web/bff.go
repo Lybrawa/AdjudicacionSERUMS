@@ -8,6 +8,7 @@ import (
 	"net/http"
 	neturl "net/url"
 	"serums/backend/internal/acceso"
+	"strconv"
 	"strings"
 	"time"
 
@@ -34,12 +35,13 @@ const NombreCookie = "sesion"
 
 // ConfigBFF configura el intermediario de sesión con el proveedor OIDC (Keycloak).
 type ConfigBFF struct {
-	Emisor         string
-	ClienteID      string
-	Secreto        string
-	URLRetorno     string
-	URLWeb         string
-	DuracionSesion time.Duration
+	Emisor              string
+	PuertoKeycloakLocal string // Opcional, para el túnel SSH a Keycloak.
+	ClienteID           string
+	Secreto             string
+	URLRetorno          string
+	URLWeb              string
+	DuracionSesion      time.Duration
 }
 
 // BFF hace el flujo de código con PKCE contra el proveedor y deja al navegador solo una cookie
@@ -53,17 +55,35 @@ type BFF struct {
 
 // NuevoBFF descubre la configuración del proveedor.
 func NuevoBFF(ctx context.Context, cfg ConfigBFF, almacen AlmacenSesiones) (*BFF, error) {
-	prov, err := oidc.NewProvider(ctx, cfg.Emisor)
-	if err != nil {
-		return nil, fmt.Errorf("proveedor OIDC no disponible: %w", err)
-	}
+	var prov *oidc.Provider
 	if cfg.DuracionSesion == 0 {
 		cfg.DuracionSesion = 8 * time.Hour
 	}
 	var meta struct {
 		FinSesion string `json:"end_session_endpoint"`
 	}
-	_ = prov.Claims(&meta)
+	if cfg.PuertoKeycloakLocal == "" {
+		var err error
+		prov, err = oidc.NewProvider(ctx, cfg.Emisor)
+		if err != nil {
+			return nil, fmt.Errorf("proveedor OIDC no disponible: %w", err)
+		}
+		_ = prov.Claims(&meta)
+	} else {
+		// Solo el intercambio entre servidores viaja por el túnel. El emisor sigue siendo público.
+		port, err := strconv.ParseUint(cfg.PuertoKeycloakLocal, 10, 16)
+		u, parseErr := neturl.Parse(cfg.Emisor)
+		if err != nil || port == 0 || parseErr != nil || u.Scheme != "https" || u.Host == "" {
+			return nil, fmt.Errorf("el túnel OIDC requiere un puerto válido y un emisor HTTPS")
+		}
+		const protocolo = "/protocol/openid-connect"
+		local := fmt.Sprintf("http://127.0.0.1:%d%s%s", port, u.EscapedPath(), protocolo)
+		prov = (&oidc.ProviderConfig{
+			IssuerURL: cfg.Emisor, AuthURL: cfg.Emisor + protocolo + "/auth",
+			TokenURL: local + "/token", JWKSURL: local + "/certs",
+		}).NewProvider(ctx)
+		meta.FinSesion = local + "/logout"
+	}
 	if meta.FinSesion != "" && almacen != nil {
 		almacen.AlCerrarSesion(func(ctx context.Context, tokens []byte) {
 			cerrarEnProveedor(ctx, meta.FinSesion, cfg, tokens)

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"serums/backend/internal/antivirus"
@@ -282,13 +283,21 @@ func (r Reaperturas) Insertar(ctx context.Context, procesoID, resolucionID, usua
 	var id string
 	err := r.Tx.QueryRow(ctx, `INSERT INTO reapertura (proceso_id, resolucion_id, solicitada_por) VALUES ($1, $2, $3)
 		RETURNING id`, procesoID, resolucionID, usuario).Scan(&id)
-	return id, err
+	return id, errorReapertura(err)
 }
 
 // Confirmar deja la reapertura CONFIRMADA.
 func (r Reaperturas) Confirmar(ctx context.Context, id, usuario string) error {
 	_, err := r.Tx.Exec(ctx, `UPDATE reapertura SET estado = 'CONFIRMADA', decidida_por = $2, decidida_en = now() WHERE id = $1`,
 		id, usuario)
+	return errorReapertura(err)
+}
+
+func errorReapertura(err error) error {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.ConstraintName == "reapertura_inscripcion_abierta" {
+		return proceso.Conflicto("INSCRIPCION_YA_ABIERTA", "El proceso no puede reabrirse después de abrir la inscripción")
+	}
 	return err
 }
 

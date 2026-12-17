@@ -1,0 +1,1245 @@
+openapi: 3.1.0
+info:
+  title: SERUMS 003 â€” InscripciÃ³n y revisiÃ³n documental
+  version: 0.1.0
+servers:
+- url: /api/v1
+security:
+- sesion: []
+paths:
+  /procesos/{procesoId}/inscripcion/apertura:
+    get:
+      operationId: consultarAperturaInscripcion
+      x-roles:
+      - administrador_funcional
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Fecha registrada o null si aún no hay apertura
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - abiertaEn
+                properties:
+                  abiertaEn:
+                    type: [string, 'null']
+                    format: date-time
+    post:
+      operationId: abrirInscripcion
+      x-roles:
+      - administrador_funcional
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proceso'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /procesos/{procesoId}/inscripcion/perfil:
+    get:
+      operationId: consultarPerfil
+      x-roles:
+      - postulante
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Perfil'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /procesos/{procesoId}/mi-expediente:
+    put:
+      operationId: guardarBorrador
+      x-roles:
+      - postulante
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: If-None-Match
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expediente'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Datos'
+    get:
+      operationId: recuperarBorrador
+      x-roles:
+      - postulante
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expediente'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /procesos/{procesoId}/expedientes/{expedienteId}/documentos/{tipo}:
+    put:
+      operationId: adjuntarDocumento
+      x-roles:
+      - postulante
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expedienteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: tipo
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - COLEGIATURA
+          - PPP
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Archivo'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      requestBody:
+        required: true
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+  /procesos/{procesoId}/expedientes/{expedienteId}/archivos/{documentoId}:
+    get:
+      operationId: descargarDocumento
+      x-roles:
+      - postulante
+      - revisor
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expedienteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: documentoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /procesos/{procesoId}/expedientes/{expedienteId}/confirmacion:
+    post:
+      operationId: confirmarInscripcion
+      x-roles:
+      - postulante
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expedienteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recepcion'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Confirmacion'
+  /procesos/{procesoId}/expedientes/{expedienteId}/subsanacion:
+    post:
+      operationId: confirmarSubsanacion
+      x-roles:
+      - postulante
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expedienteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recepcion'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reemplazos'
+  /procesos/{procesoId}/expedientes/{expedienteId}/cargos/{recepcionId}:
+    get:
+      operationId: descargarCargo
+      x-roles:
+      - postulante
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expedienteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: recepcionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /inscripcion/mis-procesos:
+    get:
+      operationId: listarProcesosPostulante
+      x-roles:
+      - postulante
+      responses:
+        '200':
+          description: Procesos abiertos con el titular en el padrón aprobado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, nombre]
+                  properties:
+                    id: {type: string, format: uuid}
+                    nombre: {type: string}
+  /inscripcion/revision/mis-procesos:
+    get:
+      operationId: listarProcesosAsignados
+      x-roles:
+      - revisor
+      responses:
+        '200':
+          description: Procesos con expedientes asignados al revisor autenticado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, nombre]
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    nombre:
+                      type: string
+  /procesos/{procesoId}/expedientes:
+    get:
+      operationId: listarExpedientes
+      x-roles:
+      - revisor
+      - administrador_funcional
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: estado
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bandeja'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /procesos/{procesoId}/expedientes/{expedienteId}:
+    get:
+      operationId: consultarAsignado
+      x-roles:
+      - revisor
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expedienteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expediente'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /procesos/{procesoId}/expedientes/{expedienteId}/reasignacion:
+    post:
+      operationId: reasignarExpediente
+      x-roles:
+      - administrador_funcional
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expedienteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: estado
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bandeja'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Asignar'
+  /procesos/{procesoId}/expedientes/{expedienteId}/revision:
+    put:
+      operationId: revisarDocumento
+      x-roles:
+      - revisor
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expedienteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expediente'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Revision'
+  /procesos/{procesoId}/expedientes/{expedienteId}/devolucion:
+    post:
+      operationId: devolverExpediente
+      x-roles:
+      - revisor
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expedienteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expediente'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /procesos/{procesoId}/expedientes/{expedienteId}/dictamen:
+    post:
+      operationId: emitirDictamen
+      x-roles:
+      - revisor
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: expedienteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expediente'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+  /procesos/{procesoId}/inscripcion/cierre-revision:
+    get:
+      operationId: resumenRevision
+      x-roles: [administrador_funcional]
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Conciliación actual de expedientes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entregaId: {type: string}
+                  version: {type: integer}
+                  inscritos: {type: integer}
+                  aptos: {type: integer}
+                  noAptos: {type: integer}
+                  huella: {type: string}
+                  inscripcionTerminada: {type: boolean}
+                  plazoVencido: {type: boolean}
+                  verificacionesPendientes: {type: integer}
+    post:
+      operationId: cerrarRevision
+      x-roles:
+      - administrador_funcional
+      parameters:
+      - name: procesoId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Resultado autorizado
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cierre'
+        default:
+          description: Error segÃºn reglas del contrato
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+components:
+  securitySchemes:
+    sesion:
+      type: apiKey
+      in: cookie
+      name: sesion
+  schemas:
+    Problema:
+      type: object
+      required:
+      - status
+      - title
+      properties:
+        status:
+          type: integer
+          minimum: 0
+        title:
+          type: string
+        type:
+          type: string
+        detail:
+          type: string
+    Periodo:
+      type: object
+      properties:
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+      required:
+      - inicio
+      - fin
+      additionalProperties: false
+    Proceso:
+      type: object
+      properties:
+        procesoId:
+          type: string
+          format: uuid
+        abiertaEn:
+          type: string
+          format: date-time
+        inscripcion:
+          $ref: '#/components/schemas/Periodo'
+        subsanacion:
+          $ref: '#/components/schemas/Periodo'
+      required:
+      - procesoId
+      - abiertaEn
+      - inscripcion
+      - subsanacion
+      additionalProperties: false
+    Datos:
+      type: object
+      properties:
+        profesion:
+          type: string
+        correo:
+          type: string
+          format: email
+        celular:
+          type: string
+          pattern: ^[0-9]{9}$
+        paso:
+          type: integer
+          minimum: 1
+          maximum: 3
+      required:
+      - profesion
+      - paso
+      additionalProperties: false
+    Archivo:
+      type: object
+      properties:
+        documentoId:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum:
+          - COLEGIATURA
+          - PPP
+        estado:
+          type: string
+          enum:
+          - CUARENTENA
+          - VALIDADO
+          - RECHAZADO
+        motivo:
+          type: string
+      required:
+      - documentoId
+      - tipo
+      - estado
+      additionalProperties: false
+    Observacion:
+      type: object
+      properties:
+        documentoId:
+          type: string
+          format: uuid
+        causal:
+          type: string
+        explicacion:
+          type: string
+      required:
+      - documentoId
+      - causal
+      - explicacion
+      additionalProperties: false
+    Expediente:
+      type: object
+      properties:
+        expedienteId:
+          type: string
+          format: uuid
+        estado:
+          type: string
+          enum:
+          - BORRADOR
+          - INSCRITO
+          - OBSERVADO
+          - SUBSANADO
+          - APTO
+          - NO_APTO
+        profesion:
+          type: string
+        archivos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Archivo'
+        puedeSubsanar:
+          type: boolean
+        reemplazos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Archivo'
+        impedimentoConfirmado:
+          type: boolean
+        pendientes:
+          type: array
+          items:
+            type: string
+        observaciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observacion'
+        revisiones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Revision'
+        ventanaSubsanacion:
+          $ref: '#/components/schemas/Periodo'
+        plazo:
+          type: string
+          format: date-time
+        causal:
+          type: string
+        contacto:
+          $ref: '#/components/schemas/Datos'
+        ppp:
+          type: string
+          pattern: ^[0-9]+(\.[0-9]+)?$
+        recepciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recepcion'
+      required:
+      - expedienteId
+      - estado
+      - profesion
+      - archivos
+      - pendientes
+      - observaciones
+      - recepciones
+      additionalProperties: false
+    Confirmacion:
+      type: object
+      properties:
+        autorizaNotificacionCorreo:
+          type: boolean
+          enum:
+          - true
+        declaracion:
+          type: boolean
+          enum:
+          - true
+        documentos:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 2
+          maxItems: 2
+          uniqueItems: true
+      required:
+      - declaracion
+      - autorizaNotificacionCorreo
+      - documentos
+      additionalProperties: false
+    Reemplazos:
+      type: object
+      properties:
+        documentos:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          maxItems: 2
+          uniqueItems: true
+      required:
+      - documentos
+      additionalProperties: false
+    Recepcion:
+      type: object
+      properties:
+        recepcionId:
+          type: string
+          format: uuid
+        instante:
+          type: string
+          format: date-time
+        clase:
+          type: string
+          enum:
+          - INSCRIPCION
+          - SUBSANACION
+      required:
+      - recepcionId
+      - instante
+      - clase
+      additionalProperties: false
+    Asignar:
+      type: object
+      properties:
+        revisorId:
+          type: string
+        motivo:
+          type: string
+          minLength: 1
+      required:
+      - revisorId
+      - motivo
+      additionalProperties: false
+    Revision:
+      type: object
+      properties:
+        documentoId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum:
+          - CONFORME
+          - OBSERVADO
+        causal:
+          type: string
+        explicacion:
+          type: string
+      required:
+      - documentoId
+      - decision
+      additionalProperties: false
+    Decision:
+      type: object
+      properties:
+        resultado:
+          type: string
+          enum:
+          - APTO
+          - NO_APTO
+        causal:
+          type: string
+        fundamento:
+          type: string
+        ppp:
+          type: string
+          pattern: ^[0-9]+(\.[0-9]+)?$
+      required:
+      - resultado
+      additionalProperties: false
+    Bandeja:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              expedienteId:
+                type: string
+                format: uuid
+              estado:
+                type: string
+              recibidoEn:
+                type: string
+                format: date-time
+              version:
+                type: string
+              revisorId:
+                type: string
+                description: Disponible para el administrador cuando existe una asignación.
+            required:
+            - expedienteId
+            - estado
+            - recibidoEn
+            - version
+            additionalProperties: false
+        siguiente:
+          type: string
+      required:
+      - items
+      additionalProperties: false
+    Cierre:
+      type: object
+      properties:
+        entregaId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 0
+        inscritos:
+          type: integer
+          minimum: 0
+        aptos:
+          type: integer
+          minimum: 0
+        noAptos:
+          type: integer
+          minimum: 0
+        huella:
+          type: string
+      required:
+      - entregaId
+      - version
+      - inscritos
+      - aptos
+      - noAptos
+      - huella
+      additionalProperties: false
+    Perfil:
+      type: object
+      properties:
+        nombre:
+          type: string
+        documentoEnmascarado:
+          type: string
+        profesiones:
+          type: array
+          items:
+            type: string
+        maxBytesPPP:
+          type: integer
+          minimum: 0
+        maxBytesColegiatura:
+          type: integer
+          minimum: 0
+        avisoPrivacidad:
+          type: string
+        subsanacion:
+          $ref: '#/components/schemas/Periodo'
+        inscripcion:
+          $ref: '#/components/schemas/Periodo'
+      required:
+      - nombre
+      - documentoEnmascarado
+      - profesiones
+      - maxBytesPPP
+      - maxBytesColegiatura
+      - avisoPrivacidad
+      - inscripcion
+      - subsanacion
+      additionalProperties: false

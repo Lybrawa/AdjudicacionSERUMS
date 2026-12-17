@@ -19,6 +19,8 @@ import (
 	correccionpg "serums/backend/internal/correccion/postgres"
 	"serums/backend/internal/httpapi"
 	httpapipg "serums/backend/internal/httpapi/postgres"
+	inscripcioncu "serums/backend/internal/inscripcion/casosdeuso"
+	inscripcionpg "serums/backend/internal/inscripcion/postgres"
 	integridadcu "serums/backend/internal/integridad/casosdeuso"
 	integridadpg "serums/backend/internal/integridad/postgres"
 	ofertapg "serums/backend/internal/oferta/postgres"
@@ -38,7 +40,8 @@ type Dependencias struct {
 	// BFF es opcional: sin él, /auth/login y /auth/callback no se registran (pruebas).
 	BFF *accesoweb.BFF
 	// Extensiones registran rutas adicionales.
-	Extensiones []func(*httpapi.Servidor)
+	Extensiones           []func(*httpapi.Servidor)
+	DocumentosInscripcion *inscripcioncu.Documentos
 	// Firmante firma las filas públicas; nil: los cierres no se publican.
 	Firmante *publicacion.Firmante
 	// Publico es la copia pública contra la que se verifica; nil: solo contra lo guardado.
@@ -85,7 +88,18 @@ func NuevosServicios(d Dependencias) httpapi.Servicios {
 // encola su fila pública en la misma transacción (T122).
 func NuevoServidor(d Dependencias) (http.Handler, error) {
 	publicacionpg.Activar(d.Firmante)
-	return httpapi.NuevoServidor(httpapi.Dependencias{Config: d.Config, BFF: d.BFF, Extensiones: d.Extensiones,
+	extensiones := append([]func(*httpapi.Servidor){}, d.Extensiones...)
+	if d.BFF != nil {
+		extensiones = append(extensiones, func(s *httpapi.Servidor) {
+			httpapi.RegistrarAperturaInscripcion(s, inscripcioncu.Aperturas{Procesos: s.Dep.Servicios.Procesos, Verificador: s.Integridad, Repo: inscripcionpg.Aperturas{Pool: d.Pool}})
+			httpapi.RegistrarPostulantes(s, inscripcioncu.Postulantes{Repo: inscripcionpg.Postulantes{Pool: d.Pool, Cifrador: d.Cifrador}})
+			httpapi.RegistrarRevisionInscripcion(s, inscripcioncu.Revisores{Repo: inscripcionpg.Revisores{Pool: d.Pool}})
+			if d.DocumentosInscripcion != nil {
+				httpapi.RegistrarDocumentosInscripcion(s, *d.DocumentosInscripcion)
+			}
+		})
+	}
+	return httpapi.NuevoServidor(httpapi.Dependencias{Config: d.Config, BFF: d.BFF, Extensiones: extensiones,
 		Servicios: NuevosServicios(d)})
 }
 
@@ -93,6 +107,7 @@ func NuevoServidor(d Dependencias) (http.Handler, error) {
 func SegundoPlano(pool *pgxpool.Pool, sesiones *accesopg.Almacen) *httpapi.SegundoPlano {
 	return &httpapi.SegundoPlano{Tareas: []httpapi.Tarea{
 		{Nombre: "purgar-sesiones", Cada: 10 * time.Minute, Ejecutar: sesiones.Purgar},
+		{Nombre: "repartir-revision-inscripcion", Cada: 15 * time.Second, Ejecutar: inscripcionpg.Reparto{Pool: pool}.AtenderPendientes},
 		{Nombre: "purgar-idempotencia", Cada: time.Hour, Ejecutar: httpapipg.Idempotencia{Pool: pool}.Purgar},
 	}}
 }

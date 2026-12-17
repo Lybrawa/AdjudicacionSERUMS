@@ -5,7 +5,9 @@ import path from 'node:path';
 // fuera de Git).
 export const DATOS_E2E = path.resolve(import.meta.dirname, '../backend/testdata/generados/e2e');
 
-const WEB = process.env.WEB_URL ?? 'http://localhost:5173';
+const puertoWeb = process.env.E2E_WEB_PUERTO ?? '5173';
+export const API_E2E = `http://127.0.0.1:${process.env.E2E_PUERTO ?? '8080'}/api/v1`;
+export const WEB = process.env.WEB_URL ?? `http://localhost:${puertoWeb}`;
 
 /** Deja elegido el tema antes de cargar la página, como si el usuario lo hubiera elegido (R-14). */
 function conTema(tema: 'claro' | 'oscuro' | 'alto') {
@@ -60,16 +62,16 @@ export default defineConfig({
           command: 'go test ./tests/e2e -run TestServidorE2E -count=1 -timeout 0 -v',
           cwd: path.resolve(import.meta.dirname, '../backend'),
           env: { E2E_SERVIDOR: '1', E2E_DATOS: DATOS_E2E },
-          url: 'http://127.0.0.1:8080/api/v1/me',
+          url: `${API_E2E}/me`,
           timeout: 240_000,
-          reuseExistingServer: !process.env.CI,
+          reuseExistingServer: false,
           stdout: process.env.E2E_REGISTRO ? 'pipe' : 'ignore',
         },
         {
-          command: 'npm run dev -- --strictPort',
-          url: 'http://localhost:5173',
+          command: `npm run dev -- --strictPort --port ${puertoWeb}`,
+          url: WEB,
           timeout: 60_000,
-          reuseExistingServer: !process.env.CI,
+          reuseExistingServer: false,
         },
       ],
 });

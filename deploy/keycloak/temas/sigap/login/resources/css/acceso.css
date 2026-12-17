@@ -88,6 +88,14 @@ svg {
   overflow: hidden;
 }
 
+.fondo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--velo-foto);
+  pointer-events: none;
+}
+
 .video {
   width: 100%;
   height: 100%;
@@ -100,7 +108,7 @@ svg {
 }
 
 .cabecera,
-.centro,
+.zona,
 .aviso-prototipo {
   position: relative;
 }
@@ -223,24 +231,102 @@ svg {
   transform: none;
 }
 
-/* Panel de vidrio con el formulario. */
-.centro {
+/* Zona principal en dos columnas (como el prototipo): hero a la izquierda y panel de vidrio centrado a la derecha. */
+.zona {
   display: grid;
   flex: 1;
-  place-content: center;
-  padding: var(--e-5);
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+  gap: var(--e-6);
+  align-items: center;
+  width: 100%;
+  padding: var(--e-4) var(--e-6) var(--e-5);
+}
+
+.hero {
+  display: grid;
+  gap: var(--e-4);
+  align-self: end;
+  align-content: end;
+  justify-self: start;
+  max-width: 40rem;
+  padding-bottom: var(--e-4);
+  color: var(--sobre-foto);
+}
+
+:root[data-tema="alto"] .hero {
+  color: var(--texto);
+}
+
+.estado-hero {
+  display: inline-flex;
+  gap: var(--e-2);
+  align-items: center;
+  width: fit-content;
+  padding: var(--e-1) var(--e-3);
+  border: var(--b-fino) solid var(--chip-foto-borde);
+  border-radius: var(--r-pildora);
+  font-size: var(--f-xs);
+  font-weight: var(--peso-fuerte);
+  color: var(--sobre-foto);
+  background: var(--chip-foto);
+}
+
+:root[data-tema="alto"] .estado-hero {
+  border-color: var(--borde);
+  color: var(--texto);
+  background: var(--sup);
+}
+
+.estado-hero .punto {
+  width: var(--e-2);
+  height: var(--e-2);
+  border-radius: var(--r-pildora);
+  background: var(--exito);
+}
+
+.hero-titulo {
+  font-size: var(--f-grande);
+  font-weight: var(--peso-titulo);
+  line-height: var(--interlinea-saludo);
+  letter-spacing: var(--tracking-titulo);
+}
+
+.hero-tinte {
+  color: var(--celeste);
+}
+
+:root[data-tema="alto"] .hero-tinte {
+  color: var(--acento);
+}
+
+.col-acceso {
+  display: grid;
+  align-self: center;
+  justify-self: end;
+  width: 100%;
 }
 
 .panel {
   display: grid;
   gap: var(--e-4);
-  width: min(100%, 26rem);
+  width: 100%;
   padding: var(--e-6);
   border: var(--b-fino) solid var(--vidrio-borde);
   border-radius: var(--r-l);
-  background: var(--vidrio-acceso);
+  background: var(--vidrio);
   backdrop-filter: var(--vidrio-desenfoque);
   box-shadow: var(--sombra);
+}
+
+.cab-panel {
+  display: flex;
+  gap: var(--e-2);
+  justify-content: space-between;
+  padding-bottom: var(--e-3);
+  border-bottom: var(--b-fino) solid var(--borde);
+  font-size: var(--f-xs);
+  font-weight: var(--peso-fuerte);
+  color: var(--texto-2);
 }
 
 :root[data-tema="alto"] .panel,
@@ -302,6 +388,59 @@ svg {
 
 .control[aria-invalid="true"] {
   border-color: var(--error);
+}
+
+.con-boton {
+  position: relative;
+}
+
+.control-clave {
+  padding-right: calc(var(--toque) + var(--e-2));
+}
+
+.ver-clave {
+  position: absolute;
+  top: 50%;
+  right: var(--e-1);
+  display: inline-grid;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pildora);
+  color: var(--texto-2);
+  background: var(--transparente);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.ver-clave:hover {
+  color: var(--texto);
+  background: var(--fila-hover);
+}
+
+.ver-clave svg {
+  width: var(--icono);
+  height: var(--icono);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ver-clave[aria-pressed="true"] .icono-ojo,
+.ver-clave:not([aria-pressed="true"]) .icono-ojo-no {
+  display: none;
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  align-items: center;
+  justify-content: space-between;
 }
 
 .casilla {
@@ -408,10 +547,28 @@ svg {
   stroke-linecap: round;
 }
 
+/* Tableta angosta y celular: apila el hero arriba y el panel abajo sin desplazamiento lateral. */
+@media (width < 52rem) {
+  .zona {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e-4);
+    align-items: start;
+  }
+
+  .hero {
+    max-width: none;
+    padding-bottom: 0;
+  }
+
+  .hero-titulo {
+    font-size: var(--f-titulo);
+  }
+}
+
 /* Celular: la cabecera y el panel se ajustan a 320 px sin desplazamiento lateral. */
 @media (width < 30rem) {
   .cabecera,
-  .centro {
+  .zona {
     padding: var(--e-3);
   }
 
