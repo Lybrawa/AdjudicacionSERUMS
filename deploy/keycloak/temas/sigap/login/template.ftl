@@ -78,9 +78,16 @@
     </div>
   </header>
 
-  <main id="contenido" class="centro">
-    <section class="panel" aria-labelledby="titulo-acceso">
-      <h1 id="titulo-acceso"><#nested "header"></h1>
+  <main id="contenido" class="zona">
+    <section class="hero" aria-label="SIGAP">
+      <p class="estado-hero"><span class="punto" aria-hidden="true"></span>${msg("heroEstado")}</p>
+      <p class="hero-titulo">${msg("heroTituloLinea1")}<br><span class="hero-tinte">${msg("heroTituloLinea2")}</span></p>
+    </section>
+
+    <div class="col-acceso">
+      <section class="panel" aria-labelledby="titulo-acceso">
+        <div class="cab-panel"><span>${msg("accesoSeccion")}</span></div>
+        <h1 id="titulo-acceso"><#nested "header"></h1>
 
       <#if displayMessage && message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
         <div class="aviso" data-tono="<#if message.type = 'error'>error<#elseif message.type = 'success'>exito<#else>info</#if>" role="<#if message.type = 'error'>alert<#else>status</#if>">
@@ -110,7 +117,8 @@
       <#if displayInfo>
         <div class="info"><#nested "info"></div>
       </#if>
-    </section>
+      </section>
+    </div>
   </main>
 
   <p class="aviso-prototipo">
