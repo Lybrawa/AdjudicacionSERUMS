@@ -2,7 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as apiAdj from '../../src/api/adjudicacion';
+import * as apiMerito from '../../src/api/merito';
 import type { Usuario } from '../../src/api/consultas';
+import App from '../../src/app/App';
 import { rutasDeFuncionalidades } from '../../src/app/rutas';
 import { ActaSala } from '../../src/features/adjudicacion/ActaSala';
 import { ControlPosterior } from '../../src/features/adjudicacion/ControlPosterior';
@@ -101,5 +103,24 @@ describe('ControlPosterior', () => {
       </MemoryRouter>,
     );
     await waitFor(() => expect(screen.getByText('Acta pendiente')).toBeInTheDocument());
+  });
+
+  it('permite abrir /publico/salas y /publico/procesos/merito en App sin iniciar sesión', async () => {
+    vi.spyOn(apiAdj, 'obtenerEstadoSala').mockRejectedValue(new Error('Sala pública en vivo'));
+    render(
+      <MemoryRouter initialEntries={['/publico/salas/sala-pub']}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Sala pública en vivo')).toBeInTheDocument();
+
+    cleanup();
+    vi.spyOn(apiMerito, 'obtenerMeritoPublico').mockRejectedValue(new Error('Mérito público listo'));
+    render(
+      <MemoryRouter initialEntries={['/publico/procesos/proc-1/merito']}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Mérito público listo')).toBeInTheDocument();
   });
 });

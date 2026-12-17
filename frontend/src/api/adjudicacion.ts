@@ -192,7 +192,7 @@ export function suscribirSalaSSE(salaId: string, op: OpcionesSuscripcionSSE): ()
     }, intervalo);
   };
 
-  if (typeof EventSource === 'undefined') {
+  if (op.publica || typeof EventSource === 'undefined') {
     iniciarSondeo();
     return () => {
       cerrado = true;
@@ -200,10 +200,8 @@ export function suscribirSalaSSE(salaId: string, op: OpcionesSuscripcionSSE): ()
     };
   }
 
-  const ruta = op.publica
-    ? `${BASE_API}/publico/salas/${salaId}/eventos`
-    : `${BASE_API}/salas/${salaId}/eventos`;
-  fuente = new EventSource(ruta, { withCredentials: !op.publica });
+  const ruta = `${BASE_API}/salas/${salaId}/eventos`;
+  fuente = new EventSource(ruta, { withCredentials: true });
 
   fuente.onopen = () => {
     if (cerrado) return;
