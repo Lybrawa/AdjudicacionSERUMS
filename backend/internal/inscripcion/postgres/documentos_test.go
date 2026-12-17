@@ -6,7 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"os"
-	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,7 +20,7 @@ import (
 )
 
 type replicaDePrueba struct {
-	documental.AlmacenLocal
+	inscripcionpg.Copia
 	caida bool
 }
 
@@ -28,13 +28,13 @@ func (r *replicaDePrueba) Leer(ctx context.Context, id string) ([]byte, error) {
 	if r.caida {
 		return nil, errors.New("caída simulada de la réplica")
 	}
-	return r.AlmacenLocal.Leer(ctx, id)
+	return r.Copia.Leer(ctx, id)
 }
 func (r *replicaDePrueba) Poner(ctx context.Context, id string, b []byte) error {
 	if r.caida {
 		return errors.New("caída simulada de la réplica")
 	}
-	return r.AlmacenLocal.Poner(ctx, id, b)
+	return r.Copia.Poner(ctx, id, b)
 }
 
 func TestPDFDosCopiasYCargoUnico(t *testing.T) {
@@ -52,6 +52,17 @@ func TestPDFDosCopiasYCargoUnico(t *testing.T) {
 	cif := testutil.Cifrador(t)
 	repo := inscripcionpg.Postulantes{Pool: b.API, Cifrador: cif}
 	postulantes := casosdeuso.Postulantes{Repo: repo}
+	cancelado, cancelar := context.WithCancel(ctx)
+	cancelar()
+	if _, err := repo.MisProcesos(cancelado, "titular.prueba"); err == nil {
+		t.Fatal("la consulta cancelada debe fallar")
+	}
+	if ps, e := repo.MisProcesos(ctx, "titular.prueba"); e != nil || len(ps) != 1 || ps[0].ID != id {
+		t.Fatalf("proceso del titular: %v %v", ps, e)
+	}
+	if ps, e := repo.MisProcesos(ctx, "otro"); e != nil || len(ps) != 0 || ps == nil {
+		t.Fatalf("lista de otro postulante: %v %v", ps, e)
+	}
 	perfil, err := postulantes.Perfil(ctx, id, "titular.prueba")
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +72,7 @@ func TestPDFDosCopiasYCargoUnico(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	principal, err := documental.NuevoAlmacenLocal(t.TempDir())
+	primera, err := documental.NuevoAlmacenLocal(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +80,21 @@ func TestPDFDosCopiasYCargoUnico(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	replica := &replicaDePrueba{AlmacenLocal: segunda}
+	principal, replica := &replicaDePrueba{Copia: primera}, &replicaDePrueba{Copia: segunda}
+	var escaner antivirus.Escaner = &antivirus.Simulado{}
+	real := os.Getenv("INSCRIPCION_PROBAR_FLUJO_REAL") == "1"
+	if real {
+		destino := func(nombre string) inscripcionpg.Copia {
+			leer := func(k string) string { return os.Getenv("INSCRIPCION_" + nombre + "_" + k) }
+			s, err := documental.NuevoAlmacenS3(documental.ConfigS3{Endpoint: leer("ENDPOINT"), Region: leer("REGION"), Bucket: leer("BUCKET"), AccessKeyID: leer("ACCESS_KEY_ID"), SecretAccessKey: leer("SECRET_ACCESS_KEY"), Prefijo: strings.Trim(leer("PREFIJO")+"/qa003", "/")})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return s
+		}
+		principal.Copia, replica.Copia = destino("R2"), destino("B2")
+		escaner = antivirus.ClamAV{Direccion: os.Getenv("CLAMAV_PRUEBA")}
+	}
 	firma, err := documental.NuevoFirmante(base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	if err != nil {
 		t.Fatal(err)
@@ -83,12 +108,22 @@ func TestPDFDosCopiasYCargoUnico(t *testing.T) {
 	}
 	servicio := casosdeuso.Documentos{
 		Repo:    inscripcionpg.Documentos{Pool: b.API, Cifrador: cif, Principal: principal, Replica: replica, Firma: firma, SimularVerificacion: true},
-		Escaner: &antivirus.Simulado{}, ValidarPDF: documental.ValidarPDF,
+		Escaner: escaner, ValidarPDF: documental.ValidarPDF,
 	}
 	a := casosdeuso.AccionExpediente{Proceso: id, Expediente: exp.ID, Version: exp.Version, Clave: "colegiatura",
 		Actor: auditoria.Entrada{Usuario: "titular.prueba", Rol: "postulante", Accion: "ADJUNTAR_PDF_INSCRIPCION", ElementoTipo: "expediente", ElementoID: exp.ID}}
 	if _, _, err := servicio.Adjuntar(ctx, a, casosdeuso.Colegiatura, bytes.NewBufferString("%PDF-sin-estructura")); err == nil {
 		t.Fatal("aceptó un archivo malformado")
+	}
+	if real {
+		fin := bytes.LastIndex(ejemplo, []byte("startxref"))
+		if fin < 0 {
+			t.Fatal("sin startxref")
+		}
+		ejemplo = bytes.Join([][]byte{ejemplo[:fin], bytes.Repeat([]byte(" "), casosdeuso.MaximoPDFDemo-len(ejemplo)), ejemplo[fin:]}, nil)
+		if _, _, err := servicio.Adjuntar(ctx, a, casosdeuso.Colegiatura, bytes.NewReader(append(ejemplo, ' '))); err == nil {
+			t.Fatal("aceptó más de 1 MB")
+		}
 	}
 	replica.caida = true
 	_, _, err = servicio.Adjuntar(ctx, a, casosdeuso.Colegiatura, bytes.NewReader(ejemplo))
@@ -100,9 +135,9 @@ func TestPDFDosCopiasYCargoUnico(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cifrado, err := os.ReadFile(filepath.Join(principal.Directorio(), p1.ID+".bin"))
+	cifrado, err := principal.Leer(ctx, p1.ID)
 	if err != nil || bytes.Contains(cifrado, []byte("%PDF-")) {
-		t.Fatalf("PDF local sin cifrar o ausente: %v", err)
+		t.Fatalf("PDF sin cifrar o ausente: %v", err)
 	}
 	a.Version, a.Clave = v1, "ppp"
 	p2, v2, err := servicio.Adjuntar(ctx, a, casosdeuso.PPP, bytes.NewReader(ejemplo))
@@ -154,6 +189,16 @@ func TestPDFDosCopiasYCargoUnico(t *testing.T) {
 	pdf, err := servicio.Repo.Cargo(ctx, a, r.ID)
 	if err != nil || documental.ValidarPDF(ctx, pdf) != nil {
 		t.Fatalf("cargo ilegible: %v", err)
+	}
+	for nombre, caida := range map[string]*replicaDePrueba{"principal": principal, "replica": replica} {
+		caida.caida = true
+		inicio := time.Now()
+		dato, err := servicio.Repo.(inscripcionpg.Documentos).Archivo(ctx, a, p1.ID, true, false)
+		caida.caida = false
+		if err != nil || !bytes.Equal(dato, ejemplo) {
+			t.Fatalf("lectura sin %s: %v", nombre, err)
+		}
+		t.Logf("lectura sin %s en %s, %d bytes, objetos %s y %s", nombre, time.Since(inicio), len(dato), p1.ID, p2.ID)
 	}
 	probarSubsanacionYCierre(t, b, servicio, repo, a, r, ejemplo)
 	a.Actor.Usuario = "otra.prueba"

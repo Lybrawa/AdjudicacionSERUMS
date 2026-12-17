@@ -28,13 +28,13 @@ func (s sesionesMock) Obtener(_ context.Context, id string) (*acceso.Sesion, err
 func (s sesionesMock) Crear(context.Context, acceso.Sesion, []byte, time.Duration) (string, *acceso.Sesion, error) {
 	return "", nil, nil
 }
-func (s sesionesMock) Borrar(context.Context, string) error                       { return nil }
+func (s sesionesMock) Borrar(context.Context, string) error                        { return nil }
 func (s sesionesMock) GuardarInicio(context.Context, string, string, string) error { return nil }
 func (s sesionesMock) TomarInicio(context.Context, string) (string, string, bool, error) {
 	return "", "", false, nil
 }
-func (s sesionesMock) Auditar(context.Context, auditoria.Entrada) error        { return nil }
-func (s sesionesMock) AlCerrarSesion(func(context.Context, []byte))             {}
+func (s sesionesMock) Auditar(context.Context, auditoria.Entrada) error { return nil }
+func (s sesionesMock) AlCerrarSesion(func(context.Context, []byte))     {}
 
 type idemMock struct{}
 
@@ -86,6 +86,9 @@ type postulanteMock struct {
 	borrador casosdeuso.Borrador
 }
 
+func (p *postulanteMock) MisProcesos(context.Context, string) ([]casosdeuso.ProcesoParaRevision, error) {
+	return []casosdeuso.ProcesoParaRevision{}, p.err
+}
 func (p *postulanteMock) Perfil(context.Context, string, string) (casosdeuso.Perfil, error) {
 	if p.err != nil {
 		return casosdeuso.Perfil{}, p.err
@@ -279,6 +282,9 @@ func TestRutasHTTPInscripcion003(t *testing.T) {
 	apRepo.err = nil
 
 	// 2. Postulante: perfil, borrador GET/PUT + errores
+	if w := pedir("GET", "/inscripcion/mis-procesos", "s-post", "", "", ""); w.Code != 200 {
+		t.Fatal(w.Code)
+	}
 	if w := pedir("GET", "/procesos/"+pid+"/inscripcion/perfil", "s-post", "", "", ""); w.Code != 200 {
 		t.Fatalf("GET perfil: %d", w.Code)
 	}
@@ -295,6 +301,9 @@ func TestRutasHTTPInscripcion003(t *testing.T) {
 		t.Fatalf("PUT borrador ok: %d %s", w.Code, w.Body.String())
 	}
 	postRepo.err = casosdeuso.SinBorrador()
+	if w := pedir("GET", "/inscripcion/mis-procesos", "s-post", "", "", ""); w.Code != 404 {
+		t.Fatal(w.Code)
+	}
 	if w := pedir("GET", "/procesos/"+pid+"/inscripcion/perfil", "s-post", "", "", ""); w.Code != 404 {
 		t.Fatalf("GET perfil err: %d", w.Code)
 	}

@@ -47,6 +47,7 @@ type Borrador struct {
 }
 
 type RepositorioPostulante interface {
+	MisProcesos(context.Context, string) ([]ProcesoParaRevision, error)
 	Perfil(context.Context, string, string) (Perfil, error)
 	Borrador(context.Context, string, string) (Borrador, error)
 	Guardar(context.Context, string, string, Datos, int, string) (Borrador, error)

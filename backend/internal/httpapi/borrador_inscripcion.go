@@ -10,6 +10,15 @@ import (
 )
 
 func RegistrarPostulantes(s *Servidor, postulantes casosdeuso.Postulantes) {
+	s.Ruta("GET /inscripcion/mis-procesos", acceso.AccionBorradorInscripcion, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		lista, err := postulantes.Repo.MisProcesos(r.Context(), usuarioDeSesion(r))
+		if err != nil {
+			responderBorradorError(s, w, r, err)
+			return
+		}
+		EscribirJSON(w, http.StatusOK, lista)
+	})
 	const perfil = "/procesos/{procesoId}/inscripcion/perfil"
 	const expediente = "/procesos/{procesoId}/mi-expediente"
 	s.Ruta("GET "+perfil, acceso.AccionBorradorInscripcion, func(w http.ResponseWriter, r *http.Request) {

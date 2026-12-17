@@ -2,11 +2,9 @@ import { expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATOS_E2E } from '../../playwright.config';
+import { API_E2E as API, DATOS_E2E, WEB } from '../../playwright.config';
 
-const API = 'http://127.0.0.1:8080/api/v1';
-/** Web bajo prueba: la misma que usa playwright.config.ts. */
-const WEB = process.env.WEB_URL ?? 'http://localhost:5173';
+
 
 /** Inicia la sesión del usuario de prueba en el navegador (reemplaza el inicio con Keycloak). */
 export async function entrarComo(page: Page, usuario: string) {
@@ -114,7 +112,7 @@ function horaLima(iso: string): string {
 
 /** Llena el formulario de configuración con proceso.ConfiguracionDeEjemplo (reglas y cronograma). */
 export async function llenarConfiguracion(page: Page) {
-  const ejemplo = (await (await page.request.get('http://127.0.0.1:8080/api/v1/e2e/configuracion-ejemplo')).json()) as {
+  const ejemplo = (await (await page.request.get(`${API}/e2e/configuracion-ejemplo`)).json()) as {
     reglas: Regla[];
     cronograma: Hito[];
   };

@@ -454,6 +454,24 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+  /inscripcion/mis-procesos:
+    get:
+      operationId: listarProcesosPostulante
+      x-roles:
+      - postulante
+      responses:
+        '200':
+          description: Procesos abiertos con el titular en el padrón aprobado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, nombre]
+                  properties:
+                    id: {type: string, format: uuid}
+                    nombre: {type: string}
   /inscripcion/revision/mis-procesos:
     get:
       operationId: listarProcesosAsignados

@@ -23,6 +23,19 @@ type Postulantes struct {
 	Cifrador *plataforma.Cifrador
 }
 
+func (a Postulantes) MisProcesos(ctx context.Context, usuario string) ([]casosdeuso.ProcesoParaRevision, error) {
+	rows, err := a.Pool.Query(ctx, `SELECT DISTINCT p.id,concat(p.anio,'-',p.periodo) AS nombre
+ FROM apertura_inscripcion a JOIN proceso p ON p.id=a.proceso_id
+ JOIN padron_version v ON v.id=a.padron_id
+ JOIN identidad_postulante t ON t.usuario=$1
+ JOIN postulante_habilitado h ON h.carga_id=v.carga_a_id AND h.tipo_documento=t.tipo_documento
+ AND h.numero_documento=t.numero_documento ORDER BY nombre DESC,p.id`, usuario)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[casosdeuso.ProcesoParaRevision])
+}
+
 func (a Postulantes) Perfil(ctx context.Context, id, usuario string) (casosdeuso.Perfil, error) {
 	return perfilPostulante(ctx, a.Pool, id, usuario)
 }

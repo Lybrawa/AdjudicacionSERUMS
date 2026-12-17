@@ -41,18 +41,19 @@ const estados: Record<string, string> = {
 const tituloPDF = (tipo: ArchivoInscripcion['tipo']) => tipo === 'PPP' ? 'Constancia de PPP' : 'Constancia de colegiatura';
 const claveBandeja = (p: string) => ['revision-inscripcion', p] as const;
 
-export function ElegirProcesoRevision({ admin = false }: { admin?: boolean }) {
-  const q = useConsulta<{ id: string; nombre: string }[]>(['mis-procesos-revision'], admin ? null : '/inscripcion/revision/mis-procesos');
+export function ElegirProcesoRevision({ admin = false, postulante = false }: { admin?: boolean; postulante?: boolean }) {
+  const ruta = postulante ? '/inscripcion/mis-procesos' : '/inscripcion/revision/mis-procesos';
+  const q = useConsulta<{ id: string; nombre: string }[]>([ruta], admin ? null : ruta);
   if (admin) return <BotonEnlace a="/procesos">Ver procesos</BotonEnlace>;
   if (q.isPending) return <Estado tipo="cargando" mensaje="Consultando sus procesos…" />;
   if (q.error) return <MensajeProblema error={q.error} />;
   return (
-    <Tarjeta titulo="Revisión documental" vidrio>
+    <Tarjeta titulo={postulante ? 'Mis inscripciones' : 'Revisión documental'} vidrio>
       <div className="pila">
-        {q.data.length === 0 && <Estado tipo="vacio" mensaje="Aún no tiene expedientes asignados." />}
+        {q.data.length === 0 && <Estado tipo="vacio" mensaje={postulante ? 'Aún no tiene procesos disponibles para inscribirse.' : 'Aún no tiene expedientes asignados.'} />}
         {q.data.map((p) => (
           <div key={p.id}>
-            <BotonEnlace a={'/revision-inscripcion/' + p.id}>Revisar SERUMS {p.nombre}</BotonEnlace>
+            <BotonEnlace a={(postulante ? '/inscripcion/' : '/revision-inscripcion/') + p.id}>{postulante ? 'Ver inscripción' : 'Revisar'} SERUMS {p.nombre}</BotonEnlace>
           </div>
         ))}
         <div><Boton variante="secundario" disabled={q.isFetching} onClick={() => { void q.refetch(); }}>Actualizar procesos</Boton></div>

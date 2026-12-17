@@ -13,6 +13,7 @@ import { SeccionPorProceso } from './SeccionPorProceso';
 
 /** Cada funcionalidad agrega aquí sus rutas; `/tablero` es el inicio del personal (FR-012). */
 export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
+  const postulante = usuario.roles.some((rol) => String(rol) === 'postulante');
   const revisor = usuario.roles.some((rol) => String(rol) === 'revisor');
   const administrador = usuario.roles.includes('administrador_funcional');
   return [
@@ -20,10 +21,10 @@ export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
       <Route key="elegir-proceso-revision" path="revision-inscripcion" element={<ElegirProcesoRevision admin={administrador && !revisor} />} />,
       <Route key="revision-inscripcion" path="revision-inscripcion/:procesoId" element={<Revision admin={administrador && !revisor} />} />,
     ] : []),
-    ...(usuario.roles.some((rol) => String(rol) === 'postulante')
+    ...(postulante
       ? [<Route key="borrador-inscripcion" path="inscripcion/:procesoId" element={<BorradorInscripcion />} />]
       : []),
-    <Route key="tablero" path="tablero" element={revisor && !administrador ? <ElegirProcesoRevision /> : <Tablero usuario={usuario} />} />,
+    <Route key="tablero" path="tablero" element={revisor && !administrador ? <ElegirProcesoRevision /> : postulante && !administrador ? <ElegirProcesoRevision postulante /> : <Tablero usuario={usuario} />} />,
     <Route key="procesos" path="procesos" element={<ListaProcesos usuario={usuario} />} />,
     <Route key="proceso" path="procesos/:procesoId" element={<DetalleProceso usuario={usuario} />} />,
     <Route key="proceso-paso" path="procesos/:procesoId/paso/:n" element={<DetalleProceso usuario={usuario} />} />,

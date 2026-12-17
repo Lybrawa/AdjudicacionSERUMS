@@ -189,6 +189,15 @@ test('BorradorInscripcion muestra observaciones con ventana, dictamen Apto/No ap
   expect(await screen.findByText(/Venció el plazo sin subsanación/)).toBeInTheDocument();
 });
 
+test('el postulante entra al proceso de su padrón desde el tablero', async () => {
+  vi.stubGlobal('fetch', vi.fn((url: string) => {
+    expect(url).toMatch(/\/inscripcion\/mis-procesos$/);
+    return Promise.resolve(Response.json([{ id: 'p1', nombre: '2026-II' }]));
+  }));
+  conCliente(<MemoryRouter><ElegirProcesoRevision postulante /></MemoryRouter>);
+  expect(await screen.findByText('Ver inscripción SERUMS 2026-II')).toHaveAttribute('href', '/inscripcion/p1');
+});
+
 test('ElegirProcesoRevision y Revision admin permiten filtrar, paginar y reasignar', async () => {
   vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
     if (url.endsWith('/mis-procesos')) {

@@ -65,8 +65,8 @@ func TestRecepcionValidacionesArchivoAntivirusYConfirmacion(t *testing.T) {
 	repo := &repoDocumentalFalso{}
 	escaner := &escanerFalso{}
 	svc := Documentos{
-		Repo:       repo,
-		Escaner:    escaner,
+		Repo:    repo,
+		Escaner: escaner,
 		ValidarPDF: func(_ context.Context, b []byte) error {
 			if !bytes.HasPrefix(b, []byte("%PDF-1.7")) {
 				return errors.New("pdf inválido")
@@ -244,6 +244,9 @@ func (r repoAperturaFalso) Abrir(_ context.Context, id string, v int, _ auditori
 
 type repoPostulanteFalso struct{ err error }
 
+func (r repoPostulanteFalso) MisProcesos(context.Context, string) ([]ProcesoParaRevision, error) {
+	return nil, nil
+}
 func (r repoPostulanteFalso) Perfil(context.Context, string, string) (Perfil, error) {
 	return Perfil{Nombre: "Ana"}, r.err
 }

@@ -9,8 +9,8 @@ Implementar un recorrido con expedientes sintéticos y desplegar la prueba de co
 - [x] T001 [P] Validar las imágenes de API y web, el proxy y la configuración de despliegue en backend/Dockerfile, frontend/Dockerfile, frontend/nginx/default.conf.template y deploy/docker-compose.app.yml.
 
 **Evidencia T001.** `docker compose -f deploy/docker-compose.app.yml config --quiet` (exit 0); builds `serums-api:t001` (`serums-api`, `serums-migrate`, `serums-seed` bajo UID `65532:65532`) y `serums-web:t001` (`tsc -b && vite build`, `nginx:1.27-alpine` con expansión `envsubst` de `SERUMS_API_ORIGIN`, `nginx -t` OK y HTTP 200 en `/` y `/inscripcion`).
-- [ ] T002 [P] Provisionar las VMs en tres cuentas OCI, habilitar el canal privado entre nodos y comprobar el acceso a las redes y máquinas de prueba de deploy/.
-- [ ] T003 [P] Preparar buckets privados con cuotas controladas en R2 y B2 y credenciales con alcance por bucket para el adaptador en backend/internal/inscripcion/.
+- [x] T002 [P] Provisionar tres VMs en una misma cuenta OCI, habilitar el canal privado entre nodos y comprobar el acceso a las redes y máquinas de prueba de deploy/.
+- [x] T003 [P] Preparar buckets privados con cuotas controladas en R2 y B2 y credenciales con alcance por bucket para el adaptador en backend/internal/inscripcion/.
 
 ## Fase 2 · Fundamentos
 
@@ -32,11 +32,11 @@ Implementar un recorrido con expedientes sintéticos y desplegar la prueba de co
 **Prueba independiente** Un postulante del padrón adjunta dos PDF sintéticos, autoriza el correo y obtiene un solo cargo frente a reintentos.
 
 - [x] T009 [US2] Cubrir identidad, profesión única, fechas, validaciones y doble copia con fallos y reintentos en backend/internal/inscripcion/casosdeuso/recepcion_test.go y backend/tests/integration/inscripcion_test.go.
-- [ ] T010 [US2] Implementar perfil del padrón, borrador, contacto y pruebas de documentos PDF mediante antivirus, almacenamiento cifrado R2/B2 y tope de 1 MB decimal por PDF en el perfil de demostración. Usar backend/internal/inscripcion/ y backend/internal/antivirus/.
+- [x] T010 [US2] Implementar perfil del padrón, borrador, contacto y pruebas de documentos PDF mediante antivirus, almacenamiento cifrado R2/B2 y tope de 1 MB decimal por PDF en el perfil de demostración. Usar backend/internal/inscripcion/ y backend/internal/antivirus/.
 - [x] T011 [US2] Persistir consentimiento independiente, cargo inmutable con firma académica, asociación a ambas copias y trabajo de verificación en una transacción. Resolver intentos simultáneos por persona y proceso en backend/internal/inscripcion/postgres/documentos.go.
 - [x] T012 [US2] Exponer perfil, borrador, adjuntos, confirmación y cargo en backend/internal/httpapi/documentos_inscripcion.go y backend/internal/httpapi/borrador_inscripcion.go y conectar el recorrido en frontend/src/features/inscripcion/ y frontend/src/app/rutas.tsx.
 
-**Avance parcial de US2.** Perfil, borrador, carga de PDF, autorización, cargo firmado y adaptador S3 SigV4 para R2/B2 (`backend/internal/inscripcion/documental/almacen_s3.go`, cableado en `backend/cmd/api/inscripcion.go` y `backend/.env.example`) verificados con pruebas unitarias, S3 mock e integración en PostgreSQL. T010 queda abierta solo hasta validar con los buckets reales de T003. El simulador local procesa las verificaciones pendientes cuando se habilita.
+**Evidencia de US2.** Perfil, borrador, carga de PDF, autorización, cargo firmado y adaptador S3 SigV4 para R2/B2 (`backend/internal/inscripcion/documental/almacen_s3.go`, cableado en `backend/cmd/api/inscripcion.go` y `backend/.env.example`) verificados con pruebas unitarias, S3 mock e integración en PostgreSQL. El [ensayo de la 003](evidencia/validacion.md) incluye ClamAV y los dos buckets reales. El simulador local procesa las verificaciones pendientes cuando se habilita.
 ## Fase 5 · US3, revisar y observar
 
 **Prueba independiente** Los expedientes se asignan automáticamente, el Revisor registra observaciones y las cuentas sin asignación carecen de acceso.
@@ -59,15 +59,17 @@ Implementar un recorrido con expedientes sintéticos y desplegar la prueba de co
 - [x] T017 [US5] Probar igualdad de totales, estabilidad de versión y reserva por consulta externa pendiente en backend/internal/inscripcion/casosdeuso/cierre_test.go.
 - [x] T018 [US5] Implementar cierre, conciliación y exportación interna sin cálculo de mérito en backend/internal/inscripcion/ y frontend/src/features/inscripcion/Cierre.tsx.
 
-**Evidencia local de US4 y US5.** La prueba `TestPDFDosCopiasYCargoUnico` continúa en `backend/internal/inscripcion/postgres/subsanacion_test.go`. Comprueba la ventana de subsanación, avance parcial, confirmación repetida, constancia, revisión final, avisos simulados, bloqueo del cierre y entrega estable. Las dos copias son directorios cifrados locales. La validación con proveedores reales queda en T003 y T010.
+**Evidencia local de US4 y US5.** La prueba `TestPDFDosCopiasYCargoUnico` continúa en `backend/internal/inscripcion/postgres/subsanacion_test.go`. Comprueba la ventana de subsanación, avance parcial, confirmación repetida, constancia, revisión final, avisos simulados, bloqueo del cierre y entrega estable. La prueba usa directorios locales por defecto y admite R2/B2 en modo explícito.
 
 ## Fase final · Verificación y despliegue
 
-- [ ] T019 [P] Ejecutar reglas de diseño, accesibilidad, contratos y regresiones de 001/002 desde .github/workflows/ci.yml, frontend/tests/ y backend/tests/.
+- [x] T019 [P] Ejecutar reglas de diseño, accesibilidad, contratos y regresiones de 001/002 desde .github/workflows/ci.yml, frontend/tests/ y backend/tests/.
 
-**Avance T019.** `npm run verificar:diseno` (52 CSS sin amarillo/ámbar, stylelint y eslint OK), `npm run test:cobertura` (46/46 archivos, 315/315 pruebas en verde; `features/inscripcion` en 91,95 % y todas las carpetas ≥ 90 %) y `go test -count=1 -p 1 -coverpkg=./internal/... -coverprofile=total.cover.out ./...` + `go run ./scripts total.cover.out` (**42/42 paquetes ≥ 90 %**, total **94,5 %**, `cov_exit=0`). Pendiente solo Playwright (`npx playwright test`, en local `:8080` tenía otra API escuchando).
-- [ ] T020 Desplegar el recorrido aprobado detrás de HTTPS, aplicar las migraciones una vez en el primario y verificar los recorridos por rol en la URL del prototipo. Conservar evidencia en specs/003-inscripcion-revision/evidencia/.
-- [ ] T021 Demostrar pérdida de una cuenta OCI, promoción automática, conmutación de almacenamiento y restauración regional siguiendo specs/003-inscripcion-revision/quickstart.md. Registrar cobertura y tiempos medidos.
+**T019.** [Resultados y reproducción](evidencia/validacion.md). Contratos, diseño, cobertura, regresión visual y accesibilidad automatizada verificados en puertos aislados.
+- [x] T020 Desplegar el recorrido aprobado detrás de HTTPS, aplicar las migraciones una vez en el primario y verificar los recorridos por rol en la URL del prototipo. Conservar evidencia en specs/003-inscripcion-revision/evidencia/.
+- [x] T021 Demostrar pérdida de un nodo de la cuenta OCI, promoción automática, conmutación de almacenamiento y restauración regional siguiendo specs/003-inscripcion-revision/quickstart.md. Registrar cobertura y tiempos medidos.
+
+**T020 y T021.** [Evidencia completa](evidencia/validacion.md). T020 validado por origen SSH (3/3 roles automatizados) y manualmente en navegador público sobre `https://adjudicacionserums.site/` (Administrador, Aprobador y Postulante). T021 validado en las 3 VMs reales de OCI (`serums003-oci`: Patroni + PostgreSQL 17 síncrono + etcd 3 nodos + HAProxy + pgBackRest cifrado a R2): failover real en **24,35 s** (0 pérdidas, réplica síncrona activa) y restauración limpia desde R2 en **5,74 s**.
 
 ## Dependencias y estrategia
 

@@ -72,8 +72,8 @@ func TestCoberturaBordesRevisionReasignacionYCierre(t *testing.T) {
 
 	loc1, _ := documental.NuevoAlmacenLocal(t.TempDir())
 	loc2, _ := documental.NuevoAlmacenLocal(t.TempDir())
-	p1 := &replicaDePrueba{AlmacenLocal: loc1}
-	p2 := &replicaDePrueba{AlmacenLocal: loc2}
+	p1 := &replicaDePrueba{Copia: loc1}
+	p2 := &replicaDePrueba{Copia: loc2}
 	firma, _ := documental.NuevoFirmante(base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	pdf, _ := firma.Cargo("m", pid, exp.ID, perfil.Profesiones[0], "a", "b", time.Now().UTC())
 	docsRepo := inscripcionpg.Documentos{Pool: b.API, Cifrador: cif, Principal: p1, Replica: p2, Firma: firma, SimularVerificacion: true}

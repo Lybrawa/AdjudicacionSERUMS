@@ -86,7 +86,7 @@ test('4. admin1 sube la oferta con errores: nada se incorpora y el reporte trae 
   await expect(resultado.getByRole('alert')).toContainText('No se incorporó ninguna fila');
   await sinViolaciones(page, 'resultado de una carga con errores');
   const href = await resultado.getByRole('link', { name: /reporte de errores/ }).getAttribute('href');
-  const reporte = await (await page.request.get(`${process.env.WEB_URL ?? 'http://localhost:5173'}${href}`)).text();
+  const reporte = await (await page.request.get(`${new URL(page.url()).origin}${href}`)).text();
   // El reporte (fila, columna, valor, motivo) trae exactamente los errores sembrados.
   const lineas = reporte.replace(/^\uFEFF/, '').trim().split(/\r?\n/).slice(1);
   const sembrados = esperado().errores_oferta;

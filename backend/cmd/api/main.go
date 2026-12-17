@@ -56,7 +56,8 @@ func ejecutar() error {
 
 	almacen := accesopg.NuevoAlmacen(pool, cif)
 	bff, err := accesoweb.NuevoBFF(ctx, accesoweb.ConfigBFF{
-		Emisor: cfg.OIDCEmisor, ClienteID: cfg.OIDCClienteID, Secreto: cfg.OIDCSecreto,
+		PuertoKeycloakLocal: os.Getenv("OIDC_LOCAL_PORT"),
+		Emisor:              cfg.OIDCEmisor, ClienteID: cfg.OIDCClienteID, Secreto: cfg.OIDCSecreto,
 		URLRetorno: cfg.OIDCRetorno, URLWeb: cfg.WebURL, DuracionSesion: 8 * time.Hour,
 	}, almacen)
 	if err != nil {
