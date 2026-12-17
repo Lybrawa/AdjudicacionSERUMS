@@ -29,7 +29,6 @@ describe('secciones.ts (FR-010, US2-6)', () => {
       'procesos',
       'oferta',
       'padron',
-      'merito',
       'cargas',
       'correcciones',
       'avisos',
@@ -40,13 +39,12 @@ describe('secciones.ts (FR-010, US2-6)', () => {
       'procesos',
       'oferta',
       'padron',
-      'merito',
       'correcciones',
       'avisos',
       'auditoria',
     ]);
     expect(claves(['institucion_ofertante'])).toEqual(['inicio', 'oferta', 'cargas']);
-    expect(claves(['auditor'])).toEqual(['inicio', 'procesos', 'merito', 'avisos', 'auditoria']);
+    expect(claves(['auditor'])).toEqual(['inicio', 'procesos', 'avisos', 'auditoria']);
     expect(claves(['revisor'])).toEqual(['inicio']);
     expect(claves(['postulante'])).toEqual(['inicio', 'merito']);
     expect(claves(['comite_central'])).toEqual(['inicio', 'procesos', 'merito']);

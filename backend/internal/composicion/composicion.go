@@ -91,14 +91,12 @@ func NuevosServicios(d Dependencias) httpapi.Servicios {
 func NuevoServidor(d Dependencias) (http.Handler, error) {
 	publicacionpg.Activar(d.Firmante)
 	extensiones := append([]func(*httpapi.Servidor){}, d.Extensiones...)
-	extensiones = append(extensiones, func(s *httpapi.Servidor) {
-		httpapi.RegistrarMerito(s, meritocu.Servicio{Almacen: meritopg.Almacen{Pool: d.Pool}})
-	})
 	if d.BFF != nil {
 		extensiones = append(extensiones, func(s *httpapi.Servidor) {
 			httpapi.RegistrarAperturaInscripcion(s, inscripcioncu.Aperturas{Procesos: s.Dep.Servicios.Procesos, Verificador: s.Integridad, Repo: inscripcionpg.Aperturas{Pool: d.Pool}})
 			httpapi.RegistrarPostulantes(s, inscripcioncu.Postulantes{Repo: inscripcionpg.Postulantes{Pool: d.Pool, Cifrador: d.Cifrador}})
 			httpapi.RegistrarRevisionInscripcion(s, inscripcioncu.Revisores{Repo: inscripcionpg.Revisores{Pool: d.Pool}})
+			httpapi.RegistrarMerito(s, meritocu.Servicio{Almacen: meritopg.Almacen{Pool: d.Pool}})
 			if d.DocumentosInscripcion != nil {
 				httpapi.RegistrarDocumentosInscripcion(s, *d.DocumentosInscripcion)
 			}

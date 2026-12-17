@@ -30,7 +30,7 @@ export const SECCIONES: readonly Seccion[] = [
   { clave: 'procesos', nombre: 'Procesos', icono: 'procesos', ruta: '/procesos', roles: [ADMIN, DIGEP, AUDITOR, COMITE, VEEDOR] },
   { clave: 'oferta', nombre: 'Oferta de plazas', icono: 'oferta', ruta: '/oferta', roles: [ADMIN, DIGEP, INSTITUCION], ancla: 'paso/2' },
   { clave: 'padron', nombre: 'Padrón', icono: 'padron', ruta: '/padron', roles: [ADMIN, DIGEP], ancla: 'paso/4' },
-  { clave: 'merito', nombre: 'Orden de mérito', icono: 'procesos', ruta: '/merito', roles: [ADMIN, DIGEP, COMITE, AUDITOR, VEEDOR, POSTULANTE] },
+  { clave: 'merito', nombre: 'Orden de mérito', icono: 'procesos', ruta: '/merito', roles: [POSTULANTE, COMITE, VEEDOR] },
   { clave: 'cargas', nombre: 'Cargas', icono: 'cargas', ruta: '/cargas', roles: [ADMIN, INSTITUCION], ancla: 'archivos' },
   { clave: 'correcciones', nombre: 'Correcciones', icono: 'correcciones', ruta: '/correcciones', roles: [ADMIN, DIGEP], ancla: 'correccion' },
   { clave: 'avisos', nombre: 'Avisos de integridad', icono: 'avisos', ruta: '/avisos', roles: [ADMIN, DIGEP, AUDITOR] },
