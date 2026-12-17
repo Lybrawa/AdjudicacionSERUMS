@@ -1,0 +1,24 @@
+
+=== SERUMS k6 · escenario humo · https://adjudicacionserums.site ===
+peticiones            51 (1.58/s)
+iteraciones           10
+usuarios máx          1
+errores HTTP          0.000 %
+checks aprobados      100.000 %
+reto Cloudflare       0.00 %
+aciertos de caché     8
+duración (todas)             avg 264.5 ms | p90 378.7 ms | p95 384.0 ms | p99 409.7 ms | max 433.0 ms
+{recurso:api}                avg 373.5 ms | p90 381.7 ms | p95 407.4 ms | p99 427.9 ms | max 433.0 ms
+{recurso:portada}            avg 79.8 ms | p90 84.1 ms | p95 86.7 ms | p99 88.8 ms | max 89.4 ms
+{recurso:merito}             avg 367.7 ms | p90 378.0 ms | p95 378.3 ms | p99 378.6 ms | max 378.7 ms
+{recurso:sala}               avg 374.4 ms | p90 385.3 ms | p95 385.9 ms | p99 386.3 ms | max 386.4 ms
+{recurso:estatico}           avg 144.3 ms | p90 160.2 ms | p95 236.4 ms | p99 297.3 ms | max 312.6 ms
+umbrales:
+  OK   checks rate>0.999
+  OK   http_req_duration{recurso:estatico} p(95)<1000
+  OK   http_req_duration{recurso:api} p(95)<1500
+  OK   http_req_failed rate<0.001
+  OK   http_req_duration{recurso:portada} p(95)<1000
+  OK   http_req_duration p(95)<2000
+  OK   http_req_duration{recurso:merito} p(95)<1500
+  OK   http_req_duration{recurso:sala} p(95)<1500

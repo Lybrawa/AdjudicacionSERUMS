@@ -1,0 +1,25 @@
+
+=== SERUMS k6 · escenario pico · https://adjudicacionserums.site ===
+peticiones            8677 (60.52/s)
+iteraciones           1735
+usuarios máx          200
+errores HTTP          1.003 %
+checks aprobados      99.164 %
+reto Cloudflare       0.00 %
+aciertos de caché     3200
+duración (todas)             avg 1369.2 ms | p90 5261.1 ms | p95 6602.7 ms | p99 9085.2 ms | max 43009.6 ms
+{recurso:merito}             avg 530.1 ms | p90 812.5 ms | p95 1064.5 ms | p99 1551.0 ms | max 3503.7 ms
+{recurso:sala}               avg 547.1 ms | p90 818.9 ms | p95 1076.3 ms | p99 2063.4 ms | max 6234.8 ms
+{recurso:estatico}           avg 4932.0 ms | p90 7979.8 ms | p95 9085.3 ms | p99 14596.7 ms | max 43009.6 ms
+{recurso:api}                avg 504.7 ms | p90 798.0 ms | p95 996.1 ms | p99 1379.6 ms | max 3331.5 ms
+{recurso:portada}            avg 333.7 ms | p90 777.7 ms | p95 997.5 ms | p99 1805.5 ms | max 6184.5 ms
+umbrales:
+  OK   http_req_duration{recurso:sala} p(95)<1500
+  FALLA http_req_duration p(95)<2000
+  FALLA checks rate>0.999
+  FALLA http_req_duration{recurso:estatico} p(95)<1000
+  FALLA http_req_failed rate<0.001
+  OK   http_req_duration{recurso:api} p(95)<1500
+  OK   http_req_duration{recurso:portada} p(95)<1000
+  OK   http_req_duration{recurso:merito} p(95)<1500
+time="2026-12-17T13:28:48Z" level=error msg="thresholds on metrics 'checks, http_req_duration, http_req_duration{recurso:estatico}, http_req_failed' have been crossed"

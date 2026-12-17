@@ -30,3 +30,6 @@ coverage/
 deploy/keycloak/temas/sigap/login/resources/css/tokens.css
 deploy/keycloak/temas/sigap/login/resources/medios/
 deploy/keycloak/temas/sigap/login/resources/fuentes/
+
+# Dependencias del generador de la presentación
+entrega/ppt/node_modules/

@@ -1,0 +1,26 @@
+time="2026-12-17T13:32:23Z" level=warning msg="Request Failed" error="request timeout"
+
+=== SERUMS k6 · escenario estres · https://adjudicacionserums.site ===
+peticiones            17112 (80.40/s)
+iteraciones           3418
+usuarios máx          250
+errores HTTP          0.105 %
+checks aprobados      99.912 %
+reto Cloudflare       0.00 %
+aciertos de caché     6508
+duración (todas)             avg 1038.5 ms | p90 2857.0 ms | p95 5504.5 ms | p99 8433.6 ms | max 59997.1 ms
+{recurso:api}                avg 489.7 ms | p90 635.5 ms | p95 939.1 ms | p99 1258.8 ms | max 7758.7 ms
+{recurso:merito}             avg 513.5 ms | p90 809.9 ms | p95 1024.9 ms | p99 1424.1 ms | max 4135.9 ms
+{recurso:portada}            avg 277.0 ms | p90 664.3 ms | p95 923.5 ms | p99 1727.0 ms | max 12409.9 ms
+{recurso:estatico}           avg 3386.8 ms | p90 7191.0 ms | p95 8432.6 ms | p99 13758.1 ms | max 59997.1 ms
+{recurso:sala}               avg 525.2 ms | p90 815.8 ms | p95 1041.6 ms | p99 1619.7 ms | max 6623.6 ms
+umbrales:
+  OK   http_req_duration{recurso:sala} p(95)<1500
+  OK   checks rate>0.999
+  FALLA http_req_duration p(95)<2000
+  FALLA http_req_failed rate<0.001
+  OK   http_req_duration{recurso:api} p(95)<1500
+  OK   http_req_duration{recurso:merito} p(95)<1500
+  OK   http_req_duration{recurso:portada} p(95)<1000
+  FALLA http_req_duration{recurso:estatico} p(95)<1000
+time="2026-12-17T13:32:52Z" level=error msg="thresholds on metrics 'http_req_duration, http_req_duration{recurso:estatico}, http_req_failed' have been crossed"

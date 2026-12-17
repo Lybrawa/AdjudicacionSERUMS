@@ -1,0 +1,24 @@
+
+=== SERUMS k6 · escenario carga · https://adjudicacionserums.site ===
+peticiones            15916 (58.32/s)
+iteraciones           3183
+usuarios máx          50
+errores HTTP          0.000 %
+checks aprobados      100.000 %
+reto Cloudflare       0.00 %
+aciertos de caché     5957
+duración (todas)             avg 308.5 ms | p90 423.1 ms | p95 457.1 ms | p99 743.3 ms | max 5734.1 ms
+{recurso:merito}             avg 390.2 ms | p90 429.1 ms | p95 450.9 ms | p99 576.4 ms | max 3106.0 ms
+{recurso:api}                avg 387.5 ms | p90 428.8 ms | p95 451.0 ms | p99 488.9 ms | max 1039.2 ms
+{recurso:portada}            avg 93.2 ms | p90 128.1 ms | p95 155.5 ms | p99 227.3 ms | max 1332.9 ms
+{recurso:estatico}           avg 282.1 ms | p90 516.9 ms | p95 682.8 ms | p99 1297.7 ms | max 5734.1 ms
+{recurso:sala}               avg 389.5 ms | p90 430.9 ms | p95 452.0 ms | p99 556.5 ms | max 1051.6 ms
+umbrales:
+  OK   http_req_duration{recurso:merito} p(95)<1500
+  OK   http_req_duration{recurso:api} p(95)<1500
+  OK   http_req_duration{recurso:portada} p(95)<1000
+  OK   http_req_duration p(95)<2000
+  OK   http_req_duration{recurso:estatico} p(95)<1000
+  OK   http_req_duration{recurso:sala} p(95)<1500
+  OK   http_req_failed rate<0.001
+  OK   checks rate>0.999
