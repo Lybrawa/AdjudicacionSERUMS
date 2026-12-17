@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react';
-import { Route } from 'react-router';
+import { Route, useParams } from 'react-router';
 import type { Usuario } from '../api/consultas';
 import { DetalleCarga } from '../features/cargas/DetalleCarga';
 import { BandejaAvisos } from '../features/integridad/BandejaAvisos';
+import { MiMerito } from '../features/merito/MiMerito';
+import { PanelMerito } from '../features/merito/PanelMerito';
+import { PortalMeritoPublico } from '../features/merito/PortalMeritoPublico';
+import { ProgramacionSalas } from '../features/merito/ProgramacionSalas';
 import { DetalleProceso } from '../features/procesos/DetalleProceso';
 import { ListaProcesos } from '../features/procesos/ListaProcesos';
 import { Tablero } from '../features/tablero/Tablero';
@@ -11,12 +15,33 @@ import { ElegirProcesoRevision, Revision } from '../features/inscripcion/Revisio
 import { SECCIONES } from './secciones';
 import { SeccionPorProceso } from './SeccionPorProceso';
 
+function VistaMeritoProceso({ usuario }: { usuario: Usuario }) {
+  const { procesoId = '' } = useParams();
+  const esPostulante = usuario.roles.some((r) => String(r) === 'postulante') && !usuario.roles.includes('administrador_funcional');
+  if (esPostulante) return <MiMerito procesoId={procesoId} />;
+  return <PanelMerito procesoId={procesoId} usuario={usuario} />;
+}
+
+function VistaSalasProceso({ usuario }: { usuario: Usuario }) {
+  const { procesoId = '' } = useParams();
+  return <ProgramacionSalas procesoId={procesoId} usuario={usuario} />;
+}
+
+function VistaMeritoPublico() {
+  const { procesoId = '' } = useParams();
+  return <PortalMeritoPublico procesoId={procesoId} />;
+}
+
 /** Cada funcionalidad agrega aquí sus rutas; `/tablero` es el inicio del personal (FR-012). */
 export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
   const postulante = usuario.roles.some((rol) => String(rol) === 'postulante');
   const revisor = usuario.roles.some((rol) => String(rol) === 'revisor');
   const administrador = usuario.roles.includes('administrador_funcional');
   return [
+    <Route key="merito-proceso" path="procesos/:procesoId/merito" element={<VistaMeritoProceso usuario={usuario} />} />,
+    <Route key="salas-proceso" path="procesos/:procesoId/salas" element={<VistaSalasProceso usuario={usuario} />} />,
+    <Route key="merito-publico" path="publico/procesos/:procesoId/merito" element={<VistaMeritoPublico />} />,
+    <Route key="merito-raiz" path="merito" element={<ListaProcesos usuario={usuario} />} />,
     ...(revisor || administrador ? [
       <Route key="elegir-proceso-revision" path="revision-inscripcion" element={<ElegirProcesoRevision admin={administrador && !revisor} />} />,
       <Route key="revision-inscripcion" path="revision-inscripcion/:procesoId" element={<Revision admin={administrador && !revisor} />} />,

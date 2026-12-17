@@ -4,12 +4,13 @@ import { SECCIONES, rolPrincipal, seccionDeRuta, seccionesDe } from '../../../sr
 const claves = (roles: string[]) => seccionesDe({ roles: roles as never }).map((s) => s.clave);
 
 describe('secciones.ts (FR-010, US2-6)', () => {
-  it('tiene las ocho claves del modelo, con nombre, ícono y ruta', () => {
+  it('tiene las nueve claves del modelo, con nombre, ícono y ruta', () => {
     expect(SECCIONES.map((s) => s.clave)).toEqual([
       'inicio',
       'procesos',
       'oferta',
       'padron',
+      'merito',
       'cargas',
       'correcciones',
       'avisos',
@@ -22,12 +23,13 @@ describe('secciones.ts (FR-010, US2-6)', () => {
     }
   });
 
-  it('cada rol ve solo las de sus permisos de 001', () => {
+  it('cada rol ve solo las secciones de sus permisos', () => {
     expect(claves(['administrador_funcional'])).toEqual([
       'inicio',
       'procesos',
       'oferta',
       'padron',
+      'merito',
       'cargas',
       'correcciones',
       'avisos',
@@ -38,14 +40,18 @@ describe('secciones.ts (FR-010, US2-6)', () => {
       'procesos',
       'oferta',
       'padron',
+      'merito',
       'correcciones',
       'avisos',
       'auditoria',
     ]);
     expect(claves(['institucion_ofertante'])).toEqual(['inicio', 'oferta', 'cargas']);
-    expect(claves(['auditor'])).toEqual(['inicio', 'procesos', 'avisos', 'auditoria']);
+    expect(claves(['auditor'])).toEqual(['inicio', 'procesos', 'merito', 'avisos', 'auditoria']);
     expect(claves(['revisor'])).toEqual(['inicio']);
-    expect(claves(['postulante'])).toEqual(['inicio']);
+    expect(claves(['postulante'])).toEqual(['inicio', 'merito']);
+    expect(claves(['comite_central'])).toEqual(['inicio', 'procesos', 'merito']);
+    expect(claves(['veedor'])).toEqual(['inicio', 'procesos', 'merito']);
+    expect(claves(['conductor_sala'])).toEqual(['inicio']);
     expect(claves([])).toEqual([]);
   });
 

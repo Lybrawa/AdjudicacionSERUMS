@@ -23,6 +23,8 @@ import (
 	inscripcionpg "serums/backend/internal/inscripcion/postgres"
 	integridadcu "serums/backend/internal/integridad/casosdeuso"
 	integridadpg "serums/backend/internal/integridad/postgres"
+	meritocu "serums/backend/internal/merito/casosdeuso"
+	meritopg "serums/backend/internal/merito/postgres"
 	ofertapg "serums/backend/internal/oferta/postgres"
 	padronpg "serums/backend/internal/padron/postgres"
 	"serums/backend/internal/plataforma"
@@ -89,6 +91,9 @@ func NuevosServicios(d Dependencias) httpapi.Servicios {
 func NuevoServidor(d Dependencias) (http.Handler, error) {
 	publicacionpg.Activar(d.Firmante)
 	extensiones := append([]func(*httpapi.Servidor){}, d.Extensiones...)
+	extensiones = append(extensiones, func(s *httpapi.Servidor) {
+		httpapi.RegistrarMerito(s, meritocu.Servicio{Almacen: meritopg.Almacen{Pool: d.Pool}})
+	})
 	if d.BFF != nil {
 		extensiones = append(extensiones, func(s *httpapi.Servidor) {
 			httpapi.RegistrarAperturaInscripcion(s, inscripcioncu.Aperturas{Procesos: s.Dep.Servicios.Procesos, Verificador: s.Integridad, Repo: inscripcionpg.Aperturas{Pool: d.Pool}})
