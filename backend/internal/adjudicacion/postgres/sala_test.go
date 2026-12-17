@@ -155,13 +155,29 @@ func TestFlujoCompletoSalaConcurrenciaActasYControlPosterior(t *testing.T) {
 	hub := adjudicacion.NuevoHubSSE()
 	alm := adjpg.Almacen{Pool: b.API, Hub: hub}
 
-	// Arrancar listener LISTEN/NOTIFY en segundo plano
+	// Arrancar listener LISTEN/NOTIFY en segundo plano sobre un hub dedicado y esperar recepción real
+	hubListen := adjudicacion.NuevoHubSSE()
+	ctxCanc, cancelYa := context.WithCancel(ctx)
+	cancelYa()
+	_ = adjpg.EscucharEventos(ctxCanc, b.API, hubListen)
+
 	ctxListen, cancelListen := context.WithCancel(ctx)
 	defer cancelListen()
-	go func() { _ = adjpg.EscucharEventos(ctxListen, b.API, hub) }()
-	time.Sleep(150 * time.Millisecond)
+	doneListen := make(chan error, 1)
+	go func() { doneListen <- adjpg.EscucharEventos(ctxListen, b.API, hubListen) }()
 
 	salaID, cupoMinsaID, cupoPnpID := prepararSalaPublicada004(t, b)
+	chNoti, bajaNoti := hubListen.Suscribir(salaID)
+	defer bajaNoti()
+	// Emitir un pg_notify hasta confirmar que LISTEN lo recibió (determinista en CI)
+	for intento := 0; intento < 20; intento++ {
+		_, _ = b.API.Exec(ctx, `SELECT pg_notify('sala_eventos', $1)`, `{"id":999,"salaId":"`+salaID+`","tipo":"PING"}`)
+		select {
+		case <-chNoti:
+			intento = 20
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
 
 	// 1. Solo conductor asignado puede pausar/reanudar/llamar
 	if _, err := alm.Pausar(ctx, salaID, "Falla", "conductor2"); err == nil {
@@ -283,6 +299,8 @@ func TestFlujoCompletoSalaConcurrenciaActasYControlPosterior(t *testing.T) {
 	if _, err := alm.Abrir(ctx, salaID, "conductor1"); err == nil {
 		t.Fatal("esperaba ESTADO_INVALIDO al reabrir sala cerrada")
 	}
+	cancelListen()
+	<-doneListen
 }
 
 func TestContingenciaNulidadYCasosBordePostgres(t *testing.T) {

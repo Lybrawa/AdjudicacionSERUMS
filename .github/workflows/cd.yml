@@ -30,12 +30,16 @@ jobs:
           name: serums-spa-dist
           path: frontend/dist
       - name: Publicar en Cloudflare Workers Assets (si CLOUDFLARE_API_TOKEN está configurado)
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_HIDE_BANNER: "true"
-        run: npx --yes wrangler deploy
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            npx --yes wrangler deploy
+          else
+            echo "CLOUDFLARE_API_TOKEN no configurado: artefacto serums-spa-dist listo para despliegue."
+          fi
 
   compilar-y-desplegar-api-oci:
     name: Build Linux amd64 y despliegue API Go en 3 VMs OCI
@@ -58,11 +62,14 @@ jobs:
           name: serums-api-linux-amd64
           path: serums-api-linux-amd64
       - name: Desplegar binario en las 3 VMs OCI (si OCI_SSH_KEY está configurado)
-        if: ${{ secrets.OCI_SSH_KEY != '' && secrets.OCI_VM_HOSTS != '' }}
         env:
           OCI_SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
           OCI_VM_HOSTS: ${{ secrets.OCI_VM_HOSTS }}
         run: |
+          if [ -z "$OCI_SSH_KEY" ] || [ -z "$OCI_VM_HOSTS" ]; then
+            echo "OCI_SSH_KEY/OCI_VM_HOSTS no configurados: artefacto serums-api-linux-amd64 listo para despliegue."
+            exit 0
+          fi
           install -m 600 /dev/null ~/.ssh/oci_deploy_key
           printf '%s\n' "$OCI_SSH_KEY" > ~/.ssh/oci_deploy_key
           for host in $OCI_VM_HOSTS; do
