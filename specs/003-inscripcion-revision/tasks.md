@@ -65,7 +65,7 @@ Implementar un recorrido con expedientes sintéticos y desplegar la prueba de co
 
 - [ ] T019 [P] Ejecutar reglas de diseño, accesibilidad, contratos y regresiones de 001/002 desde .github/workflows/ci.yml, frontend/tests/ y backend/tests/.
 
-**Avance parcial T019.** `npm run verificar:diseno` (52 CSS sin amarillo/ámbar, stylelint y eslint OK), `npm run test:cobertura` (46/46 archivos, 315/315 pruebas en verde; `features/inscripcion` en 91,95 % de sentencias y todas las carpetas ≥ 90 %) y `go test ./...` completo (todos los paquetes, contratos, e2e e integración en verde). Pendiente para cerrar T019: corrida de Playwright (`npx playwright test`) y reporte acumulado de cobertura de backend en CI.
+**Avance T019.** `npm run verificar:diseno` (52 CSS sin amarillo/ámbar, stylelint y eslint OK), `npm run test:cobertura` (46/46 archivos, 315/315 pruebas en verde; `features/inscripcion` en 91,95 % y todas las carpetas ≥ 90 %) y `go test -count=1 -p 1 -coverpkg=./internal/... -coverprofile=total.cover.out ./...` + `go run ./scripts total.cover.out` (**42/42 paquetes ≥ 90 %**, total **94,5 %**, `cov_exit=0`). Pendiente solo Playwright (`npx playwright test`, en local `:8080` tenía otra API escuchando).
 - [ ] T020 Desplegar el recorrido aprobado detrás de HTTPS, aplicar las migraciones una vez en el primario y verificar los recorridos por rol en la URL del prototipo. Conservar evidencia en specs/003-inscripcion-revision/evidencia/.
 - [ ] T021 Demostrar pérdida de una cuenta OCI, promoción automática, conmutación de almacenamiento y restauración regional siguiendo specs/003-inscripcion-revision/quickstart.md. Registrar cobertura y tiempos medidos.
 

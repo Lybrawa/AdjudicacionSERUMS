@@ -1,6 +1,11 @@
 package composicion
 
-import "testing"
+import (
+	"testing"
+
+	accesoweb "serums/backend/internal/acceso/web"
+	inscripcioncu "serums/backend/internal/inscripcion/casosdeuso"
+)
 
 // Las tareas de limpieza: sesiones vencidas cada 10 min e idempotencia cada hora.
 func TestSegundoPlanoArmaLasTareasDeLimpieza(t *testing.T) {
@@ -12,5 +17,15 @@ func TestSegundoPlanoArmaLasTareasDeLimpieza(t *testing.T) {
 		if ta.Cada <= 0 || ta.Ejecutar == nil {
 			t.Errorf("tarea incompleta: %+v", ta)
 		}
+	}
+}
+
+func TestNuevoServidorRegistraRutasInscripcionConBFF(t *testing.T) {
+	h, err := NuevoServidor(Dependencias{
+		BFF:                   &accesoweb.BFF{},
+		DocumentosInscripcion: &inscripcioncu.Documentos{},
+	})
+	if err != nil || h == nil {
+		t.Fatalf("NuevoServidor falló: %v %v", h, err)
 	}
 }
