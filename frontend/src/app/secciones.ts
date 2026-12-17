@@ -1,7 +1,7 @@
 import type { Rol, Usuario } from '../api/consultas';
 import type { NombreIcono } from '../diseno';
 
-export type ClaveSeccion = 'inicio' | 'procesos' | 'oferta' | 'padron' | 'merito' | 'control' | 'cargas' | 'correcciones' | 'avisos' | 'auditoria';
+export type ClaveSeccion = 'inicio' | 'procesos' | 'oferta' | 'padron' | 'merito' | 'sala' | 'control' | 'cargas' | 'correcciones' | 'avisos' | 'auditoria';
 
 export interface Seccion {
   clave: ClaveSeccion;
@@ -33,6 +33,7 @@ export const SECCIONES: readonly Seccion[] = [
   { clave: 'oferta', nombre: 'Oferta de plazas', icono: 'oferta', ruta: '/oferta', roles: [ADMIN, DIGEP, INSTITUCION], ancla: 'paso/2' },
   { clave: 'padron', nombre: 'Padrón', icono: 'padron', ruta: '/padron', roles: [ADMIN, DIGEP], ancla: 'paso/4' },
   { clave: 'merito', nombre: 'Orden de mérito', icono: 'procesos', ruta: '/merito', roles: [POSTULANTE, COMITE, VEEDOR] },
+  { clave: 'sala', nombre: 'Sala de adjudicación', icono: 'oferta', ruta: '/mi-sala', roles: [POSTULANTE, CONDUCTOR, REGISTRADOR] },
   { clave: 'control', nombre: 'Control posterior', icono: 'correcciones', ruta: '/control-posterior', roles: [COMITE, COORDINADOR] },
   { clave: 'cargas', nombre: 'Cargas', icono: 'cargas', ruta: '/cargas', roles: [ADMIN, INSTITUCION], ancla: 'archivos' },
   { clave: 'correcciones', nombre: 'Correcciones', icono: 'correcciones', ruta: '/correcciones', roles: [ADMIN, DIGEP], ancla: 'correccion' },

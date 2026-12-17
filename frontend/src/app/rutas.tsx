@@ -7,6 +7,7 @@ import { ControlPosterior } from '../features/adjudicacion/ControlPosterior';
 import { SalaAdjudicacion } from '../features/adjudicacion/SalaAdjudicacion';
 import { BandejaAvisos } from '../features/integridad/BandejaAvisos';
 import { MiMerito } from '../features/merito/MiMerito';
+import { MiMeritoDirecto, MiSalaDirecta } from '../features/merito/MiAccesoPostulante';
 import { PanelMerito } from '../features/merito/PanelMerito';
 import { PortalMeritoPublico } from '../features/merito/PortalMeritoPublico';
 import { ProgramacionSalas } from '../features/merito/ProgramacionSalas';
@@ -61,8 +62,9 @@ export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
     <Route
       key="merito-raiz"
       path="merito"
-      element={postulante && !administrador ? <ElegirProcesoRevision postulante /> : <ListaProcesos usuario={usuario} />}
+      element={postulante && !administrador ? <MiMeritoDirecto /> : <ListaProcesos usuario={usuario} />}
     />,
+    <Route key="mi-sala" path="mi-sala" element={<MiSalaDirecta usuario={usuario} />} />,
     ...(revisor || administrador ? [
       <Route key="elegir-proceso-revision" path="revision-inscripcion" element={<ElegirProcesoRevision admin={administrador && !revisor} />} />,
       <Route key="revision-inscripcion" path="revision-inscripcion/:procesoId" element={<Revision admin={administrador && !revisor} />} />,

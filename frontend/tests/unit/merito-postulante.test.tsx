@@ -1,9 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as apiAdj from '../../src/api/adjudicacion';
+import * as cliente from '../../src/api/cliente';
 import type { Usuario } from '../../src/api/consultas';
 import * as apiMerito from '../../src/api/merito';
 import { rutasDeFuncionalidades } from '../../src/app/rutas';
+import { MiMeritoDirecto, MiSalaDirecta } from '../../src/features/merito/MiAccesoPostulante';
 import { MiMerito } from '../../src/features/merito/MiMerito';
 import { PortalMeritoPublico } from '../../src/features/merito/PortalMeritoPublico';
 
@@ -139,5 +142,41 @@ describe('MiMerito y PortalMeritoPublico', () => {
       );
       unmount();
     }
+  });
+
+  it('abre MiMeritoDirecto y MiSalaDirecta para postulante y operador', async () => {
+    const post: Usuario = { usuario: 'post1', roles: ['postulante' as never] };
+    vi.spyOn(cliente, 'peticion').mockResolvedValueOnce([]);
+    const r1 = render(<MiMeritoDirecto />);
+    expect(await screen.findByText(/Aún no cuenta con un proceso/)).toBeTruthy();
+    r1.unmount();
+
+    vi.spyOn(cliente, 'peticion').mockResolvedValueOnce([{ id: 'p1', nombre: '2026-II' }]);
+    vi.spyOn(apiMerito, 'obtenerMiMerito').mockResolvedValue({
+      condicion: 'APTO',
+      profesion: 'MEDICINA',
+      puesto: 1,
+      puntajeFinal: '17.9000',
+      turno: { salaId: 's1', salaNombre: 'Sala 1', inicio: '2026-10-01', fin: '2026-10-02', numeroTurno: 1 },
+    });
+    const r2 = render(
+      <MemoryRouter>
+        <MiMeritoDirecto />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Ingresar a la sala de adjudicación')).toBeTruthy();
+    r2.unmount();
+
+    vi.spyOn(cliente, 'peticion').mockResolvedValueOnce([{ id: 'p1', nombre: '2026-II' }]);
+    vi.spyOn(apiAdj, 'obtenerEstadoSala').mockRejectedValue(new Error('Sala cargada'));
+    vi.spyOn(apiAdj, 'suscribirSalaSSE').mockReturnValue(() => {});
+    const r3 = render(<MiSalaDirecta usuario={post} />);
+    expect(await screen.findByText('Sala cargada')).toBeTruthy();
+    r3.unmount();
+
+    vi.spyOn(cliente, 'peticion').mockResolvedValueOnce([]);
+    const r4 = render(<MiSalaDirecta usuario={post} />);
+    expect(await screen.findByText(/Aún no tiene una sala de adjudicación/)).toBeTruthy();
+    r4.unmount();
   });
 });
