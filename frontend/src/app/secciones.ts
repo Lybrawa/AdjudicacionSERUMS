@@ -1,7 +1,7 @@
 import type { Rol, Usuario } from '../api/consultas';
 import type { NombreIcono } from '../diseno';
 
-export type ClaveSeccion = 'inicio' | 'procesos' | 'oferta' | 'padron' | 'cargas' | 'correcciones' | 'avisos' | 'auditoria';
+export type ClaveSeccion = 'inicio' | 'procesos' | 'oferta' | 'padron' | 'merito' | 'cargas' | 'correcciones' | 'avisos' | 'auditoria';
 
 export interface Seccion {
   clave: ClaveSeccion;
@@ -20,13 +20,17 @@ const INSTITUCION: Rol = 'institucion_ofertante';
 const AUDITOR: Rol = 'auditor';
 const REVISOR = 'revisor';
 const POSTULANTE = 'postulante';
+const COMITE = 'comite_central';
+const VEEDOR = 'veedor';
+const CONDUCTOR = 'conductor_sala';
 
 /** Secciones de la barra lateral (data-model.md, «Sección de navegación»), en su orden. */
 export const SECCIONES: readonly Seccion[] = [
-  { clave: 'inicio', nombre: 'Inicio', icono: 'inicio', ruta: '/tablero', roles: [ADMIN, DIGEP, INSTITUCION, AUDITOR, REVISOR, POSTULANTE] },
-  { clave: 'procesos', nombre: 'Procesos', icono: 'procesos', ruta: '/procesos', roles: [ADMIN, DIGEP, AUDITOR] },
+  { clave: 'inicio', nombre: 'Inicio', icono: 'inicio', ruta: '/tablero', roles: [ADMIN, DIGEP, INSTITUCION, AUDITOR, REVISOR, POSTULANTE, COMITE, VEEDOR, CONDUCTOR] },
+  { clave: 'procesos', nombre: 'Procesos', icono: 'procesos', ruta: '/procesos', roles: [ADMIN, DIGEP, AUDITOR, COMITE, VEEDOR] },
   { clave: 'oferta', nombre: 'Oferta de plazas', icono: 'oferta', ruta: '/oferta', roles: [ADMIN, DIGEP, INSTITUCION], ancla: 'paso/2' },
   { clave: 'padron', nombre: 'Padrón', icono: 'padron', ruta: '/padron', roles: [ADMIN, DIGEP], ancla: 'paso/4' },
+  { clave: 'merito', nombre: 'Orden de mérito', icono: 'procesos', ruta: '/merito', roles: [POSTULANTE, COMITE, VEEDOR] },
   { clave: 'cargas', nombre: 'Cargas', icono: 'cargas', ruta: '/cargas', roles: [ADMIN, INSTITUCION], ancla: 'archivos' },
   { clave: 'correcciones', nombre: 'Correcciones', icono: 'correcciones', ruta: '/correcciones', roles: [ADMIN, DIGEP], ancla: 'correccion' },
   { clave: 'avisos', nombre: 'Avisos de integridad', icono: 'avisos', ruta: '/avisos', roles: [ADMIN, DIGEP, AUDITOR] },
@@ -50,6 +54,9 @@ export const NOMBRES_ROL: Record<string, string> = {
   auditor: 'Auditor (solo lectura)',
   revisor: 'Revisor documental',
   postulante: 'Postulante',
+  comite_central: 'Comité Central',
+  veedor: 'Veedor (solo lectura)',
+  conductor_sala: 'Conductor de sala',
 };
 
 /** Orden de los roles para elegir el tablero cuando el usuario tiene varios (FR-012). */

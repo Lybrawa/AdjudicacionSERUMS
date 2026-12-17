@@ -1,0 +1,478 @@
+openapi: 3.1.0
+info:
+  title: SIGAP SERUMS — API de Orden de Mérito, Sorteo Verificable y Turnos (Spec 004)
+  version: 0.4.0
+  description: Contrato HTTP de la funcionalidad 004 sobre el BFF existente (`/api/v1`).
+servers:
+  - url: /api/v1
+paths:
+  /procesos/{procesoId}/merito/calcular:
+    post:
+      summary: Calcular orden de mérito de una fase (idempotente)
+      description: Solo `administrador_funcional`. Verifica huellas de configuración, oferta, padrón y entrega 003 antes de calcular.
+      parameters:
+        - $ref: '#/components/parameters/ProcesoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fase]
+              properties:
+                fase:
+                  $ref: '#/components/schemas/Fase'
+      responses:
+        '200':
+          description: Cálculo creado o recuperado idempotentemente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalculoMerito'
+        '409':
+          description: Falta entrega cerrada de 003 o discrepancia de integridad
+
+  /procesos/{procesoId}/merito:
+    get:
+      summary: Consultar resumen y posiciones del cálculo de orden de mérito
+      description: Roles internos (`administrador_funcional`, `aprobador_digep`, `comite_central`, `auditor`, `veedor`). `veedor` solo accede si el estado es `PUBLICADO`.
+      parameters:
+        - $ref: '#/components/parameters/ProcesoId'
+        - name: fase
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Fase'
+            default: REMUNERADA
+        - name: profesion
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detalle del cálculo, posiciones y grupos empatados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetalleCalculoMerito'
+
+  /procesos/{procesoId}/merito/sorteos:
+    post:
+      summary: Ejecutar sorteo público verificable para un grupo con empate persistente
+      description: Solo `administrador_funcional` sobre cálculo en `BORRADOR`. Irreversible por grupo.
+      parameters:
+        - $ref: '#/components/parameters/ProcesoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fase, profesion, grupoClave, semillaPublica]
+              properties:
+                fase:
+                  $ref: '#/components/schemas/Fase'
+                profesion:
+                  type: string
+                grupoClave:
+                  type: string
+                semillaPublica:
+                  type: string
+                  minLength: 4
+      responses:
+        '200':
+          description: Acta de sorteo inmutable generada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActaSorteo'
+        '409':
+          description: Grupo ya sorteado o cálculo no está en borrador
+
+  /merito/sorteos/{actaId}/verificar:
+    get:
+      summary: Verificar reproducibilidad de un acta de sorteo
+      description: Acceso autenticado o público cuando el cálculo asociado ya está `PUBLICADO`. Recalcula SHA-256 desde semilla y participantes.
+      parameters:
+        - name: actaId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Resultado de verificación independiente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacionSorteo'
+
+  /procesos/{procesoId}/merito/aprobar:
+    post:
+      summary: Aprobar orden de mérito con número de Resolución Directoral
+      description: Solo `aprobador_digep` (distinto de `calculado_por` y de los autores de sorteos). Requiere `empatesPendientes == 0`.
+      parameters:
+        - $ref: '#/components/parameters/ProcesoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fase, resolucion]
+              properties:
+                fase:
+                  $ref: '#/components/schemas/Fase'
+                resolucion:
+                  type: string
+                  minLength: 3
+      responses:
+        '200':
+          description: Orden de mérito aprobado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalculoMerito'
+        '403':
+          description: Violación de separación de funciones
+        '409':
+          description: Existen empates pendientes o estado inválido
+
+  /procesos/{procesoId}/merito/publicar:
+    post:
+      summary: Publicar oficialmente listados de aptos (orden de mérito) y no aptos
+      description: Solo `comite_central` sobre cálculo `APROBADO`. Genera instantánea inmutable enmascarada con huella y encola avisos.
+      parameters:
+        - $ref: '#/components/parameters/ProcesoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fase]
+              properties:
+                fase:
+                  $ref: '#/components/schemas/Fase'
+      responses:
+        '200':
+          description: Publicación oficial registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalculoMerito'
+
+  /procesos/{procesoId}/salas:
+    get:
+      summary: Consultar programa de salas y turnos de adjudicación
+      parameters:
+        - $ref: '#/components/parameters/ProcesoId'
+        - name: fase
+          in: query
+          schema:
+            $ref: '#/components/schemas/Fase'
+            default: REMUNERADA
+      responses:
+        '200':
+          description: Programa de adjudicación y salas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramaAdjudicacion'
+    put:
+      summary: Guardar salas programadas en borrador
+      description: Solo `administrador_funcional` sobre orden de mérito `PUBLICADO`. Valida cobertura 100 %, sin vacíos ni solapamientos, horarios dentro del cronograma, sin choque de horario ni conflicto de interés del Conductor.
+      parameters:
+        - $ref: '#/components/parameters/ProcesoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fase, salas]
+              properties:
+                fase:
+                  $ref: '#/components/schemas/Fase'
+                salas:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SalaEntrada'
+      responses:
+        '200':
+          description: Programa guardado en borrador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramaAdjudicacion'
+        '422':
+          description: Errores de cobertura, solapamiento, fecha fuera de plazo o conflicto de conductor
+
+  /procesos/{procesoId}/salas/aprobar:
+    post:
+      summary: Aprobar programa de salas y turnos con resolución
+      description: Solo `aprobador_digep` (distinto de `programado_por`).
+      parameters:
+        - $ref: '#/components/parameters/ProcesoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fase, resolucion]
+              properties:
+                fase:
+                  $ref: '#/components/schemas/Fase'
+                resolucion:
+                  type: string
+                  minLength: 3
+      responses:
+        '200':
+          description: Programa aprobado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramaAdjudicacion'
+
+  /procesos/{procesoId}/salas/publicar:
+    post:
+      summary: Publicar y congelar programa de salas y turnos (entrega a Spec 005)
+      description: Solo `comite_central` sobre programa `APROBADO`. Materializa turnos inmutables, calcula `huellaEntrega` y encola avisos.
+      parameters:
+        - $ref: '#/components/parameters/ProcesoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fase]
+              properties:
+                fase:
+                  $ref: '#/components/schemas/Fase'
+      responses:
+        '200':
+          description: Programa publicado y congelado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramaAdjudicacion'
+
+  /procesos/{procesoId}/mi-merito:
+    get:
+      summary: Consultar mi puntaje desglosado, puesto de mérito y turno programado
+      description: Solo `postulante` autenticado. Devuelve solo su propio resultado (apto con turno o no apto con causal).
+      parameters:
+        - $ref: '#/components/parameters/ProcesoId'
+        - name: fase
+          in: query
+          schema:
+            $ref: '#/components/schemas/Fase'
+            default: REMUNERADA
+      responses:
+        '200':
+          description: Resultado personalizado del postulante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MiMerito'
+
+  /publico/procesos/{procesoId}/merito:
+    get:
+      summary: Consulta pública de listados publicados, actas de sorteo y programa de salas
+      description: Sin autenticación (y usada por Veedor). Siempre con `X-Robots-Tag: noindex, nofollow`, DNI enmascarado y cero datos de contacto.
+      parameters:
+        - $ref: '#/components/parameters/ProcesoId'
+        - name: fase
+          in: query
+          schema:
+            $ref: '#/components/schemas/Fase'
+            default: REMUNERADA
+        - name: profesion
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Listados y programa publicados
+          headers:
+            X-Robots-Tag:
+              schema:
+                type: string
+                example: noindex, nofollow
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicacionMeritoPublica'
+
+components:
+  parameters:
+    ProcesoId:
+      name: procesoId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    Fase:
+      type: string
+      enum: [REMUNERADA, EQUIVALENTE]
+
+    CalculoMerito:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        procesoId: { type: string, format: uuid }
+        fase: { $ref: '#/components/schemas/Fase' }
+        estado: { type: string, enum: [BORRADOR, APROBADO, PUBLICADO] }
+        totalAptos: { type: integer }
+        totalNoAptos: { type: integer }
+        empatesPendientes: { type: integer }
+        huellaCalculo: { type: string }
+        huellaPublicacion: { type: string }
+        resolucionAprobacion: { type: string }
+        calculadoPor: { type: string }
+        aprobadoPor: { type: string }
+        publicadoPor: { type: string }
+
+    PosicionMerito:
+      type: object
+      properties:
+        puesto: { type: integer }
+        profesion: { type: string }
+        documentoEnmascarado: { type: string }
+        nombreCompleto: { type: string }
+        notaEvaluacion: { type: string }
+        pppVerificado: { type: string }
+        bonificacionAplicada: { type: string }
+        puntajeFinal: { type: string }
+        inscritoEn: { type: string, format: date-time }
+        empatePendiente: { type: boolean }
+        grupoEmpate: { type: string }
+        sorteoActaId: { type: string }
+
+    DetalleCalculoMerito:
+      type: object
+      properties:
+        calculo: { $ref: '#/components/schemas/CalculoMerito' }
+        posiciones:
+          type: array
+          items: { $ref: '#/components/schemas/PosicionMerito' }
+        actasSorteo:
+          type: array
+          items: { $ref: '#/components/schemas/ActaSorteo' }
+
+    ActaSorteo:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        profesion: { type: string }
+        grupoClave: { type: string }
+        semillaPublica: { type: string }
+        algoritmo: { type: string }
+        huellaActa: { type: string }
+        ejecutadoPor: { type: string }
+        ejecutadoEn: { type: string, format: date-time }
+        resultado:
+          type: array
+          items:
+            type: object
+            properties:
+              documentoEnmascarado: { type: string }
+              nombreCompleto: { type: string }
+              claveHash: { type: string }
+              ordenGrupo: { type: integer }
+              puestoFinal: { type: integer }
+
+    VerificacionSorteo:
+      type: object
+      properties:
+        actaId: { type: string, format: uuid }
+        valido: { type: boolean }
+        huellaEsperada: { type: string }
+        huellaCalculada: { type: string }
+        algoritmo: { type: string }
+
+    SalaEntrada:
+      type: object
+      required: [profesion, nombre, puestoDesde, puestoHasta, inicio, fin, conductorUsuario]
+      properties:
+        profesion: { type: string }
+        nombre: { type: string }
+        puestoDesde: { type: integer, minimum: 1 }
+        puestoHasta: { type: integer, minimum: 1 }
+        inicio: { type: string, format: date-time }
+        fin: { type: string, format: date-time }
+        conductorUsuario: { type: string }
+
+    ProgramaAdjudicacion:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        procesoId: { type: string, format: uuid }
+        fase: { $ref: '#/components/schemas/Fase' }
+        estado: { type: string, enum: [BORRADOR, APROBADO, PUBLICADO] }
+        resolucionAprobacion: { type: string }
+        huellaEntrega: { type: string }
+        salas:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/SalaEntrada'
+              - type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  totalTurnos: { type: integer }
+
+    MiMerito:
+      type: object
+      properties:
+        condicion: { type: string, enum: [APTO, NO_APTO, PENDIENTE] }
+        profesion: { type: string }
+        notaEvaluacion: { type: string }
+        pppVerificado: { type: string }
+        formulaAplicada: { type: string }
+        puntajeFinal: { type: string }
+        puesto: { type: integer }
+        inscritoEn: { type: string, format: date-time }
+        sorteoActaId: { type: string }
+        causalNoApto: { type: string }
+        turno:
+          type: object
+          nullable: true
+          properties:
+            salaNombre: { type: string }
+            inicio: { type: string, format: date-time }
+            fin: { type: string, format: date-time }
+            numeroTurno: { type: integer }
+
+    PublicacionMeritoPublica:
+      type: object
+      properties:
+        procesoCodigo: { type: string }
+        fase: { $ref: '#/components/schemas/Fase' }
+        huellaMerito: { type: string }
+        huellaPrograma: { type: string }
+        aptos:
+          type: array
+          items: { $ref: '#/components/schemas/PosicionMerito' }
+        noAptos:
+          type: array
+          items:
+            type: object
+            properties:
+              profesion: { type: string }
+              documentoEnmascarado: { type: string }
+              nombreCompleto: { type: string }
+              causal: { type: string }
+        actasSorteo:
+          type: array
+          items: { $ref: '#/components/schemas/ActaSorteo' }
+        salas:
+          type: array
+          items: { $ref: '#/components/schemas/SalaEntrada' }

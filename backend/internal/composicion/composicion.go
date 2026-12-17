@@ -23,6 +23,8 @@ import (
 	inscripcionpg "serums/backend/internal/inscripcion/postgres"
 	integridadcu "serums/backend/internal/integridad/casosdeuso"
 	integridadpg "serums/backend/internal/integridad/postgres"
+	meritocu "serums/backend/internal/merito/casosdeuso"
+	meritopg "serums/backend/internal/merito/postgres"
 	ofertapg "serums/backend/internal/oferta/postgres"
 	padronpg "serums/backend/internal/padron/postgres"
 	"serums/backend/internal/plataforma"
@@ -94,6 +96,7 @@ func NuevoServidor(d Dependencias) (http.Handler, error) {
 			httpapi.RegistrarAperturaInscripcion(s, inscripcioncu.Aperturas{Procesos: s.Dep.Servicios.Procesos, Verificador: s.Integridad, Repo: inscripcionpg.Aperturas{Pool: d.Pool}})
 			httpapi.RegistrarPostulantes(s, inscripcioncu.Postulantes{Repo: inscripcionpg.Postulantes{Pool: d.Pool, Cifrador: d.Cifrador}})
 			httpapi.RegistrarRevisionInscripcion(s, inscripcioncu.Revisores{Repo: inscripcionpg.Revisores{Pool: d.Pool}})
+			httpapi.RegistrarMerito(s, meritocu.Servicio{Almacen: meritopg.Almacen{Pool: d.Pool}})
 			if d.DocumentosInscripcion != nil {
 				httpapi.RegistrarDocumentosInscripcion(s, *d.DocumentosInscripcion)
 			}

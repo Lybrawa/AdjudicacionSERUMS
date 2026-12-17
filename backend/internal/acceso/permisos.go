@@ -10,10 +10,16 @@ const (
 	RolAuditor       = "auditor"
 	RolPostulante    = "postulante"
 	RolRevisor       = "revisor"
+	RolComiteCentral = "comite_central"
+	RolVeedor        = "veedor"
+	RolConductorSala = "conductor_sala"
 )
 
 // RolesConocidos son los únicos roles que se aceptan del proveedor de identidad.
-var RolesConocidos = []string{RolAdministrador, RolAprobador, RolInstitucion, RolAuditor, RolPostulante, RolRevisor}
+var RolesConocidos = []string{
+	RolAdministrador, RolAprobador, RolInstitucion, RolAuditor,
+	RolPostulante, RolRevisor, RolComiteCentral, RolVeedor, RolConductorSala,
+}
 
 // Accion es el permiso que declara cada ruta.
 type Accion string
@@ -23,6 +29,16 @@ const (
 	AccionRevisarInscripcion   Accion = "REVISAR_INSCRIPCION"
 	AccionReasignarInscripcion Accion = "REASIGNAR_INSCRIPCION"
 	AccionLeerPDFInscripcion   Accion = "LEER_PDF_INSCRIPCION"
+	AccionMeritoCalcular       Accion = "MERITO_CALCULAR"
+	AccionMeritoConsultar      Accion = "MERITO_CONSULTAR"
+	AccionMeritoSortear        Accion = "MERITO_SORTEAR"
+	AccionMeritoAprobar        Accion = "MERITO_APROBAR"
+	AccionMeritoPublicar       Accion = "MERITO_PUBLICAR"
+	AccionSalasProgramar       Accion = "SALAS_PROGRAMAR"
+	AccionSalasConsultar       Accion = "SALAS_CONSULTAR"
+	AccionSalasAprobar         Accion = "SALAS_APROBAR"
+	AccionSalasPublicar        Accion = "SALAS_PUBLICAR"
+	AccionMiMeritoConsultar    Accion = "MI_MERITO_CONSULTAR"
 )
 
 // Acciones de la funcionalidad 001.
@@ -75,9 +91,19 @@ var Permisos = map[Accion][]string{
 	AccionRevisarInscripcion:   {RolRevisor},
 	AccionReasignarInscripcion: soloAdmin,
 	AccionLeerPDFInscripcion:   {RolRevisor, RolPostulante},
+	AccionMeritoCalcular:       soloAdmin,
+	AccionMeritoConsultar:      {RolAdministrador, RolAprobador, RolComiteCentral, RolAuditor, RolVeedor},
+	AccionMeritoSortear:        soloAdmin,
+	AccionMeritoAprobar:        soloAprob,
+	AccionMeritoPublicar:       {RolComiteCentral},
+	AccionSalasProgramar:       soloAdmin,
+	AccionSalasConsultar:       {RolAdministrador, RolAprobador, RolComiteCentral, RolAuditor, RolVeedor, RolConductorSala},
+	AccionSalasAprobar:         soloAprob,
+	AccionSalasPublicar:        {RolComiteCentral},
+	AccionMiMeritoConsultar:    {RolPostulante},
 	AccionSesion:               RolesConocidos,
 	AccionBorradorInscripcion:  {RolPostulante},
-	AccionProcesoConsultar:     todos,
+	AccionProcesoConsultar:     {RolAdministrador, RolAprobador, RolInstitucion, RolAuditor, RolComiteCentral, RolVeedor},
 	AccionProcesoCrear:         soloAdmin,
 	AccionConfiguracionGuardar: soloAdmin,
 	AccionOfertaConsultar:      todos,

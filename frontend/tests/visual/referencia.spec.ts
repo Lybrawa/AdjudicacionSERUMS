@@ -217,6 +217,9 @@ for (const ancho of ANCHOS) {
             await page.waitForLoadState('networkidle');
             return;
           }
+          // Esperar a que terminen las consultas secundarias (p. ej. /preparacion en el tablero) antes de capturar.
+          await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+          await page.waitForLoadState('networkidle');
           // Una respuesta que faltara en el HAR dejaría la pantalla con un error en vez de sus datos.
           const fallo = page.getByText(/No se pudo completar|servicio de inicio de sesión no está disponible/);
           expect(await fallo.allInnerTexts(), 'la pantalla muestra un error de la API').toEqual([]);

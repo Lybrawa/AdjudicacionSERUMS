@@ -36,4 +36,16 @@ func TestPermisosYAlcance(t *testing.T) {
 	if !AcotadoAInstitucion([]string{RolInstitucion}) || AcotadoAInstitucion([]string{RolInstitucion, RolAdministrador}) {
 		t.Fatal("solo la institución ofertante sin otro rol se acota a su institución")
 	}
+	if !Permite(AccionMeritoCalcular, []string{RolAdministrador}) || Permite(AccionMeritoAprobar, []string{RolAdministrador}) {
+		t.Fatal("el administrador calcula pero no aprueba el orden de mérito")
+	}
+	if !Permite(AccionMeritoPublicar, []string{RolComiteCentral}) || Permite(AccionMeritoPublicar, []string{RolAprobador}) {
+		t.Fatal("solo el comité central publica el orden de mérito")
+	}
+	if !Permite(AccionMeritoConsultar, []string{RolVeedor}) || Permite(AccionSalasProgramar, []string{RolVeedor}) {
+		t.Fatal("el veedor solo consulta, no programa salas")
+	}
+	if !Permite(AccionMiMeritoConsultar, []string{RolPostulante}) || !Permite(AccionSalasConsultar, []string{RolConductorSala}) {
+		t.Fatal("postulante consulta su mérito y conductor consulta salas")
+	}
 }
