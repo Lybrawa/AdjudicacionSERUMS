@@ -48,4 +48,13 @@ func TestPermisosYAlcance(t *testing.T) {
 	if !Permite(AccionMiMeritoConsultar, []string{RolPostulante}) || !Permite(AccionSalasConsultar, []string{RolConductorSala}) {
 		t.Fatal("postulante consulta su mérito y conductor consulta salas")
 	}
+	if !Permite(AccionSalaConducir, []string{RolConductorSala}) || Permite(AccionSalaConducir, []string{RolRegistrador}) {
+		t.Fatal("solo el conductor conduce la sala")
+	}
+	if !Permite(AccionSalaAdjudicar, []string{RolPostulante}) || !Permite(AccionSalaAdjudicar, []string{RolRegistrador}) {
+		t.Fatal("postulante y registrador pueden registrar adjudicación en turno")
+	}
+	if !Permite(AccionAdjudicacionAnular, []string{RolComiteCentral}) || !Permite(AccionAdjudicacionIncid, []string{RolCoordinadorRegional}) {
+		t.Fatal("comité anula y coordinador regional registra incidencias")
+	}
 }

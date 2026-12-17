@@ -1,0 +1,322 @@
+openapi: 3.1.0
+info:
+  title: SIGAP SERUMS — API de Sala de Adjudicación en Tiempo Real, Actas y Control Posterior (Spec 005)
+  version: 0.5.0
+  description: Contrato HTTP y SSE de la funcionalidad 005 sobre `/api/v1`.
+servers:
+  - url: /api/v1
+paths:
+  /salas/{salaId}/estado:
+    get:
+      summary: Obtener snapshot actual de la sala (reloj oficial, turno activo, cupos y últimos eventos)
+      description: Disponible para participantes autenticados (Conductor, Registrador, Postulante, Veedor, Comité, Admin, Auditor) y como respaldo de polling (≤ 7 s).
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+      responses:
+        '200':
+          description: Estado vigente de la sala (DNI enmascarado)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotSala'
+
+  /salas/{salaId}/eventos:
+    get:
+      summary: Canal SSE en tiempo real de eventos de la sala (con reconexión Last-Event-ID)
+      description: Devuelve `text/event-stream` con `Cache-Control: private, no-store` y `X-Accel-Buffering: no`. Si se envía `Last-Event-ID`, reenvía primero los eventos faltantes desde `evento_sala`.
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+        - name: Last-Event-ID
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Flujo SSE continuo de eventos enmascarados
+
+  /salas/{salaId}/abrir:
+    post:
+      summary: Abrir sala programada (solo Conductor asignado)
+      description: Verifica huella de entrega del programa 004 y materializa cupos de plazas de la fase si aún no existen.
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+      responses:
+        '200':
+          description: Sala abierta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotSala'
+
+  /salas/{salaId}/pausar:
+    post:
+      summary: Pausar sala abierta con motivo (solo Conductor asignado)
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 5 }
+      responses:
+        '200':
+          description: Sala pausada
+
+  /salas/{salaId}/reanudar:
+    post:
+      summary: Reanudar sala pausada (solo Conductor asignado)
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+      responses:
+        '200':
+          description: Sala reanudada
+
+  /salas/{salaId}/llamar:
+    post:
+      summary: Llamar al siguiente turno consecutivo o emitir segundo llamado del turno activo (solo Conductor asignado)
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+      responses:
+        '200':
+          description: Turno llamado con vencimiento oficial del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotSala'
+
+  /salas/{salaId}/ampliar-tiempo:
+    post:
+      summary: Ampliar el temporizador del turno activo por accesibilidad o contingencia (solo Conductor asignado)
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [segundos, motivo]
+              properties:
+                segundos: { type: integer, minimum: 10, maximum: 300 }
+                motivo: { type: string, minLength: 5 }
+      responses:
+        '200':
+          description: Tiempo ampliado y difundido por SSE
+
+  /salas/{salaId}/ausente:
+    post:
+      summary: Declarar AUSENTE (irreversible en la fase) al turno activo tras agotar los llamados configurados (solo Conductor asignado)
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+      responses:
+        '200':
+          description: Turno cerrado como AUSENTE
+
+  /salas/{salaId}/adjudicar:
+    post:
+      summary: Adjudicar una plaza de forma atómica e idempotente (Postulante en turno o Registrador en contingencia)
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cupoId]
+              properties:
+                cupoId: { type: string, format: uuid }
+                motivoContingencia: { type: string, description: "Obligatorio cuando actúa el rol Registrador" }
+      responses:
+        '200':
+          description: Constancia inmutable de adjudicación (< 200 ms p95)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConstanciaAdjudicacion'
+        '403':
+          description: Fuera de turno o plaza FF.AA./PNP prohibida para nacido en el extranjero
+        '409':
+          description: Plaza agotada (consume 1 intento) o plazo vencido
+
+  /salas/{salaId}/desistir:
+    post:
+      summary: Declarar desistimiento explícito del turno activo (Postulante en turno o Registrador en contingencia)
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motivoContingencia: { type: string }
+      responses:
+        '200':
+          description: Turno cerrado como DESISTIDO
+
+  /salas/{salaId}/cerrar:
+    post:
+      summary: Cerrar sala cuando 0 turnos quedan pendientes y emitir acta verificable (solo Conductor asignado)
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+      responses:
+        '200':
+          description: Acta inmutable de cierre
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActaSala'
+
+  /salas/{salaId}/acta:
+    get:
+      summary: Consultar acta inmutable y bitácora encadenada de una sala cerrada
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+      responses:
+        '200':
+          description: Acta y verificación de cadena de hashes
+
+  /adjudicaciones/{adjudicacionId}/anular:
+    post:
+      summary: Declarar nulidad por control posterior (solo Comité Central)
+      parameters:
+        - $ref: '#/components/parameters/AdjudicacionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolucion, motivo]
+              properties:
+                resolucion: { type: string, minLength: 3 }
+                motivo: { type: string, minLength: 5 }
+      responses:
+        '200':
+          description: Adjudicación marcada NULA preservando bitácora
+
+  /adjudicaciones/{adjudicacionId}/incidencia:
+    post:
+      summary: Registrar abandono (3 procesos) o renuncia injustificada (2 procesos) (solo Coordinador regional)
+      parameters:
+        - $ref: '#/components/parameters/AdjudicacionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo, resolucion, motivo]
+              properties:
+                tipo: { type: string, enum: [ABANDONO, RENUNCIA_INJUSTIFICADA] }
+                resolucion: { type: string, minLength: 3 }
+                motivo: { type: string, minLength: 5 }
+      responses:
+        '200':
+          description: Incidencia e inhabilitación registradas
+
+  /publico/salas/{salaId}/estado:
+    get:
+      summary: Tablero público de sala en curso (DNI enmascarado, X-Robots-Tag noindex, nofollow)
+      parameters:
+        - $ref: '#/components/parameters/SalaId'
+      responses:
+        '200':
+          description: Snapshot público enmascarado
+          headers:
+            X-Robots-Tag:
+              schema: { type: string, example: "noindex, nofollow" }
+
+components:
+  parameters:
+    SalaId:
+      name: salaId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    AdjudicacionId:
+      name: adjudicacionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  schemas:
+    SnapshotSala:
+      type: object
+      properties:
+        salaId: { type: string, format: uuid }
+        nombre: { type: string }
+        profesion: { type: string }
+        fase: { type: string, enum: [REMUNERADA, EQUIVALENTE] }
+        estado: { type: string, enum: [PROGRAMADA, ABIERTA, PAUSADA, CERRADA] }
+        ahoraServidor: { type: string, format: date-time }
+        turnoActual: { type: integer }
+        motivoPausa: { type: string }
+        turnos:
+          type: array
+          items:
+            type: object
+            properties:
+              turnoId: { type: string, format: uuid }
+              numeroTurno: { type: integer }
+              puestoMerito: { type: integer }
+              documentoEnmascarado: { type: string }
+              nombreCompleto: { type: string }
+              estado: { type: string }
+              llamados: { type: integer }
+              intentos: { type: integer }
+              venceEn: { type: string, format: date-time, nullable: true }
+        plazas:
+          type: array
+          items:
+            type: object
+            properties:
+              cupoId: { type: string, format: uuid }
+              codigoRenipress: { type: string }
+              establecimiento: { type: string }
+              institucionId: { type: string }
+              gradoDificultad: { type: string }
+              esFfaaPnp: { type: boolean }
+              total: { type: integer }
+              disponibles: { type: integer }
+
+    ConstanciaAdjudicacion:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        salaId: { type: string, format: uuid }
+        turnoId: { type: string, format: uuid }
+        codigoRenipress: { type: string }
+        establecimiento: { type: string }
+        modo: { type: string, enum: [AUTONOMO, CONTINGENCIA] }
+        registradorUsuario: { type: string }
+        estado: { type: string }
+        huellaConstancia: { type: string }
+        adjudicadoEn: { type: string, format: date-time }
+        rotuloFirma: { type: string }
+
+    ActaSala:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        salaId: { type: string, format: uuid }
+        totalTurnos: { type: integer }
+        adjudicados: { type: integer }
+        desistidos: { type: integer }
+        ausentes: { type: integer }
+        hashBitacoraFinal: { type: string }
+        huellaActa: { type: string }
+        rotuloFirma: { type: string }
+        emitidaEn: { type: string, format: date-time }

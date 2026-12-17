@@ -19,6 +19,8 @@ import (
 
 	accesopg "serums/backend/internal/acceso/postgres"
 	accesoweb "serums/backend/internal/acceso/web"
+	"serums/backend/internal/adjudicacion"
+	adjpg "serums/backend/internal/adjudicacion/postgres"
 	"serums/backend/internal/antivirus"
 	correccionpg "serums/backend/internal/correccion/postgres"
 	"serums/backend/internal/httpapi"
@@ -82,10 +84,16 @@ func ejecutar() error {
 	if err != nil {
 		return fmt.Errorf("configurar carga de inscripción: %w", err)
 	}
+	hubSSE := adjudicacion.NuevoHubSSE()
+	go func() {
+		if err := adjpg.EscucharEventos(ctx, pool, hubSSE); err != nil && !errors.Is(err, context.Canceled) {
+			slog.Warn("escucha LISTEN/NOTIFY sala_eventos detenida", "error", err)
+		}
+	}()
 	h, err := composicion.NuevoServidor(composicion.Dependencias{
 		DocumentosInscripcion: documentos,
 		Pool:                  pool, Cifrador: cif, BFF: bff, Firmante: firmante, Publico: destino,
-		Antivirus: escaner, Cargas: cargas, Sesiones: almacen,
+		Antivirus: escaner, Cargas: cargas, Sesiones: almacen, HubSSE: hubSSE,
 		Config: httpapi.ConfigServidor{Limites: httpapi.ConfigLimite{
 			UsuarioRPS: cfg.LimiteUsuarioRPS, CargasPorMinuto: cfg.LimiteCargasPorMinuto, IPRPS: cfg.LimiteIPRPS,
 		}},
