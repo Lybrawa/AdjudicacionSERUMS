@@ -8,6 +8,7 @@ import App from '../../src/app/App';
 import { rutasDeFuncionalidades } from '../../src/app/rutas';
 import { ActaSala } from '../../src/features/adjudicacion/ActaSala';
 import { ControlPosterior } from '../../src/features/adjudicacion/ControlPosterior';
+import { Tablero } from '../../src/features/tablero/Tablero';
 
 afterEach(() => {
   cleanup();
@@ -122,5 +123,17 @@ describe('ControlPosterior', () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText('Mérito público listo')).toBeInTheDocument();
+  });
+
+  it('muestra accesos directos en Tablero para roles 004/005', () => {
+    const u = { usuario: 'conductor1', nombre: 'Conductor', roles: ['conductor_sala', 'comite_central'] } as unknown as Usuario;
+    render(
+      <MemoryRouter>
+        <Tablero usuario={u} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/Bienvenido, Conductor/)).toBeInTheDocument();
+    expect(screen.getByText('Ingresar a la sala activa')).toBeInTheDocument();
+    expect(screen.getByText('Control posterior')).toBeInTheDocument();
   });
 });

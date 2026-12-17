@@ -41,9 +41,17 @@ export function migasDe(ruta: string, nombre?: string): Miga[] {
 export default function Armazon({ usuario, alCerrarSesion }: Props) {
   useAvisarActividad();
   const { pathname } = useLocation();
-  // En un proceso, la miga muestra su nombre; la consulta es la misma que usa el detalle.
+  // En un proceso, la miga muestra su nombre; solo se consulta si el rol puede leer /procesos/:id.
   const idProceso = /^\/procesos\/([^/]+)/.exec(pathname)?.[1];
-  const proceso = useConsulta<Proceso>(claves.proceso(idProceso ?? ''), idProceso ? `/procesos/${idProceso}` : null);
+  const puedeVerProceso = usuario.roles.some((r) =>
+    ['administrador_funcional', 'aprobador_digep', 'auditor', 'institucion_ofertante', 'comite_central', 'veedor'].includes(
+      String(r),
+    ),
+  );
+  const proceso = useConsulta<Proceso>(
+    claves.proceso(idProceso ?? ''),
+    idProceso && puedeVerProceso ? `/procesos/${idProceso}` : null,
+  );
   const supervision = tieneRol(usuario, 'aprobador_digep', 'auditor');
   const pendientes = usePendientesMenu(usuario);
   const rol = usuario.roles.map((r) => NOMBRES_ROL[r] ?? r).join(', ');
