@@ -1,11 +1,13 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
-import { Estado } from '../diseno';
+import { AvisoPrototipo, Estado, FondoVideo, Logo } from '../diseno';
 import { SalaAdjudicacion } from '../features/adjudicacion/SalaAdjudicacion';
 import { PortalMeritoPublico } from '../features/merito/PortalMeritoPublico';
 import Armazon from './Armazon';
+import estilos from './Armazon.module.css';
 import { Entrada } from './Entrada';
 import { rutasDeFuncionalidades } from './rutas';
+import { SelectorTema } from './SelectorTema';
 
 // Página del sistema de diseño: solo en desarrollo y sin pedir sesión (T038).
 const PaginaDiseno = import.meta.env.DEV ? lazy(() => import('./PaginaDiseno')) : null;
@@ -31,16 +33,28 @@ export default function App() {
     );
   }
 
-  // Portales públicos (004/005): accesibles sin sesión, con DNI enmascarado y noindex.
+  // Portales públicos (004/005): accesibles sin sesión, con fondo animado, selector de tema y noindex.
   if (pathname.startsWith('/publico/')) {
     return (
-      <main id="contenido" className="pila-l" style={{ maxWidth: '1200px', margin: '0 auto', padding: '1.5rem' }}>
-        <Routes>
-          <Route path="/publico/salas/:salaId" element={<SalaPublicaSinSesion />} />
-          <Route path="/publico/procesos/:procesoId/merito" element={<MeritoPublicoSinSesion />} />
-          <Route path="*" element={<Estado tipo="vacio" mensaje="La página pública no existe." />} />
-        </Routes>
-      </main>
+      <div className={estilos.armazon}>
+        <div className={estilos.fondo} aria-hidden="true">
+          <FondoVideo escena="personal" />
+        </div>
+        <div className={estilos.principal} style={{ marginInlineStart: 0 }}>
+          <header className={estilos.cabecera}>
+            <Logo />
+            <SelectorTema />
+          </header>
+          <main id="contenido" className={estilos.contenido}>
+            <Routes>
+              <Route path="/publico/salas/:salaId" element={<SalaPublicaSinSesion />} />
+              <Route path="/publico/procesos/:procesoId/merito" element={<MeritoPublicoSinSesion />} />
+              <Route path="*" element={<Estado tipo="vacio" mensaje="La página pública no existe." />} />
+            </Routes>
+          </main>
+          <AvisoPrototipo />
+        </div>
+      </div>
     );
   }
 
