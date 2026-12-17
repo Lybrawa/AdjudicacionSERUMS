@@ -58,7 +58,11 @@ export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
     <Route key="sala-acta" path="salas/:salaId/acta" element={<VistaActaSala />} />,
     <Route key="sala-publica" path="publico/salas/:salaId" element={<VistaSalaViva publica />} />,
     <Route key="control-posterior" path="control-posterior" element={<ControlPosterior usuario={usuario} />} />,
-    <Route key="merito-raiz" path="merito" element={<ListaProcesos usuario={usuario} />} />,
+    <Route
+      key="merito-raiz"
+      path="merito"
+      element={postulante && !administrador ? <ElegirProcesoRevision postulante /> : <ListaProcesos usuario={usuario} />}
+    />,
     ...(revisor || administrador ? [
       <Route key="elegir-proceso-revision" path="revision-inscripcion" element={<ElegirProcesoRevision admin={administrador && !revisor} />} />,
       <Route key="revision-inscripcion" path="revision-inscripcion/:procesoId" element={<Revision admin={administrador && !revisor} />} />,
