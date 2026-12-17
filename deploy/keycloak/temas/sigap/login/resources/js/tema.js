@@ -151,6 +151,17 @@
       else if (accion === 'pausa') {
         guardar(CLAVE_PAUSA, pausado() ? '0' : '1');
         pintar();
+      } else if (accion === 'ver-clave') {
+        var campo = document.getElementById('password');
+        if (!campo) return;
+        var mostrar = campo.type === 'password';
+        campo.type = mostrar ? 'text' : 'password';
+        var etiqueta = boton.getAttribute(mostrar ? 'data-texto-ocultar' : 'data-texto-mostrar');
+        boton.setAttribute('aria-pressed', String(mostrar));
+        if (etiqueta) {
+          boton.setAttribute('aria-label', etiqueta);
+          boton.setAttribute('title', etiqueta);
+        }
       }
     });
   });
