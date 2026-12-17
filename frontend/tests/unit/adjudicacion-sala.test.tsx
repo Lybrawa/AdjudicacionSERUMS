@@ -88,6 +88,20 @@ describe('TemporizadorAccesible', () => {
 });
 
 describe('SalaAdjudicacion', () => {
+  it('distingue una sala abierta del llamado y conserva las plazas visibles mientras espera', async () => {
+    const turno = baseSnap().turnos[0]!;
+    vi.spyOn(apiAdj, 'obtenerEstadoSala').mockResolvedValue(baseSnap({
+      estado: 'ABIERTA', turnoActual: 0, turnos: [{ ...turno, estado: 'PENDIENTE', llamados: 0 }],
+    }));
+    vi.spyOn(apiAdj, 'suscribirSalaSSE').mockReturnValue(() => {});
+    render(<SalaAdjudicacion salaId="sala-1" usuario={{ usuario: 'post1', roles: ['postulante' as never] }} />);
+    expect(await screen.findByText('Sala abierta')).toBeInTheDocument();
+    expect(screen.getByText(/Su turno es el siguiente/)).toBeInTheDocument();
+    expect(screen.getByText('P.S. Huamanga Sur')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Adjudicar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Abrir sala' })).not.toBeInTheDocument();
+  });
+
   it('permite al Conductor operar la sala (llamar, ampliar, pausar, ausente, cerrar)', async () => {
     const snap = baseSnap();
     vi.spyOn(apiAdj, 'obtenerEstadoSala').mockResolvedValue(snap);

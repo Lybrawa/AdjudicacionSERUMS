@@ -1,0 +1,45 @@
+.estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-3);
+  font-size: var(--f-s);
+}
+
+.tablas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+  gap: var(--e-4);
+}
+
+.tablas[data-eleccion='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fila {
+  display: grid;
+  gap: var(--e-1);
+  padding: var(--e-3) 0;
+  overflow-wrap: anywhere;
+}
+
+.fila span {
+  color: var(--texto-2);
+  font-size: var(--f-xs);
+}
+
+.propio {
+  color: var(--acento);
+  font-size: var(--f-l);
+}
+
+@media (max-width: 480px) {
+  .tablas section {
+    padding: var(--e-3);
+  }
+
+  .tablas table :is(td, th) {
+    padding-inline: var(--e-1);
+  }
+}

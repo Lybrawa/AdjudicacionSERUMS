@@ -26,7 +26,23 @@ import {
   TablaLigera,
   Tarjeta,
 } from '../../diseno';
+import { Saludo } from '../tablero/Saludo';
+import estilos from './SalaAdjudicacion.module.css';
 import { TemporizadorAccesible } from './TemporizadorAccesible';
+
+const estados = {
+  PROGRAMADA: 'Programada',
+  ABIERTA: 'Abierta',
+  PAUSADA: 'Pausada',
+  CERRADA: 'Cerrada',
+};
+const turnos = {
+  PENDIENTE: 'Pendiente',
+  EN_CURSO: 'En curso',
+  ADJUDICADO: 'Adjudicado',
+  DESISTIDO: 'Desistido',
+  AUSENTE: 'Ausente',
+};
 
 interface Props {
   salaId: string;
@@ -72,7 +88,8 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
         }
       })
       .catch((e: unknown) => {
-        if (activo) setError(e instanceof Error ? e.message : 'No se pudo cargar el estado de la sala.');
+        if (activo)
+          setError(e instanceof Error ? e.message : 'No se pudo cargar el estado de la sala.');
       });
     const desuscribir = suscribirSalaSSE(salaId, {
       publica,
@@ -106,13 +123,19 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
   if (!snap) {
     return (
       <div className="pila-l" aria-busy={!error}>
-        <EncabezadoPagina titulo="Sala de adjudicación" detalle={publica ? 'Transmisión pública en vivo' : `Sala ${salaId}`} />
+        <EncabezadoPagina
+          titulo="Sala de adjudicación"
+          detalle={publica ? 'Transmisión pública en vivo' : `Sala ${salaId}`}
+        />
         {error && <Aviso tono="error">{error}</Aviso>}
       </div>
     );
   }
 
   const turnoActivo = snap.turnos.find((t) => t.estado === 'EN_CURSO');
+  const propio = esPostulante ? snap.turnos.find((t) => t.esPropio) : undefined;
+  const siguiente = snap.turnos.find((t) => t.estado === 'PENDIENTE');
+  const programada = snap.estado === 'PROGRAMADA';
   const puedeElegir =
     snap.estado === 'ABIERTA' &&
     Boolean(turnoActivo) &&
@@ -133,19 +156,26 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
 
   return (
     <div className="pila-l">
-      <EncabezadoPagina
+      <Saludo
+        fecha={publica ? 'Vista pública (solo lectura)' : 'Sala de adjudicación'}
         titulo={snap.nombre}
-        detalle={`${snap.profesion} · Fase ${snap.fase} · ${publica ? 'Vista pública (solo lectura)' : 'Sala en tiempo real'}`}
-        acciones={
-          <div className="fila-s">
+        intro={
+          <>
+            <strong>{snap.profesion}</strong> · Fase {snap.fase.toLowerCase()}
+          </>
+        }
+        accion={
+          <div className={estilos.estado}>
             <Insignia
-              texto={snap.estado}
-              tono={snap.estado === 'ABIERTA' ? 'exito' : snap.estado === 'PAUSADA' ? 'error' : 'neutro'}
+              texto={estados[snap.estado]}
+              tono={
+                snap.estado === 'ABIERTA' ? 'exito' : snap.estado === 'PAUSADA' ? 'error' : 'neutro'
+              }
             />
-            <Insignia
-              texto={modoStream === 'sse' ? 'Tiempo real (SSE)' : 'Actualización automática (5 s)'}
-              tono={modoStream === 'sse' ? 'info' : 'neutro'}
-            />
+            <span>{modoStream === 'sse' ? 'En tiempo real' : 'Se actualiza cada 5 s'}</span>
+            <Boton variante="secundario" icono="reintentar" onClick={recargar}>
+              Actualizar
+            </Boton>
           </div>
         }
       />
@@ -158,20 +188,51 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
 
       <FranjaCifras
         celdas={[
-          { titulo: 'Turno actual', valor: snap.turnoActual > 0 ? `#${snap.turnoActual}` : '—', tono: 'acento' },
-          { titulo: 'Turnos totales', valor: String(snap.turnos.length) },
-          { titulo: 'Adjudicados', valor: String(adjudicados) },
-          { titulo: 'Vacantes disponibles', valor: String(disponiblesTotales) },
+          propio
+            ? {
+                titulo: 'Mi turno',
+                valor: `#${propio.numeroTurno}`,
+                nota: turnos[propio.estado],
+                tono: 'acento',
+              }
+            : { titulo: 'Turnos totales', valor: snap.turnos.length },
+          {
+            titulo: 'Turno actual',
+            valor: turnoActivo ? `#${turnoActivo.numeroTurno}` : '—',
+            nota: adjudicados + ' de ' + snap.turnos.length + ' adjudicados',
+          },
+          {
+            titulo: 'Vacantes disponibles',
+            valor: programada ? '—' : disponiblesTotales,
+            nota: programada ? 'Al abrir la sala' : 'En esta sala',
+          },
         ]}
       />
 
-      <Tarjeta titulo="Turno en curso">
+      <Tarjeta
+        vidrio
+        titulo={
+          turnoActivo
+            ? 'Turno en curso'
+            : snap.estado === 'ABIERTA'
+              ? 'Sala abierta'
+              : `Sala ${estados[snap.estado].toLowerCase()}`
+        }
+        insignia={
+          !turnoActivo &&
+          siguiente &&
+          snap.estado === 'ABIERTA' && (
+            <Insignia texto={`Siguiente turno #${siguiente.numeroTurno}`} tono="info" />
+          )
+        }
+      >
         <div className="pila-s">
           {turnoActivo ? (
             <>
               <div className="fila-s">
                 <strong>
-                  Turno #{turnoActivo.numeroTurno} — {turnoActivo.nombreCompleto} ({turnoActivo.documentoEnmascarado})
+                  Turno #{turnoActivo.numeroTurno} — {turnoActivo.nombreCompleto} (
+                  {turnoActivo.documentoEnmascarado})
                 </strong>
                 <Insignia texto={`Llamado ${turnoActivo.llamados}`} tono="info" />
                 <TemporizadorAccesible
@@ -180,18 +241,32 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
                   activo={snap.estado === 'ABIERTA'}
                 />
               </div>
-              {turnoActivo.esPropio && (
-                <Aviso tono="info">Es su turno. Seleccione una plaza disponible o desista explícitamente.</Aviso>
+              {turnoActivo.esPropio && snap.estado === 'ABIERTA' && (
+                <Aviso tono="info">
+                  Es su turno. Seleccione una plaza disponible o desista explícitamente.
+                </Aviso>
               )}
             </>
           ) : (
-            <p className="texto-menor">No hay un turno activo en este momento.</p>
+            <div role="status">
+              {programada
+                ? 'El conductor aún no ha abierto la sala. Las plazas aparecerán al abrirse.'
+                : snap.estado === 'CERRADA'
+                  ? 'La adjudicación de esta sala ha terminado.'
+                  : snap.estado === 'PAUSADA'
+                    ? 'Espere a que el conductor reanude la sala.'
+                    : !siguiente
+                      ? 'No quedan turnos pendientes.'
+                      : siguiente.esPropio
+                        ? 'Su turno es el siguiente. Podrá elegir una plaza cuando el conductor haga el llamado.'
+                        : 'En espera del siguiente llamado del conductor.'}
+            </div>
           )}
         </div>
       </Tarjeta>
 
       {constancia && (
-        <Tarjeta titulo="Constancia de adjudicación">
+        <Tarjeta vidrio titulo="Constancia de adjudicación">
           <div className="pila-s">
             <Aviso tono="exito">{`Plaza adjudicada: ${constancia.establecimiento} (${constancia.codigoRenipress})`}</Aviso>
             <p className="texto-menor">{constancia.rotuloFirma}</p>
@@ -201,13 +276,18 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
       )}
 
       {esConductor && (
-        <Tarjeta titulo="Panel de conducción de sala">
+        <Tarjeta vidrio titulo="Panel de conducción de sala">
           <div className="pila-m">
             <div className="fila-s">
               {snap.estado === 'PROGRAMADA' && (
                 <Boton
                   cargando={cargando}
-                  onClick={() => ejecutar(async () => setSnap(await abrirSala(salaId)), 'Sala abierta correctamente.')}
+                  onClick={() =>
+                    ejecutar(
+                      async () => setSnap(await abrirSala(salaId)),
+                      'Sala abierta correctamente.',
+                    )
+                  }
                 >
                   Abrir sala
                 </Boton>
@@ -216,7 +296,12 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
                 <>
                   <Boton
                     cargando={cargando}
-                    onClick={() => ejecutar(async () => setSnap(await llamarTurno(salaId)), 'Llamado registrado.')}
+                    onClick={() =>
+                      ejecutar(
+                        async () => setSnap(await llamarTurno(salaId)),
+                        'Llamado registrado.',
+                      )
+                    }
                   >
                     Llamar siguiente / reiterar
                   </Boton>
@@ -227,7 +312,8 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
                         cargando={cargando}
                         onClick={() =>
                           ejecutar(
-                            async () => setSnap(await ampliarTiempoTurno(salaId, 30, motivoAmpliar)),
+                            async () =>
+                              setSnap(await ampliarTiempoTurno(salaId, 30, motivoAmpliar)),
                             'Tiempo ampliado en 30 segundos.',
                           )
                         }
@@ -238,7 +324,10 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
                         variante="secundario"
                         cargando={cargando}
                         onClick={() =>
-                          ejecutar(async () => setSnap(await declararAusente(salaId)), 'Turno declarado ausente.')
+                          ejecutar(
+                            async () => setSnap(await declararAusente(salaId)),
+                            'Turno declarado ausente.',
+                          )
                         }
                       >
                         Declarar ausente
@@ -262,7 +351,9 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
               {snap.estado === 'PAUSADA' && (
                 <Boton
                   cargando={cargando}
-                  onClick={() => ejecutar(async () => setSnap(await reanudarSala(salaId)), 'Sala reanudada.')}
+                  onClick={() =>
+                    ejecutar(async () => setSnap(await reanudarSala(salaId)), 'Sala reanudada.')
+                  }
                 >
                   Reanudar sala
                 </Boton>
@@ -282,7 +373,8 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
                   cargando={cargando}
                   onClick={() =>
                     ejecutar(
-                      async () => setSnap(await pausarSala(salaId, motivoPausa || 'Pausa operativa')),
+                      async () =>
+                        setSnap(await pausarSala(salaId, motivoPausa || 'Pausa operativa')),
                       'Sala pausada.',
                     )
                   }
@@ -301,7 +393,10 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
       )}
 
       {puedeElegir && (
-        <Tarjeta titulo={esRegistrador ? 'Registro asistido (contingencia)' : 'Acciones de su turno'}>
+        <Tarjeta
+          vidrio
+          titulo={esRegistrador ? 'Registro asistido (contingencia)' : 'Acciones de su turno'}
+        >
           <div className="pila-s">
             {esRegistrador && (
               <Campo
@@ -317,7 +412,8 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
                 cargando={cargando}
                 onClick={() =>
                   ejecutar(
-                    async () => setSnap(await desistirTurno(salaId, esRegistrador ? motivoContingencia : '')),
+                    async () =>
+                      setSnap(await desistirTurno(salaId, esRegistrador ? motivoContingencia : '')),
                     'Desistimiento registrado.',
                   )
                 }
@@ -329,74 +425,127 @@ export function SalaAdjudicacion({ salaId, usuario, publica = false }: Props) {
         </Tarjeta>
       )}
 
-      <Tarjeta titulo="Plazas disponibles">
-        <div className="pila-s">
-          <Campo
-            etiqueta="Filtrar plazas"
-            value={filtroPlaza}
-            onChange={(e) => setFiltroPlaza(e.target.value)}
-            placeholder="Buscar por establecimiento, RENIPRESS o institución"
-          />
+      <div className={estilos.tablas} data-eleccion={puedeElegir}>
+        <Tarjeta vidrio titulo="Plazas disponibles">
+          <div className="pila-s">
+            <Campo
+              etiqueta="Filtrar plazas"
+              value={filtroPlaza}
+              onChange={(e) => setFiltroPlaza(e.target.value)}
+              placeholder="Buscar por establecimiento, RENIPRESS o institución"
+            />
+            {plazasFiltradas.length === 0 ? (
+              <p role="status">
+                {programada
+                  ? 'Catálogo pendiente de apertura.'
+                  : filtroPlaza
+                    ? 'No hay plazas que coincidan con la búsqueda.'
+                    : 'No hay plazas registradas.'}
+              </p>
+            ) : (
+              <TablaLigera
+                desplazable
+                titulo="Catálogo de vacantes en vivo"
+                filas={plazasFiltradas}
+                clave={(p) => p.cupoId}
+                columnas={[
+                  {
+                    titulo: 'Establecimiento',
+                    celda: (p) => (
+                      <div className={estilos.fila}>
+                        <strong>{p.establecimiento}</strong>
+                        <span>
+                          {p.institucionId}
+                          {p.esFfaaPnp && ' (FF.AA./PNP)'} · {p.gradoDificultad}
+                        </span>
+                        <span>RENIPRESS {p.codigoRenipress}</span>
+                      </div>
+                    ),
+                  },
+                  {
+                    titulo: 'Cupos',
+                    numerica: true,
+                    celda: (p) => `${p.disponibles} / ${p.total}`,
+                  },
+                  ...(puedeElegir
+                    ? [
+                        {
+                          titulo: 'Acción',
+                          celda: (p: SnapshotSala['plazas'][number]) => (
+                            <Boton
+                              cargando={cargando}
+                              disabled={p.disponibles <= 0}
+                              onClick={() =>
+                                ejecutar(async () => {
+                                  const c = await adjudicarPlaza(salaId, {
+                                    cupoId: p.cupoId,
+                                    motivoContingencia: esRegistrador
+                                      ? motivoContingencia
+                                      : undefined,
+                                  });
+                                  setConstancia(c);
+                                  recargar();
+                                }, `Plaza ${p.establecimiento} adjudicada.`)
+                              }
+                            >
+                              Adjudicar
+                            </Boton>
+                          ),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            )}
+          </div>
+        </Tarjeta>
+
+        <Tarjeta vidrio titulo="Orden de turnos">
           <TablaLigera
-            titulo="Catálogo de vacantes en vivo"
-            filas={plazasFiltradas}
-            clave={(p) => p.cupoId}
+            desplazable
+            titulo="Cola de turnos de la sala"
+            filas={snap.turnos}
+            clave={(t) => t.turnoId}
             columnas={[
-              { titulo: 'RENIPRESS', celda: (p) => p.codigoRenipress },
-              { titulo: 'Establecimiento', celda: (p) => p.establecimiento },
-              { titulo: 'Institución', celda: (p) => (p.esFfaaPnp ? `${p.institucionId} (FF.AA./PNP)` : p.institucionId) },
-              { titulo: 'GD', celda: (p) => p.gradoDificultad },
-              { titulo: 'Disponibles', celda: (p) => `${p.disponibles} / ${p.total}` },
-              ...(puedeElegir
-                ? [
-                    {
-                      titulo: 'Acción',
-                      celda: (p: SnapshotSala['plazas'][number]) => (
-                        <Boton
-                          cargando={cargando}
-                          disabled={p.disponibles <= 0}
-                          onClick={() =>
-                            ejecutar(async () => {
-                              const c = await adjudicarPlaza(salaId, {
-                                cupoId: p.cupoId,
-                                motivoContingencia: esRegistrador ? motivoContingencia : undefined,
-                              });
-                              setConstancia(c);
-                              recargar();
-                            }, `Plaza ${p.establecimiento} adjudicada.`)
-                          }
-                        >
-                          Adjudicar
-                        </Boton>
-                      ),
-                    },
-                  ]
-                : []),
+              {
+                titulo: 'Turno',
+                celda: (t) => (
+                  <strong className={t.esPropio ? estilos.propio : undefined}>
+                    #{t.numeroTurno}
+                  </strong>
+                ),
+              },
+              {
+                titulo: 'Postulante',
+                celda: (t) => (
+                  <div className={estilos.fila}>
+                    <strong>{t.nombreCompleto}</strong>
+                    <span>
+                      {t.esPropio && 'Mi turno · '}Puesto {t.puestoMerito} ·{' '}
+                      {t.documentoEnmascarado}
+                    </span>
+                  </div>
+                ),
+              },
+              {
+                titulo: 'Estado',
+                celda: (t) => (
+                  <Insignia
+                    texto={turnos[t.estado]}
+                    tono={
+                      t.estado === 'ADJUDICADO'
+                        ? 'exito'
+                        : t.estado === 'EN_CURSO'
+                          ? 'info'
+                          : 'neutro'
+                    }
+                  />
+                ),
+              },
             ]}
           />
-        </div>
-      </Tarjeta>
-
-      <TablaLigera
-        titulo="Cola de turnos de la sala"
-        filas={snap.turnos}
-        clave={(t) => t.turnoId}
-        columnas={[
-          { titulo: 'Turno', celda: (t) => `#${t.numeroTurno}` },
-          { titulo: 'Puesto', celda: (t) => String(t.puestoMerito) },
-          { titulo: 'Documento', celda: (t) => t.documentoEnmascarado },
-          { titulo: 'Postulante', celda: (t) => t.nombreCompleto },
-          {
-            titulo: 'Estado',
-            celda: (t) => (
-              <Insignia
-                texto={t.estado}
-                tono={t.estado === 'ADJUDICADO' ? 'exito' : t.estado === 'EN_CURSO' ? 'info' : 'neutro'}
-              />
-            ),
-          },
-        ]}
-      />
+        </Tarjeta>
+      </div>
     </div>
   );
 }

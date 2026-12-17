@@ -48,6 +48,8 @@ export function seccionesDe(usuario: Pick<Usuario, 'roles'>): Seccion[] {
 
 /** Sección a la que pertenece una ruta (la de un proceso cuelga de «Procesos»). */
 export function seccionDeRuta(ruta: string): Seccion | undefined {
+  if (ruta.startsWith('/salas/')) return SECCIONES.find((s) => s.clave === 'sala');
+  if (/^\/procesos\/[^/]+\/merito$/.test(ruta)) return SECCIONES.find((s) => s.clave === 'merito');
   return [...SECCIONES].reverse().find((s) => ruta === s.ruta || ruta.startsWith(`${s.ruta}/`));
 }
 

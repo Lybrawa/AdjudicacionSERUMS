@@ -75,3 +75,58 @@
   font-size: var(--f-xs);
   color: var(--texto-2);
 }
+
+.panelPostulante {
+  display: grid;
+  gap: var(--e-4);
+  grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.6fr);
+}
+
+.panelPostulante article h2 {
+  margin-bottom: var(--e-4);
+}
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: flex-end;
+}
+
+.acceso {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-3) var(--e-2);
+  border-radius: var(--r-m);
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.acceso svg {
+  color: var(--acento);
+}
+
+.acceso .secundario {
+  display: block;
+  margin-top: var(--e-1);
+}
+
+.acceso:hover,
+.acceso:focus-visible {
+  background: var(--vidrio);
+  color: var(--acento);
+}
+
+@media (max-width: 960px) {
+  .panelPostulante {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .panelPostulante {
+    --foto-alto: 240px;
+  }
+}

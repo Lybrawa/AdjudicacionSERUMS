@@ -40,7 +40,7 @@ export function Tablero({ usuario }: { usuario: Usuario }) {
                 <BotonEnlace a="/control-posterior">Control posterior</BotonEnlace>
               )}
               {(roles.includes('conductor_sala') || roles.includes('registrador')) && (
-                <BotonEnlace a="/salas/b26c215e-891e-4a30-86f4-c9f4729cb00b">Ingresar a la sala activa</BotonEnlace>
+                <BotonEnlace a="/mi-sala">Ingresar a la sala activa</BotonEnlace>
               )}
             </div>
           </Tarjeta>

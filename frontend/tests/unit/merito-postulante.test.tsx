@@ -100,6 +100,7 @@ describe('MiMerito y PortalMeritoPublico', () => {
 
     render(<PortalMeritoPublico procesoId="proc-1" />);
     await screen.findByText('12****78');
+    expect(screen.getByRole('link', { name: 'Ver sala pública' })).toHaveAttribute('href', '/publico/salas/s1');
     expect(screen.getByText('42****78')).toBeTruthy();
     const meta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     expect(meta?.content).toBe('noindex, nofollow');

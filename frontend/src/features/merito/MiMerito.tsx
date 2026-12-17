@@ -1,6 +1,23 @@
 import { useEffect, useState } from 'react';
 import { obtenerMiMerito, type FaseMerito, type MiMerito as DatosMiMerito } from '../../api/merito';
-import { Aviso, BotonEnlace, EncabezadoPagina, FranjaCifras, Insignia, Selector, Tarjeta } from '../../diseno';
+import {
+  Aviso,
+  BotonEnlace,
+  Estado,
+  FranjaCifras,
+  Insignia,
+  Selector,
+  Tarjeta,
+} from '../../diseno';
+
+import { Saludo } from '../tablero/Saludo';
+import estilos from './MiMerito.module.css';
+
+const fecha = new Intl.DateTimeFormat('es-PE', {
+  timeZone: 'America/Lima',
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
 
 const OPCIONES_FASE = [
   ['REMUNERADA', 'Remunerada'],
@@ -9,6 +26,18 @@ const OPCIONES_FASE = [
 
 export function MiMerito({ procesoId }: { procesoId: string }) {
   const [fase, setFase] = useState<FaseMerito>('REMUNERADA');
+  return <Resultado key={procesoId + fase} procesoId={procesoId} fase={fase} cambiar={setFase} />;
+}
+
+function Resultado({
+  procesoId,
+  fase,
+  cambiar,
+}: {
+  procesoId: string;
+  fase: FaseMerito;
+  cambiar: (fase: FaseMerito) => void;
+}) {
   const [datos, setDatos] = useState<DatosMiMerito | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +51,8 @@ export function MiMerito({ procesoId }: { procesoId: string }) {
         }
       })
       .catch((e) => {
-        if (activo) setError(e instanceof Error ? e.message : 'No se pudo consultar tu orden de mérito.');
+        if (activo)
+          setError(e instanceof Error ? e.message : 'No se pudo consultar tu orden de mérito.');
       });
     return () => {
       activo = false;
@@ -31,14 +61,26 @@ export function MiMerito({ procesoId }: { procesoId: string }) {
 
   return (
     <div className="pila-l">
-      <EncabezadoPagina
-        titulo="Mi orden de mérito y turno"
-        detalle="Consulta tu puntaje desglosado, tu puesto en tu profesión y el horario asignado de adjudicación"
-        acciones={
-          <Selector etiqueta="Fase" valor={fase} opciones={OPCIONES_FASE} alCambiar={(v) => setFase(v as FaseMerito)} />
+      <Saludo
+        titulo="Mi orden de mérito"
+        intro={
+          datos?.profesion && (
+            <>
+              <strong>{datos.profesion}</strong> · Fase {fase.toLowerCase()}
+            </>
+          )
+        }
+        accion={
+          <Selector
+            etiqueta="Fase"
+            valor={fase}
+            opciones={OPCIONES_FASE}
+            alCambiar={(v) => cambiar(v as FaseMerito)}
+          />
         }
       />
 
+      {!datos && !error && <Estado tipo="cargando" mensaje="Consultando su orden de mérito…" />}
       {error && (
         <Aviso tono="error" titulo="Consulta no disponible" vivo>
           {error}
@@ -47,7 +89,8 @@ export function MiMerito({ procesoId }: { procesoId: string }) {
 
       {datos?.condicion === 'PENDIENTE' && (
         <Aviso tono="info" titulo="Orden de mérito pendiente de publicación">
-          Cuando el Comité Central publique el orden de mérito oficial de la fase {fase}, verás aquí tu puesto, puntaje desglosado y turno.
+          Cuando el Comité Central publique el orden de mérito oficial de la fase{' '}
+          {fase.toLowerCase()}, podrá consultar aquí su puesto, puntaje y turno.
         </Aviso>
       )}
 
@@ -74,61 +117,84 @@ export function MiMerito({ procesoId }: { procesoId: string }) {
         <>
           <FranjaCifras
             celdas={[
-              { titulo: 'Condición', valor: 'APTO', tono: 'acento' },
-              { titulo: 'Puesto', valor: `#${datos.puesto ?? '—'}`, tono: 'acento' },
-              { titulo: 'Puntaje final', valor: datos.puntajeFinal ?? '—' },
-              { titulo: 'Profesión', valor: datos.profesion ?? '—' },
+              {
+                titulo: 'Puntaje final',
+                valor: datos.puntajeFinal ?? '—',
+                nota: 'Sobre 20 puntos',
+              },
+              {
+                titulo: 'Puesto de mérito',
+                valor: datos.puesto ? `#${datos.puesto}` : '—',
+                nota: 'En su profesión',
+                tono: 'acento',
+              },
+              {
+                titulo: 'Turno de adjudicación',
+                valor: datos.turno ? `#${datos.turno.numeroTurno}` : '—',
+                nota: datos.turno ? 'Turno asignado' : 'Por programar',
+              },
             ]}
           />
-
-          <Tarjeta titulo="Desglose del puntaje" vidrio>
-            <div className="pila-s">
-              <p>
-                <strong>Nota de evaluación:</strong> {datos.notaEvaluacion}
-              </p>
-              <p>
-                <strong>PPP verificado:</strong> {datos.pppVerificado}
-              </p>
-              <p>
-                <strong>Fórmula aplicada:</strong> {datos.formulaAplicada}
-              </p>
-              {datos.inscritoEn && (
-                <p>
-                  <strong>Instante oficial de inscripción (desempate):</strong> {datos.inscritoEn}
-                </p>
-              )}
-              {datos.sorteoActaId && (
-                <Aviso tono="info" titulo="Desempate por sorteo verificable">
-                  Tu posición se determinó con el acta de sorteo <code>{datos.sorteoActaId}</code>.
-                </Aviso>
-              )}
-            </div>
-          </Tarjeta>
-
-          <Tarjeta titulo="Sala y turno de adjudicación" vidrio>
+          <div className={estilos.panel}>
             {datos.turno ? (
-              <div className="pila-s">
-                <p>
-                  <strong>Sala asignada:</strong> {datos.turno.salaNombre}
-                </p>
-                <p>
-                  <strong>Número de turno:</strong> #{datos.turno.numeroTurno}
-                </p>
-                <p>
-                  <strong>Horario (hora de Lima):</strong> {datos.turno.inicio} → {datos.turno.fin}
-                </p>
-                {datos.turno.salaId && (
+              <section className={estilos.sala} aria-label="Sala y turno de adjudicación">
+                <span className={estilos.chip}>Sala asignada</span>
+                <div className="pila-s">
+                  <h2>{datos.turno.salaNombre}</h2>
+                  <div>Horario de sala en Lima</div>
                   <div>
-                    <BotonEnlace a={`/salas/${datos.turno.salaId}`}>Ingresar a la sala de adjudicación</BotonEnlace>
+                    Desde el {fecha.format(new Date(datos.turno.inicio))}
+                    <br />
+                    Hasta el {fecha.format(new Date(datos.turno.fin))}
+                  </div>
+                </div>
+                {datos.turno.salaId && (
+                  <BotonEnlace
+                    variante="claro"
+                    icono="siguiente"
+                    a={`/salas/${datos.turno.salaId}`}
+                  >
+                    Ingresar a la sala de adjudicación
+                  </BotonEnlace>
+                )}
+              </section>
+            ) : (
+              <Tarjeta titulo="Turno en programación" vidrio>
+                El Comité Central aún no ha publicado el horario de su sala y turno.
+              </Tarjeta>
+            )}
+            <Tarjeta
+              titulo="Desglose del puntaje"
+              vidrio
+              insignia={<Insignia texto="Apto" tono="exito" />}
+            >
+              <dl className={estilos.detalles}>
+                <div>
+                  <dt>Nota de evaluación</dt>
+                  <dd>{datos.notaEvaluacion}</dd>
+                </div>
+                <div>
+                  <dt>Promedio ponderado (PPP)</dt>
+                  <dd>{datos.pppVerificado}</dd>
+                </div>
+                <div>
+                  <dt>Fórmula aplicada</dt>
+                  <dd>{datos.formulaAplicada}</dd>
+                </div>
+                {datos.inscritoEn && (
+                  <div>
+                    <dt>Inscripción para desempate (Lima)</dt>
+                    <dd>{fecha.format(new Date(datos.inscritoEn))}</dd>
                   </div>
                 )}
-              </div>
-            ) : (
-              <Aviso tono="info" titulo="Turno en programación">
-                Tu orden de mérito ya fue publicado. El horario de sala y turno aparecerá aquí en cuanto el Comité Central publique el programa de adjudicación.
-              </Aviso>
-            )}
-          </Tarjeta>
+              </dl>
+              {datos.sorteoActaId && (
+                <Aviso tono="info" titulo="Desempate por sorteo verificable">
+                  Su posición se determinó con el acta de sorteo <code>{datos.sorteoActaId}</code>.
+                </Aviso>
+              )}
+            </Tarjeta>
+          </div>
         </>
       )}
     </div>

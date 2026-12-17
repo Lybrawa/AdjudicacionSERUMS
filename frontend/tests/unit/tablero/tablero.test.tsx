@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { Tablero } from '../../../src/features/tablero/Tablero';
+import { TableroPostulante } from '../../../src/features/tablero/TableroPostulante';
 import {
   fechaLarga,
   nombreCorto,
@@ -277,6 +278,50 @@ describe('Tablero por rol (contracts/tableros.md)', () => {
   it('sin rol conocido explica que falta el acceso', () => {
     montar(<Tablero usuario={usuario([])} />);
     expect(screen.getByText(/no tiene un rol con tablero/)).toBeInTheDocument();
+  });
+});
+
+describe('Tablero del postulante', () => {
+  const vista = <TableroPostulante usuario={usuario(['postulante'])} />;
+  const lista = 'GET /inscripcion/mis-procesos';
+  const merito = 'GET /procesos/p2/mi-merito?fase=REMUNERADA';
+
+  it('muestra el turno personal y cambia de proceso sin conservar la sala anterior', async () => {
+    const user = userEvent.setup();
+    simularApi({
+      [lista]: ok([p2, p1]),
+      [merito]: ok({
+        condicion: 'APTO', puesto: 2, puntajeFinal: '17.4000', profesion: 'MEDICINA',
+        turno: { numeroTurno: 3, salaId: 's3', salaNombre: 'Medicina', inicio: '2026-12-17T18:00:00Z', fin: '2026-12-18T18:00:00Z' },
+      }),
+      'GET /procesos/p1/mi-merito': ok({ condicion: 'PENDIENTE' }),
+    });
+    montar(vista);
+    expect(await screen.findByRole('link', { name: 'Ingresar a la sala' })).toHaveAttribute('href', '/salas/s3');
+    expect(screen.getByRole('heading', { name: /Rosa/ })).toBeInTheDocument();
+    expect(celda('Puntaje final')).toHaveTextContent('17.4000');
+    expect(celda('Puesto de mérito')).toHaveTextContent('2');
+    expect(celda('Turno de adjudicación')).toHaveTextContent('3');
+    await user.selectOptions(screen.getByLabelText('Proceso'), 'p1');
+    expect(await screen.findByText(/pendiente de publicación/)).toBeInTheDocument();
+    expect(screen.queryByText('Ingresar a la sala')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver inscripción' })).toHaveAttribute('href', '/inscripcion/p1');
+    expect(screen.getByRole('link', { name: /Orden de mérito/ })).toHaveAttribute('href', '/procesos/p1/merito');
+  });
+
+  it('permite actualizar si aún no hay procesos y evita consultar mérito', async () => {
+    const llamadas = simularApi({ [lista]: ok([]) });
+    montar(vista);
+    await screen.findByText(/Aún no tiene procesos/);
+    await userEvent.click(screen.getByRole('button', { name: 'Actualizar procesos' }));
+    await waitFor(() => expect(llamadas.map((x) => x.url)).toEqual(['/inscripcion/mis-procesos', '/inscripcion/mis-procesos']));
+  });
+
+  it('mantiene accesible el expediente si falla la consulta de mérito', async () => {
+    simularApi({ [lista]: ok([p2]), [merito]: { status: 500, cuerpo: {} } });
+    montar(vista);
+    await screen.findByText(/No se pudo actualizar su orden/);
+    expect(screen.getByRole('link', { name: /Mi inscripción/ })).toHaveAttribute('href', '/inscripcion/p2');
   });
 });
 

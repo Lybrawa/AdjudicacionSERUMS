@@ -9,6 +9,7 @@ import {
 } from '../../api/merito';
 import {
   Aviso,
+  BotonEnlace,
   Campo,
   EncabezadoPagina,
   Huella,
@@ -44,8 +45,11 @@ const COL_SALAS: ColumnaLigera<SalaProgramada>[] = [
   { titulo: 'Profesión', celda: (s) => s.profesion },
   { titulo: 'Sala', celda: (s) => s.nombre, principal: true },
   { titulo: 'Puestos', celda: (s) => `${s.puestoDesde} – ${s.puestoHasta}` },
-  { titulo: 'Horario (Lima)', celda: (s) => `${s.inicio} → ${s.fin}` },
+  { titulo: 'Horario (Lima)', celda: (s) => `${fecha.format(new Date(s.inicio))} – ${fecha.format(new Date(s.fin))}` },
+  { titulo: 'Acceso', celda: (s) => s.id && <BotonEnlace href={`/publico/salas/${s.id}`}>Ver sala pública</BotonEnlace> },
 ];
+
+const fecha = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' });
 
 export function PortalMeritoPublico({ procesoId }: { procesoId: string }) {
   const [fase, setFase] = useState<FaseMerito>('REMUNERADA');

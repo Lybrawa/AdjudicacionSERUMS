@@ -8,6 +8,7 @@ import estilos from './Armazon.module.css';
 import { Entrada } from './Entrada';
 import { rutasDeFuncionalidades } from './rutas';
 import { SelectorTema } from './SelectorTema';
+import { enlacesDemo } from './demo2026II';
 
 // Página del sistema de diseño: solo en desarrollo y sin pedir sesión (T038).
 const PaginaDiseno = import.meta.env.DEV ? lazy(() => import('./PaginaDiseno')) : null;
@@ -23,7 +24,7 @@ function MeritoPublicoSinSesion() {
 }
 
 export default function App() {
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
 
   if (PaginaDiseno && pathname === '/diseno') {
     return (
@@ -47,6 +48,9 @@ export default function App() {
           </header>
           <main id="contenido" className={estilos.contenido}>
             <Routes>
+              {enlacesDemo.map(([origen, destino]) => (
+                <Route key={origen} path={origen} element={<Navigate replace to={{ pathname: destino, search, hash }} />} />
+              ))}
               <Route path="/publico/salas/:salaId" element={<SalaPublicaSinSesion />} />
               <Route path="/publico/procesos/:procesoId/merito" element={<MeritoPublicoSinSesion />} />
               <Route path="*" element={<Estado tipo="vacio" mensaje="La página pública no existe." />} />

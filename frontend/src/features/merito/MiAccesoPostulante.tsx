@@ -5,13 +5,12 @@ import { obtenerMiMerito } from '../../api/merito';
 import { Aviso, EncabezadoPagina, Estado } from '../../diseno';
 import { SalaAdjudicacion } from '../adjudicacion/SalaAdjudicacion';
 import { MiMerito } from './MiMerito';
+import { SALA_ACTIVA_DEMO } from '../../app/demo2026II';
 
 interface ProcesoBreve {
   id: string;
   nombre: string;
 }
-
-const SALA_ACTIVA_DEMO = 'b26c215e-891e-4a30-86f4-c9f4729cb00b';
 
 /**
  * Muestra directamente el orden de mérito del proceso más reciente del postulante

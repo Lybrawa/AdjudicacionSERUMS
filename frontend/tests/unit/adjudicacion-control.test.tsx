@@ -106,6 +106,26 @@ describe('ControlPosterior', () => {
     await waitFor(() => expect(screen.getByText('Acta pendiente')).toBeInTheDocument());
   });
 
+  it.each([
+    '/publico/salas/b26c215e-891e-4a30-86f4-c9f4729cb00b',
+    '/publico/2026-ii/sala',
+  ])('redirige %s a la sala pública vigente', async (ruta) => {
+    const estado = vi.spyOn(apiAdj, 'obtenerEstadoSala').mockRejectedValue(new Error('Sala de prueba'));
+    render(<MemoryRouter initialEntries={[ruta]}><App /></MemoryRouter>);
+    await screen.findByText('Sala de prueba');
+    expect(estado).toHaveBeenCalledWith(import.meta.env.VITE_SALA_ACTIVA_DEMO || '11e74f9d-e2fe-4f23-ac1b-5ee39c806ad1', true);
+  });
+
+  it.each([
+    '/publico/procesos/8610ad62-a9b9-4348-9cd8-0fda4885064e/merito',
+    '/publico/2026-ii/merito',
+  ])('redirige %s al mérito público vigente', async (ruta) => {
+    const merito = vi.spyOn(apiMerito, 'obtenerMeritoPublico').mockRejectedValue(new Error('Mérito de prueba'));
+    render(<MemoryRouter initialEntries={[ruta]}><App /></MemoryRouter>);
+    await screen.findByText('Mérito de prueba');
+    expect(merito).toHaveBeenCalledWith(import.meta.env.VITE_PROCESO_DEMO || '9c7683ff-b72e-49bc-8314-ce5c97033722', 'REMUNERADA', '');
+  });
+
   it('permite abrir /publico/salas y /publico/procesos/merito en App sin iniciar sesión', async () => {
     vi.spyOn(apiAdj, 'obtenerEstadoSala').mockRejectedValue(new Error('Sala pública en vivo'));
     render(

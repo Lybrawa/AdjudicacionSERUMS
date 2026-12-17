@@ -14,6 +14,7 @@ import { ProgramacionSalas } from '../features/merito/ProgramacionSalas';
 import { DetalleProceso } from '../features/procesos/DetalleProceso';
 import { ListaProcesos } from '../features/procesos/ListaProcesos';
 import { Tablero } from '../features/tablero/Tablero';
+import { TableroPostulante } from '../features/tablero/TableroPostulante';
 import { BorradorInscripcion } from '../features/inscripcion/BorradorInscripcion';
 import { ElegirProcesoRevision, Revision } from '../features/inscripcion/Revision';
 import { SECCIONES } from './secciones';
@@ -72,7 +73,7 @@ export function rutasDeFuncionalidades(usuario: Usuario): ReactNode[] {
     ...(postulante
       ? [<Route key="borrador-inscripcion" path="inscripcion/:procesoId" element={<BorradorInscripcion />} />]
       : []),
-    <Route key="tablero" path="tablero" element={revisor && !administrador ? <ElegirProcesoRevision /> : postulante && !administrador ? <ElegirProcesoRevision postulante /> : <Tablero usuario={usuario} />} />,
+    <Route key="tablero" path="tablero" element={revisor && !administrador ? <ElegirProcesoRevision /> : postulante && !administrador ? <TableroPostulante usuario={usuario} /> : <Tablero usuario={usuario} />} />,
     <Route key="procesos" path="procesos" element={<ListaProcesos usuario={usuario} />} />,
     <Route key="proceso" path="procesos/:procesoId" element={<DetalleProceso usuario={usuario} />} />,
     <Route key="proceso-paso" path="procesos/:procesoId/paso/:n" element={<DetalleProceso usuario={usuario} />} />,
